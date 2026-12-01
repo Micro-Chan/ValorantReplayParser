@@ -14,6 +14,17 @@
   name and the trailing field handle uses the class-net-cache's declared length, so neither is hard-coded. A body that
   does not match falls back to `ValorantRawPayload` with a `RawPayloadFallback` diagnostic instead of failing the read.
   Verified on 12.08 to 13.10 replays with zero diagnostics.
+- Effect sources. `ActiveGameplayEffectUpdate.Source` (`GameplayEffectSource`) decodes the effect context: the
+  `Instigator` character, the `EffectCauser` actor (smoke, projectile, Prowler) and the `SourceObject` ability or weapon.
+  A context outside the observed shape is dropped with a `RawPayloadFallback` diagnostic; the effect still decodes.
+- `ValorantEventEnricher` emits `ValorantGameplayEffectStarted`, `ValorantGameplayEffectRefreshed` and
+  `ValorantGameplayEffectEnded` for every buff and debuff, with target and instigator resolved to agent, player state
+  and PUUID (`ValorantEffectActor`). Effects on Prowlers, Boom Bots and cameras are kept and resolve to their owner.
+  `ValorantGameplayEffectKind` classifies meanings verified against the replay viewer: assist eligibility inside enemy
+  utility (`Buff_Assist_*`), the assist grace window after leaving it (`Buff_AssistTail_*`, 2 s for smokes) and spike
+  plant interactions (`BombInteractionBuff`). Ends report `Removed`, `RoundTransition`, `TargetClosed` or `ReplayEnded`.
+- `ValorantSpikePlanted` credits the planter when the spike actor appears after a plant interaction.
+- `ValorantAgentNames` maps agent codenames in asset paths to display names (`BountyHunter` → Fade).
 - Combat reports decode on 13.10, which added `DamageIcon` after `DamageType` in every combat interaction and moved
   every later handle. `CombatInteractionUpdate.DamageIcon` exposes the new object reference.
 - Damage and temporary-death RPCs select the 13.10 damage-response layout, including `DamageIcon` and shifted

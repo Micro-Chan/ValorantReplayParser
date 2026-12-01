@@ -120,6 +120,7 @@ public sealed class ActiveGameplayEffectsDecoder : IRpcDecoder
         NetObjectReference? definition = null;
         float? duration = null, period = null, level = null, startTime = null;
         int? stackCount = null;
+        GameplayEffectSource? source = null;
 
         while (true)
         {
@@ -159,6 +160,9 @@ public sealed class ActiveGameplayEffectsDecoder : IRpcDecoder
                 case "StackCount":
                     stackCount = ReadInt32(property, name);
                     break;
+                case "EffectContext":
+                    source = ReadEffectContextOrNull(ref context, property);
+                    break;
                 default:
                     property.SkipRemaining();
                     break;
@@ -174,8 +178,77 @@ public sealed class ActiveGameplayEffectsDecoder : IRpcDecoder
             StackCount = stackCount,
             Level = level,
             StartServerWorldTime = startTime,
+            Source = source,
         };
     }
+
+    // Ares effect context, verified on every context of the 13.10 local matches:
+    //   1 bit   valid
+    //   8 bits  constant 1 (unidentified header)
+    //   7 bits  presence flags: bit 0 Instigator, bit 1 EffectCauser (only these two observed)
+    //   object  Instigator / EffectCauser, when present
+    //   1 bit   has ContextFlag, 1 bit has SourceObject
+    //   32 bits ContextFlag, object SourceObject, when present
+    // A context outside that shape is reported and dropped; the rest of the effect still decodes.
+    private const uint ContextHeader = 1;
+    private const uint KnownContextFields = 0b11;
+
+    private static GameplayEffectSource? ReadEffectContextOrNull(ref FieldDecodeContext context, FBitArchive property)
+    {
+        string reason;
+        try
+        {
+            if (!property.ReadBit())
+            {
+                property.SkipRemaining();
+                return null;
+            }
+
+            var header = (uint)property.ReadBitsToUInt64(8);
+            var fields = (uint)property.ReadBitsToUInt64(7);
+            if (header != ContextHeader)
+            {
+                reason = $"unexpected header {header}";
+            }
+            else if ((fields & ~KnownContextFields) != 0)
+            {
+                reason = $"unknown context fields 0b{Convert.ToString(fields, 2)}";
+            }
+            else
+            {
+                var instigator = (fields & 1) != 0 ? ReadObject(ref context, property) : (NetObjectReference?)null;
+                var causer = (fields & 2) != 0 ? ReadObject(ref context, property) : (NetObjectReference?)null;
+                var hasFlag = property.ReadBit();
+                var hasSourceObject = property.ReadBit();
+                uint? flag = hasFlag ? property.ReadUInt32() : null;
+                var sourceObject = hasSourceObject ? ReadObject(ref context, property) : (NetObjectReference?)null;
+                if (property.AtEnd)
+                {
+                    return new GameplayEffectSource(instigator, causer, sourceObject, flag);
+                }
+
+                reason = $"{property.BitsRemaining} bits left unread";
+            }
+        }
+        catch (ArchiveReadException exception)
+        {
+            reason = exception.Message;
+        }
+
+        property.SkipRemaining();
+        context.Diagnostics?.Add(new ReplayDiagnostic(
+            ReplayDiagnosticCode.RawPayloadFallback,
+            $"Field '{FieldName}.EffectContext' was not decoded: {reason}",
+            context.CurrentPacketId,
+            context.ChannelIndex,
+            context.CurrentTimeSeconds,
+            context.ExportGroupPath,
+            "EffectContext"));
+        return null;
+    }
+
+    private static NetObjectReference ReadObject(ref FieldDecodeContext context, FBitArchive archive) =>
+        PrimitiveDecoders.ObjectNetGuid.Decode(ref context, archive).ObjectReferenceValue;
 
     private static float ReadFloat(FBitArchive property, string name)
     {

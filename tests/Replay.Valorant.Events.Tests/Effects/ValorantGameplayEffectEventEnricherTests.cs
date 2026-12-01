@@ -1,0 +1,261 @@
+using Replay.Encoding.Net;
+using Replay.Models.Descriptors;
+using Replay.Models.Events;
+using Replay.Models.Net;
+using Replay.Models.Unreal;
+using Replay.Valorant.AbilitySystem;
+using Replay.Valorant.Events.Effects;
+using Replay.Valorant.Events.Ownership;
+using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.GameState;
+
+namespace Replay.Valorant.Events.Tests.Effects;
+
+public sealed class ValorantGameplayEffectEventEnricherTests
+{
+    private const uint Clove = 770;
+    private const uint ClovePlayerState = 771;
+    private const uint Jett = 1066;
+    private const uint JettPlayerState = 1067;
+    private const uint Fade = 666;
+    private const uint FadePlayerState = 667;
+    private const uint Prowler = 5000;
+
+    [Test]
+    public void SmokeAssist_StartsRefreshesAndEndsWithPlayersResolved()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 54.9f, Jett, updates: [Effect(2, "Buff_Assist_Smoke_Smonk", Clove)]);
+        Effects(enricher, 56.0f, Jett, updates: [new ActiveGameplayEffectUpdate { ReplicationId = 2, StackCount = 1 }]);
+        Effects(enricher, 58.9f, Jett, removed: [2]);
+
+        var started = sink.Events.OfType<ValorantGameplayEffectStarted>().Single().Effect;
+        var refreshed = sink.Events.OfType<ValorantGameplayEffectRefreshed>().Single();
+        var ended = sink.Events.OfType<ValorantGameplayEffectEnded>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(started.EffectName, Is.EqualTo("Buff_Assist_Smoke_Smonk"));
+            Assert.That(started.Kind, Is.EqualTo(ValorantGameplayEffectKind.AssistEligible));
+            Assert.That(started.AssistCategory, Is.EqualTo("Smoke_Smonk"));
+            Assert.That(started.Target.Agent, Is.EqualTo("Jett"));
+            Assert.That(started.Target.IsPlayerCharacter, Is.True);
+            Assert.That(started.Target.PlayerStateNetGuid, Is.EqualTo(JettPlayerState));
+            Assert.That(started.Target.Subject, Is.EqualTo("jett-puuid"));
+            Assert.That(started.Instigator!.Agent, Is.EqualTo("Clove"));
+            Assert.That(started.Instigator.Subject, Is.EqualTo("clove-puuid"));
+            Assert.That(started.SourceObject!.Value.NetGuid, Is.EqualTo(3088));
+            Assert.That(refreshed.RefreshCount, Is.EqualTo(1));
+            Assert.That(refreshed.Effect.StackCount, Is.EqualTo(1));
+            Assert.That(ended.ActiveSeconds, Is.EqualTo(4.0f).Within(0.001f));
+            Assert.That(ended.RefreshCount, Is.EqualTo(1));
+            Assert.That(ended.Reason, Is.EqualTo(ValorantGameplayEffectEndReason.Removed));
+        });
+    }
+
+    [Test]
+    public void AssistTail_IsAGraceWindow()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 58.9f, Jett, updates: [Effect(3, "Buff_AssistTail_Smoke_Smonk", Clove)]);
+
+        var effect = sink.Events.OfType<ValorantGameplayEffectStarted>().Single().Effect;
+        Assert.Multiple(() =>
+        {
+            Assert.That(effect.Kind, Is.EqualTo(ValorantGameplayEffectKind.AssistGraceWindow));
+            Assert.That(effect.AssistCategory, Is.EqualTo("Smoke_Smonk"));
+        });
+    }
+
+    [Test]
+    public void NonPlayerTarget_ResolvesToItsOwner()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(60, Prowler, "Default__Pawn_BountyHunter_4_WolfHound_C"));
+        enricher.Emit(new ValorantActorOwnerObserved(60, 1, Prowler, new ActorOwnerReferences(null, Fade, null)));
+        Effects(enricher, 61, Prowler, updates: [Effect(1, "Buff_Assist_Smoke_Smonk", Clove)]);
+
+        var target = sink.Events.OfType<ValorantGameplayEffectStarted>().Single().Effect.Target;
+        Assert.Multiple(() =>
+        {
+            Assert.That(target.IsPlayerCharacter, Is.False);
+            Assert.That(target.ClassName, Is.EqualTo("Pawn_BountyHunter_4_WolfHound"));
+            Assert.That(target.Agent, Is.EqualTo("Fade"));
+            Assert.That(target.PlayerCharacterNetGuid, Is.EqualTo(Fade));
+            Assert.That(target.Subject, Is.EqualTo("fade-puuid"));
+        });
+    }
+
+    [Test]
+    public void CompletedPlant_CreditsThePlanterWhenTheSpikeAppears()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 148.4f, Fade, updates: [Effect(5, "BombInteractionBuff", instigator: null)]);
+        Effects(enricher, 152.4f, Fade, removed: [5]);
+        enricher.Emit(Spawn(152.44f, 7214, "Default__TimedBomb_C", new FVector(6391.3, 26.7, 202.6)));
+
+        var planted = sink.Events.OfType<ValorantSpikePlanted>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Events.OfType<ValorantGameplayEffectStarted>().Single().Effect.Kind,
+                Is.EqualTo(ValorantGameplayEffectKind.SpikePlantInteraction));
+            Assert.That(planted.SpikeActorNetGuid, Is.EqualTo(7214));
+            Assert.That(planted.Planter!.Subject, Is.EqualTo("fade-puuid"));
+            Assert.That(planted.InteractionSeconds, Is.EqualTo(4.0f).Within(0.001f));
+            Assert.That(planted.Location, Is.EqualTo(new FVector(6391.3, 26.7, 202.6)));
+        });
+    }
+
+    [Test]
+    public void PlantCutOffByRoundTransition_IsReportedAsSuch()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 274.6f, Fade, updates: [Effect(6, "BombInteractionBuff", instigator: null)]);
+        enricher.Emit(new ValorantRoundPhaseChanged(276.9f, 1, 1, ValorantRoundPhase.RoundEnded));
+        Effects(enricher, 277.0f, Fade, removed: [6]);
+
+        var ended = sink.Events.OfType<ValorantGameplayEffectEnded>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(ended.Reason, Is.EqualTo(ValorantGameplayEffectEndReason.RoundTransition));
+            Assert.That(ended.ActiveSeconds, Is.EqualTo(2.4f).Within(0.001f));
+            Assert.That(sink.Events.OfType<ValorantSpikePlanted>(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void CancelledPlant_IsAPlainRemoval()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 667.5f, Fade, updates: [Effect(7, "BombInteractionBuff", instigator: null)]);
+        Effects(enricher, 667.6f, Fade, removed: [7]);
+
+        Assert.That(sink.Events.OfType<ValorantGameplayEffectEnded>().Single().Reason,
+            Is.EqualTo(ValorantGameplayEffectEndReason.Removed));
+    }
+
+    [Test]
+    public void InitialEffectListFromTheComponent_IsTracked()
+    {
+        var (enricher, sink) = Create();
+        var component = new Replay.Valorant.Descriptors.AresAbilitySystemComponentDescriptor
+        {
+            ActiveGameplayEffects = new ActiveGameplayEffectsDelta(1, 0, [], [Effect(9, "CanPickupBombBuff", instigator: null)]),
+        };
+        enricher.Emit(new ExportGroupReceived(10, 1, Jett, 99, 1, false, false, 0, component.Path, component.Kind,
+            component.Categories, 0, 0, null, null, null, 0, 0, true, component, 0, []));
+
+        var effect = sink.Events.OfType<ValorantGameplayEffectStarted>().Single().Effect;
+        Assert.Multiple(() =>
+        {
+            Assert.That(effect.EffectName, Is.EqualTo("CanPickupBombBuff"));
+            Assert.That(effect.Kind, Is.EqualTo(ValorantGameplayEffectKind.Other));
+            Assert.That(effect.Target.Subject, Is.EqualTo("jett-puuid"));
+        });
+    }
+
+    [Test]
+    public void ReusedIdWithADifferentEffect_EndsTheOldOne()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 1, Jett, updates: [Effect(2, "Buff_Assist_Smoke_Smonk", Clove)]);
+        Effects(enricher, 2, Jett, updates: [Effect(2, "Debuff_GrievousWounds", Fade)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Events.OfType<ValorantGameplayEffectEnded>().Single().Effect.EffectName,
+                Is.EqualTo("Buff_Assist_Smoke_Smonk"));
+            Assert.That(sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.EffectName),
+                Is.EqualTo(new[] { "Buff_Assist_Smoke_Smonk", "Debuff_GrievousWounds" }));
+        });
+    }
+
+    [Test]
+    public void TargetClosedAndReplayEnd_EndActiveEffects()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 1, Jett, updates: [Effect(1, "Debuff_GrievousWounds", Fade)]);
+        Effects(enricher, 1, Fade, updates: [Effect(1, "Debuff_GrievousWounds", Jett)]);
+        enricher.Emit(new ActorClosed(2, 1, Jett, 1, ChannelCloseReason.Destroyed));
+        enricher.Complete();
+
+        var reasons = sink.Events.OfType<ValorantGameplayEffectEnded>().ToDictionary(e => e.Effect.Target.ActorNetGuid, e => e.Reason);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reasons[Jett], Is.EqualTo(ValorantGameplayEffectEndReason.TargetClosed));
+            Assert.That(reasons[Fade], Is.EqualTo(ValorantGameplayEffectEndReason.ReplayEnded));
+        });
+    }
+
+    [Test]
+    public void NativeEventsAreForwardedFirst()
+    {
+        var (enricher, sink) = Create();
+        var rpc = Effects(enricher, 1, Jett, updates: [Effect(1, "Buff_Assist_Smoke_Smonk", Clove)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Events[^2], Is.SameAs(rpc));
+            Assert.That(sink.Events[^1], Is.TypeOf<ValorantGameplayEffectStarted>());
+        });
+    }
+
+    private static (ValorantGameplayEffectEventEnricher Enricher, CapturingReplayEventSink Sink) Create()
+    {
+        var sink = new CapturingReplayEventSink();
+        var enricher = new ValorantGameplayEffectEventEnricher(sink, new NetGuidCache());
+        RegisterPlayer(enricher, Clove, ClovePlayerState, "Default__Smonk_PC_C", "clove-puuid");
+        RegisterPlayer(enricher, Jett, JettPlayerState, "Default__Wushu_PC_C", "jett-puuid");
+        RegisterPlayer(enricher, Fade, FadePlayerState, "Default__BountyHunter_PC_C", "fade-puuid");
+        sink.Events.Clear();
+        return (enricher, sink);
+    }
+
+    private static void RegisterPlayer(ValorantGameplayEffectEventEnricher enricher, uint character, uint playerState,
+        string archetype, string subject)
+    {
+        enricher.Emit(Spawn(0, character, archetype));
+        var descriptor = new BombPlayerStateDescriptor
+        {
+            SpawnedCharacter = new NetObjectReference(character, null),
+            Subject = subject,
+        };
+        descriptor.MarkDecoded(nameof(BombPlayerStateDescriptor.SpawnedCharacter));
+        descriptor.MarkDecoded(nameof(BombPlayerStateDescriptor.Subject));
+        enricher.Emit(new ExportGroupReceived(0, 1, playerState, playerState, 1, true, false, 0,
+            descriptor.Path, descriptor.Kind, descriptor.Categories, 0, 0, null, null, null, 0, 0, true, descriptor, 0, []));
+    }
+
+    private static ActorSpawned Spawn(float time, uint actor, string archetype, FVector? location = null) =>
+        new(time, 1, actor, 1, true, null, actor + 100_000, $"/Game/X/{archetype.Replace("Default__", "")}.{archetype}",
+            null, 0, location, null, null, null);
+
+    private static ActiveGameplayEffectUpdate Effect(int id, string name, uint? instigator) => new()
+    {
+        ReplicationId = id,
+        Definition = new NetObjectReference(4000, $"/Game/X/{name}.Default__{name}_C"),
+        Duration = -1,
+        StackCount = 1,
+        Source = new GameplayEffectSource(
+            instigator is { } i ? new NetObjectReference(i, null) : null,
+            null,
+            new NetObjectReference(3088, "/Game/X/Ability.Default__Ability_C"),
+            instigator is null ? null : 0),
+    };
+
+    private static RpcReceived Effects(ValorantGameplayEffectEventEnricher enricher, float time, uint target,
+        int[]? removed = null, ActiveGameplayEffectUpdate[]? updates = null)
+    {
+        var rpc = new RpcReceived(time, 1, target, target + 1, 1, ActiveGameplayEffectsDecoder.ComponentPath + "_ClassNetCache",
+            ActiveGameplayEffectsDecoder.FieldName, ActiveGameplayEffectsDecoder.ComponentPath + ":ActiveGameplayEffects", 1,
+            ExportCategory.Ability, 0, 0, true,
+            new ActiveGameplayEffectsDelta(1, 0, removed ?? [], updates ?? []), 1, []);
+        enricher.Emit(rpc);
+        return rpc;
+    }
+
+    private sealed class CapturingReplayEventSink : IReplayEventSink
+    {
+        public List<ReplayEvent> Events { get; } = [];
+        public void Emit(ReplayEvent replayEvent) => Events.Add(replayEvent);
+    }
+}

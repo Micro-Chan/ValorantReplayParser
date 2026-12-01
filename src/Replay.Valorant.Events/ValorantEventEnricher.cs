@@ -3,6 +3,7 @@ using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Crosshair;
+using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Flashes;
 using Replay.Valorant.Events.Footsteps;
 using Replay.Valorant.Events.Movement;
@@ -22,12 +23,14 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     private readonly ValorantFlashEventEnricher _flashes;
     private readonly ValorantNearsightEventEnricher _nearsights;
     private readonly ValorantWallEventEnricher _walls;
+    private readonly ValorantGameplayEffectEventEnricher _effects;
     private bool _completed;
 
     public ValorantEventEnricher(IReplayEventSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(sink, _netGuidCache), _netGuidCache));
+        _effects = new ValorantGameplayEffectEventEnricher(sink, _netGuidCache);
+        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(_effects, _netGuidCache), _netGuidCache));
         _nearsights = new ValorantNearsightEventEnricher(_walls, _netGuidCache);
         _flashes = new ValorantFlashEventEnricher(_nearsights, _netGuidCache);
         _events = new ValorantMovementEventEnricher(new ValorantShotEventEnricher(_flashes, _netGuidCache));
@@ -56,5 +59,6 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _flashes.Complete();
         _nearsights.Complete();
         _walls.Complete();
+        _effects.Complete();
     }
 }

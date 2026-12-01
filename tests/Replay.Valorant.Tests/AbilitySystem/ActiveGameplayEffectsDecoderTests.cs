@@ -21,6 +21,7 @@ public sealed class ActiveGameplayEffectsDecoderTests
     private const uint StackCountHandle = 41;
     private const uint LevelHandle = 46;
     private const uint StartServerWorldTimeHandle = 51;
+    private const uint EffectContextHandle = 45;
 
     [Test]
     public void Decode_ReadsEffectFieldsAndSkipsUnmodelledProperties()
@@ -181,6 +182,124 @@ public sealed class ActiveGameplayEffectsDecoderTests
         });
     }
 
+    [Test]
+    public void Decode_ReadsEffectContextSource()
+    {
+        var archive = CreateArchive(writer => WriteDelta(writer, arrayKey: 1, baseKey: 0, removed: [], changed: [
+            element =>
+            {
+                element.WriteInt32(4);
+                WriteField(element, DefHandle, payload => payload.WriteIntPacked(StimNetGuid));
+                WriteField(element, EffectContextHandle, payload => WriteContext(payload, instigator: 770, causer: 29964,
+                    flag: 1, sourceObject: 3088));
+                element.WriteIntPacked(0);
+            },
+        ]));
+        var context = CreateContext();
+
+        var source = ActiveGameplayEffectsDecoder.ReadDelta(ref context, archive).Updates.Single().Source;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(source, Is.Not.Null);
+            Assert.That(source!.Instigator!.Value.NetGuid, Is.EqualTo(770));
+            Assert.That(source.EffectCauser!.Value.NetGuid, Is.EqualTo(29964));
+            Assert.That(source.ContextFlag, Is.EqualTo(1));
+            Assert.That(source.SourceObject!.Value.NetGuid, Is.EqualTo(3088));
+        });
+    }
+
+    [Test]
+    public void Decode_ReadsContextWithOnlyInstigatorAndSourceObject()
+    {
+        // Heal-block on hit: instigator plus the weapon, no causer or flag.
+        var archive = CreateArchive(writer => WriteDelta(writer, arrayKey: 1, baseKey: 0, removed: [], changed: [
+            element =>
+            {
+                element.WriteInt32(4);
+                WriteField(element, EffectContextHandle, payload => WriteContext(payload, instigator: 974, causer: null,
+                    flag: null, sourceObject: 51554));
+                element.WriteIntPacked(0);
+            },
+        ]));
+        var context = CreateContext();
+
+        var source = ActiveGameplayEffectsDecoder.ReadDelta(ref context, archive).Updates.Single().Source!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(source.Instigator!.Value.NetGuid, Is.EqualTo(974));
+            Assert.That(source.EffectCauser, Is.Null);
+            Assert.That(source.ContextFlag, Is.Null);
+            Assert.That(source.SourceObject!.Value.NetGuid, Is.EqualTo(51554));
+        });
+    }
+
+    [Test]
+    public void Decode_DropsUnknownContextShapeButKeepsTheEffect()
+    {
+        var archive = CreateArchive(writer => WriteDelta(writer, arrayKey: 1, baseKey: 0, removed: [], changed: [
+            element =>
+            {
+                element.WriteInt32(4);
+                WriteField(element, DefHandle, payload => payload.WriteIntPacked(StimNetGuid));
+                WriteField(element, EffectContextHandle, payload =>
+                {
+                    payload.WriteBit(true);
+                    payload.WriteBits([1], 8);
+                    payload.WriteBits([0b0000100], 7); // AbilityCDO: not observed on 13.10, so not modelled
+                    payload.WriteIntPacked(5);
+                    payload.WriteBit(false);
+                    payload.WriteBit(false);
+                });
+                element.WriteIntPacked(0);
+            },
+        ]));
+        var context = CreateContext();
+
+        var effect = ActiveGameplayEffectsDecoder.ReadDelta(ref context, archive).Updates.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(archive.AtEnd, Is.True);
+            Assert.That(effect.Source, Is.Null);
+            Assert.That(effect.EffectName, Is.EqualTo("Buff_Sarge_E_SpeedStim"));
+        });
+    }
+
+    [Test]
+    public void Decode_InvalidContextHasNoSource()
+    {
+        var archive = CreateArchive(writer => WriteDelta(writer, arrayKey: 1, baseKey: 0, removed: [], changed: [
+            element =>
+            {
+                element.WriteInt32(4);
+                WriteField(element, EffectContextHandle, payload =>
+                {
+                    payload.WriteBit(false);
+                    payload.WriteBits([0], 1);
+                });
+                element.WriteIntPacked(0);
+            },
+        ]));
+        var context = CreateContext();
+
+        Assert.That(ActiveGameplayEffectsDecoder.ReadDelta(ref context, archive).Updates.Single().Source, Is.Null);
+    }
+
+    private static void WriteContext(BitWriter payload, uint? instigator, uint? causer, uint? flag, uint? sourceObject)
+    {
+        payload.WriteBit(true);
+        payload.WriteBits([1], 8);
+        payload.WriteBits([(byte)((instigator is null ? 0 : 1) | (causer is null ? 0 : 2))], 7);
+        if (instigator is { } i) payload.WriteIntPacked(i);
+        if (causer is { } c) payload.WriteIntPacked(c);
+        payload.WriteBit(flag is not null);
+        payload.WriteBit(sourceObject is not null);
+        if (flag is { } f) payload.WriteInt32((int)f);
+        if (sourceObject is { } s) payload.WriteIntPacked(s);
+    }
+
     [TestCase("/Game/A/Buff_X.Default__Buff_X_C", "Buff_X")]
     [TestCase("Buff_Y.Default__Buff_Y_C", "Buff_Y")]
     [TestCase("/Game/A/Debuff_Z", "Debuff_Z")]
@@ -201,6 +320,7 @@ public sealed class ActiveGameplayEffectsDecoderTests
             [StackCountHandle] = "StackCount",
             [LevelHandle] = "Level",
             [StartServerWorldTimeHandle] = "StartServerWorldTime",
+            [EffectContextHandle] = "EffectContext",
         }));
         cache.AddExportGroup(Group(ActiveGameplayEffectsDecoder.ComponentPath + "_ClassNetCache", 2, 37,
             new Dictionary<uint, string> { [1] = ActiveGameplayEffectsDecoder.FieldName }));

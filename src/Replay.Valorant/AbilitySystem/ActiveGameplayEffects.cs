@@ -17,8 +17,21 @@ public sealed record ActiveGameplayEffectsDelta(
     IReadOnlyList<ActiveGameplayEffectUpdate> Updates);
 
 /// <summary>
+/// The decoded effect context of a gameplay effect: who caused it and with what.
+/// </summary>
+/// <param name="Instigator">The character responsible, e.g. the Fade whose Haunt revealed the target.</param>
+/// <param name="EffectCauser">The actor that applied it, e.g. a smoke, projectile or Prowler.</param>
+/// <param name="SourceObject">The ability or weapon it came from, e.g. <c>Ability_E_BountyHunter_ReconDivebomb</c>.</param>
+/// <param name="ContextFlag">Unidentified 32-bit value carried by some contexts (observed 0 or 1).</param>
+public sealed record GameplayEffectSource(
+    NetObjectReference? Instigator,
+    NetObjectReference? EffectCauser,
+    NetObjectReference? SourceObject,
+    uint? ContextFlag);
+
+/// <summary>
 /// One added or changed <c>FActiveGameplayEffect</c>. Properties are null when the delta did not carry them.
-/// Engine-internal members (modifiers, tags, effect context, prediction keys, granted abilities) are skipped.
+/// Engine-internal members (modifiers, tags, prediction keys, granted abilities) are skipped.
 /// </summary>
 public sealed record ActiveGameplayEffectUpdate
 {
@@ -40,6 +53,9 @@ public sealed record ActiveGameplayEffectUpdate
 
     /// <summary>Server world time in seconds when the effect started.</summary>
     public float? StartServerWorldTime { get; init; }
+
+    /// <summary>Who and what applied the effect; null when the update did not carry its effect context.</summary>
+    public GameplayEffectSource? Source { get; init; }
 
     /// <summary>
     /// Short effect name taken from <see cref="Definition"/>'s path, e.g. <c>Buff_Sarge_E_SpeedStim</c>, or null when
