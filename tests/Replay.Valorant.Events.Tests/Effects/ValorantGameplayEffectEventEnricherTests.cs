@@ -123,6 +123,16 @@ public sealed class ValorantGameplayEffectEventEnricherTests
     }
 
     [Test]
+    public void InteractionFreeze_IsAnInteraction()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 1, Jett, updates: [Effect(1, "Buff_InteractionFreeze", instigator: null)]);
+
+        Assert.That(sink.Events.OfType<ValorantGameplayEffectStarted>().Single().Effect.Kind,
+            Is.EqualTo(ValorantGameplayEffectKind.Interaction));
+    }
+
+    [Test]
     public void CancelledPlant_IsAPlainRemoval()
     {
         var (enricher, sink) = Create();

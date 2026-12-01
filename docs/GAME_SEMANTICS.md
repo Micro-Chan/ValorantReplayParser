@@ -19,7 +19,7 @@ entry to Confirmed without the user.
 
 ## Abilities (`Replay.Valorant/Abilities/ValorantAbilities.cs`)
 
-How abilities show up (Data, all five 13.10 matches):
+How abilities show up (Data, all ten 13.10 matches):
 
 - Every effect's `SourceObject` is the ability's `Ability_*` class (the held "equippable"), so effects name their ability.
 - Each use spawns its own actor (projectile, trap, smoke) with the owner resolved in the same packet: that spawn is
@@ -28,8 +28,9 @@ How abilities show up (Data, all five 13.10 matches):
 - Not visible yet (no spawn, no effect): Jett Updraft, Waylay Lightspeed, Yoru Dimensional Drift activation, Jett
   Blade Storm (only its dagger damage). Candidate signal: ability charge counts (`EquipmentCharge`).
 
-Ability names and keys. Hush: names and behaviour stated by the user; the asset-to-ability mapping is Data. Others: Data
-(names from general game knowledge), **awaiting the user's check**.
+Ability names and keys. Hush: names and behaviour stated by the user; the asset-to-ability mapping is Data. Veto: from
+launch guides (web). Others: Data (names from general game knowledge), **awaiting the user's check**. No replays yet for
+Astra, Breach, Deadlock, Gekko, Harbor, Iso, Killjoy, Miks, Tejo, Viper (not in the lookup).
 
 | Agent | C | Q | E | X |
 |---|---|---|---|---|
@@ -40,11 +41,16 @@ Ability names and keys. Hush: names and behaviour stated by the user; the asset-
 | Fade | Prowler | Seize | Haunt | Nightfall |
 | Hush | Flow (`4_PullBlast`; anchor, Hush is pulled to it) | Flashbulb (`Q_RedirectFlash`, steerable) | Displacement (`E_RedirectPull`, pulls enemies to its centre) | Suspension (`X_FullBendPop`, steerable, levitates) |
 | Jett | Cloudburst | Updraft | Tailwind | Blade Storm |
+| KAY/O | FLASH/drive | FRAG/ment | ZERO/point | NULL/cmd |
 | Neon | Fast Lane | Relay Bolt | High Gear | Overdrive |
+| Omen | Shrouded Step (`E_ShortTeleport`) | Paranoia | Dark Cover (`4_Smoke`) | From the Shadows |
 | Phoenix | Blaze | Curveball | Hot Hands | Run It Back |
 | Raze | Boom Bot | Blast Pack | Paint Shells | Showstopper |
 | Reyna | Leer | Devour | Dismiss | Empress |
+| Sage | Barrier Orb (`E_Wall`) | Slow Orb (`4_SlowField`) | Healing Orb (`Q_Heal`) | Resurrection |
+| Skye | Regrowth | Trailblazer | Guiding Light | Seekers |
 | Sova | Owl Drone | Shock Bolt | Recon Bolt | Hunter's Fury |
+| Veto | Crosscut (`4_UsableTP`) | Chokehold (`Q_SeizeTrap`) | Interceptor (`E_RadEater`) | Evolution |
 | Vyse | Razorvine | Shear | Arc Rose | Steel Garden |
 | Waylay | Saturate | Lightspeed | Refract | Convergent Paths |
 | Yoru | Fakeout | Blindside | Gatecrash | Dimensional Drift |
@@ -58,10 +64,11 @@ Object meanings worth knowing (Data unless stated):
 | `Ability_Smonk_E_PostDeath` etc. | Clove's post-death kit, spawned on every Clove death; not a cast | Data |
 | `GameObject_Gumshoe_4_TripWire` + `_SecondWire` | One Trapwire (two anchors); often placed in the buy phase | Data |
 | `Projectile_Gumshoe_Q_CageTrap` → `Zone_Gumshoe_Q_Cage` | Cage thrown → cage activated (7 s) | Data |
-| `GameObject_Gumshoe_Q_CageTrap` | Probably a thrown cage waiting to be activated (8940f8ca R5 7:20 → zone 7:31, R10 14:28 → 15:20) | Open question |
+| `GameObject_Gumshoe_Q_CageTrap` | A placed cage waiting to be activated (8940f8ca R5 7:20 → zone 7:31, R10 14:28 → 15:20) | Confirmed |
 | `GameObject_Nox_WallTrap` → `GameObject_Nox_Wall` | Shear placed (often in buy) → wall raised | Data |
-| `Projectile_Nox_BarbedWire` → `Patch_Nox_BarbedWire` | Razorvine thrown → vines deployed. Shot before deploying = no patch (8940f8ca R2 2:39, 2:42 Hush A) | Data |
-| `GameObject_Nox_StealthingTrap_Flash_2` | Arc Rose; one placed in the buy phase appears at barrier drop | Open question |
+| `Projectile_Nox_BarbedWire` → `GameObject_Nox_BarbedWire` → `Patch_Nox_BarbedWire` | Razorvine thrown → nest waiting → vines activated. Destroyed before activation = no patch (8940f8ca R2 2:39, 2:42 shot by Hush A) | Data (behaviour Confirmed) |
+| `GameObject_Nox_StealthingTrap_Flash_2` | Arc Rose. Placed in the buy phase → appears at barrier drop. Gone = destroyed (8940f8ca R3 3:25, destroyed while flashing) | Confirmed (R3) |
+| `GameObject_Guide_4_Heal_AOE` | Skye Regrowth? Only 2 spawns in a match | Open question |
 | `GameObject_Vampire_Q_Heal_HealPool_High` | Reyna soul orb after a kill | Data |
 | `GameObject_Vampire_Q_Heal_HealPool_AutoActivate` | Orb from a kill during Empress (8940f8ca R12 19:27, R17 27:19) | Data |
 | `Path_BountyHunter_Trail` | Trail left by an enemy revealed by Fade | Data |
@@ -77,7 +84,8 @@ Object meanings worth knowing (Data unless stated):
 | Assist effects land on non-player actors (Prowler, Boom Bot); Prowler kills never give assists | | Confirmed |
 | `BombInteractionBuff` | Holding the spike plant key. 4.0 s = full plant. Shorter = released by the player, or cut off by the round transition | Confirmed |
 | Many ~0.1 s plant taps in a row (R18 Hush) | Spam-tapping for fun/trolling after the round is decided; no tactical meaning | Confirmed |
-| `Buff_InteractionFreeze` | Probably the defuse hold: taps of 0.1 s, 7.0 s = full defuse (8940f8ca R12 Cypher A 19:40, 19:41, 19:45) | Data only |
+| `Buff_InteractionFreeze` | Interact key held (`ValorantGameplayEffectKind.Interaction`). After a plant, by the defending team = defusing (8940f8ca R12 Cypher A taps 19:40, 19:41, full defuse from 19:45) | Confirmed (defuse) |
+| `Buff_InteractionFreeze` of 2.0 s before any plant (94 of 150 in 5 matches) | Probably taking an ult orb | Data only |
 | `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon. Probably heal block | Data only |
 | `Buff_BountyHunter_E_LoSReveal` + `Buff_Global_MapRevealed` + `Buff_BountyHunter_E_LeaveTrail` | Fade Haunt reveal + trail (trail ends early when the target dies) | Confirmed (R1 Raze) |
 | `Buff_BountyHunter_4_NearSight` | Fade Prowler nearsight | Confirmed (R1) |
@@ -93,6 +101,12 @@ Object meanings worth knowing (Data unless stated):
 - Friendly damage from utility is reduced by a ratio (measure it from damage events rather than assume ~30%).
 - Most abilities cannot be used during the buy phase. Clove can open her tablet in the buy phase but cannot confirm.
 - Round clock: 1:40 from barrier drop; spike timer 0:45 after plant. Plant takes 4 s.
+- Defuse has two stages: holding 3.5 s saves 50%; from then on 3.5 s more finishes it (7 s from zero). Taps can be any
+  length; releasing the key draws the weapon after a short delay.
+- Cypher Cyber Cage and Vyse Razorvine are placed, then activated at any later point. Cages are not destructible;
+  Razorvine is.
+- Vyse Arc Rose stays after flashing; the flash then has a 20 s cooldown. Picking the rose up does not reset that
+  cooldown. If the rose is destroyed at any point, the cooldown becomes 45 s.
 
 ## Round signals
 

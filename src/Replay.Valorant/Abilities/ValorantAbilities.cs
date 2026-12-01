@@ -172,9 +172,69 @@ public static class ValorantAbilities
         hush.Cast(Q, "Projectile_Paprika_Q_RedirectFlash");
         hush.Cast(Q, "Projectile_Paprika_Q_RedirectFlash_Underhand", "underhand");
         hush.Cast(E, "Projectile_Paprika_E_RedirectPull");
+        hush.Cast(E, "Projectile_Paprika_E_RedirectPull_Underhand", "underhand");
         hush.Area(E, "GameObject_Paprika_E_RedirectPullArea");
         hush.Cast(X, "Projectile_Paprika_X_FullBendPop");
         hush.Area(X, "GameObject_Paprika_X_LevitateZone");
+
+        var kayo = new AgentKit(map, "Grenadier", "FLASH/drive", "FRAG/ment", "ZERO/point", "NULL/cmd");
+        kayo.Equippable(C, "Ability_Grenadier_C_Flash");
+        kayo.Equippable(Q, "Ability_Grenadier_Q_BasicSemtex");
+        kayo.Equippable(E, "Ability_E_Grenadier_EMPKnife");
+        kayo.Equippable(X, "Ability_Grenadier_X_OverloadPulse");
+        kayo.Cast(C, "Projectile_C_Grenadier_Flash");
+        kayo.Cast(C, "Projectile_C_Grenadier_Flash_Underhand", "underhand");
+        kayo.Cast(Q, "Projectile_Grenadier_Q_SemtexBasic");
+        kayo.Cast(E, "Projectile_Grenadier_E_SuppressionBlade");
+        kayo.Area(E, "Gameobject_Grenadier_E_SuppressionPulse", "suppression pulse");
+        kayo.Cast(X, "Gameobject_Grenadier_X_UltPulseManager");
+        kayo.Part(X, "Gameobject_Grenadier_X_UltPulse", "pulse");
+        kayo.Part(X, "Grenadier_Recharge_Usable", "revive point while downed");
+        kayo.Part(X, "Item_Grenadier_X_RechargeUsable", "revive point while downed");
+
+        var omen = new AgentKit(map, "Wraith", "Shrouded Step", "Paranoia", "Dark Cover", "From the Shadows");
+        omen.Equippable(C, "Ability_Wraith_E_ShortTeleport");
+        omen.Equippable(Q, "Ability_Wraith_Q_NearsightMissile");
+        omen.Equippable(E, "Ability_Wraith_4_Smoke");
+        omen.Equippable(X, "Ability_Wraith_X_GlobalTeleport");
+        omen.Cast(Q, "Projectile_Wraith_Q_NearsightMissile");
+        omen.Part(Q, "GameObject_Wraith_Q_NearsightMissile_TrajectoryWarning");
+        omen.Cast(E, "Projectile_Wraith_4_Smoke");
+        omen.Area(E, "Zone_Wraith_4_Smoke", "smoke");
+        omen.Cast(X, "Intention_Wraith_X_GlobalTeleport", "teleport started");
+
+        var sage = new AgentKit(map, "Thorne", "Barrier Orb", "Slow Orb", "Healing Orb", "Resurrection");
+        sage.Equippable(C, "Ability_Thorne_E_Wall_Fortifying");
+        sage.Equippable(Q, "Ability_Thorne_4_SlowField_Production");
+        sage.Equippable(E, "Ability_Thorne_Q_Heal_Production_New");
+        sage.Equippable(X, "Ability_Thorne_X_Resurrect_Production");
+        sage.Cast(C, "GameObject_Thorne_E_Wall_Fortifying");
+        sage.Part(C, "GameObject_Thorne_E_Wall_Segment_Fortifying", "wall segment");
+        sage.Cast(Q, "Projectile_Thorne_4_SlowFIeld_Production");
+        sage.Area(Q, "Patch_Thorne_4_SlowField_Production");
+
+        var skye = new AgentKit(map, "Guide", "Regrowth", "Trailblazer", "Guiding Light", "Seekers");
+        skye.Equippable(C, "Ability_Guide_4_Heal");
+        skye.Equippable(Q, "Ability_Guide_Q_PossessableScout", "Ability_Guide_Q_PossessableScout_ScoutAbilities");
+        skye.Equippable(E, "Ability_Guide_E_HawkFlash");
+        skye.Equippable(X, "Ability_Guide_X_Pack", "Equippable_Guide_X_Pack_Attack");
+        skye.Area(C, "GameObject_Guide_4_Heal_AOE", "heal area (unidentified)");
+        skye.Cast(Q, "Pawn_Guide_Q_PossessableScout");
+        skye.Cast(E, "Projectile_Guide_E_HawkFlash");
+        skye.Area(E, "GameObject_Guide_E_HawkFlash_FlashSource", "flash popped");
+        skye.Cast(X, "Pawn_Guide_X_Pack", "seeker");
+
+        var veto = new AgentKit(map, "Pine", "Crosscut", "Chokehold", "Interceptor", "Evolution");
+        veto.Equippable(C, "Ability_Pine_4_UsableTP");
+        veto.Equippable(Q, "Ability_Pine_Q_SeizeTrap");
+        veto.Equippable(E, "Ability_Pine_E_RadEater");
+        veto.Equippable(X, "Ability_Pine_X_SelfBuffVers_Engineering");
+        veto.Cast(C, "GameObject_Pine_4_UsableTeleport", "vortex placed");
+        veto.Cast(Q, "Projectile_Pine_Q_TrapGrenade");
+        veto.Part(Q, "GameObject_Pine_Q_SeizeTrap", "trap placed");
+        veto.Area(Q, "GameObject_Pine_Q_Tether_SphereExpansion", "trap triggered");
+        veto.Cast(E, "Projectile_Pine_E_RadEaterSpawner");
+        veto.Area(E, "Pawn_Pine_E_RadEater", "interceptor");
 
         var jett = new AgentKit(map, "Wushu", "Cloudburst", "Updraft", "Tailwind", "Blade Storm", passive: "Drift");
         jett.Equippable(C, "Ability_Wushu_4_Smoke");
@@ -252,8 +312,8 @@ public static class ValorantAbilities
         vyse.Equippable(E, "Ability_Nox_FlashTrap");
         vyse.Equippable(X, "Ability_Nox_DisarmPulse");
         vyse.Cast(C, "Projectile_Nox_BarbedWire");
-        vyse.Part(C, "GameObject_Nox_BarbedWire");
-        vyse.Area(C, "Patch_Nox_BarbedWire", "vines");
+        vyse.Part(C, "GameObject_Nox_BarbedWire", "nest waiting to be activated");
+        vyse.Area(C, "Patch_Nox_BarbedWire", "vines activated");
         vyse.Cast(Q, "GameObject_Nox_WallTrap", "placed");
         vyse.Area(Q, "GameObject_Nox_Wall", "wall raised");
         vyse.Cast(E, "GameObject_Nox_StealthingTrap_Flash_2");

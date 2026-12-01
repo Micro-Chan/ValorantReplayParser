@@ -20,7 +20,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
   - then: documentation (this folder)
 - Branch `feat/ability-tags` (off the branch above): ability lookup, `ValorantUtilityUsed`, timeline ability names and
   replay time column.
-- Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, five full 13.10 matches. Do not commit
+- Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, ten full 13.10 matches (five added
+  2026-12-02 for Veto, Skye, KAY/O, Sage, Omen). Do not commit
   them. The one the user has verified against the replay viewer is **8940f8ca** (Lotus/`Jam`, 21 rounds, 33:59):
 
   | Team A (started on defence) | Team B (started on attack) |
@@ -42,7 +43,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Dead targets | `TargetWasDead` on effects landing on bodies | R4 Raze body in smoke |
 | CLI | `timeline` command | used for all checks above |
 | Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 15 agents; effects carry `Ability` | names/keys await the user's check (Hush from the user) |
-| Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 2,184 uses in 5 matches, all owned, 0 diagnostics |
+| Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 4,438 uses in 10 matches, all owned, 0 diagnostics |
+| Defuse | `Interaction` effect kind; timeline labels defuse holds (half saved / full) | user confirmed rules + R12 defuse |
 | Replay time | timeline column matches the replay viewer's readout | user: R12 Cypher defuse ~19:43, data 19:40–19:45 |
 
 ## Open questions (do not guess; settle with data and/or the user)
@@ -62,10 +64,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
    (shots, effect `SourceObject`). Investigate before relying on them.
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
-8. **Cypher `GameObject_Gumshoe_Q_CageTrap`** (cage waiting to be activated?) and **Vyse Arc Rose placed in buy**
-   (appears at barrier drop; 8940f8ca R3 3:25 gone after 1.5 s, R4 5:07 flags Vyse's own teammates at 5:08): user to
-   check in the viewer.
-9. **`Buff_InteractionFreeze`** = defuse hold? (7.0 s = full defuse.) User to confirm.
+8. **Skye Regrowth**: `GameObject_Guide_4_Heal_AOE` spawned only twice in 2d6adab6; find the real cast signal.
+9. **2.0 s interactions before a plant** = ult orbs? Not yet tied to the orb actors.
 10. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
 
 ## Next steps (agreed order)

@@ -19,6 +19,7 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     private const string AssistPrefix = "Buff_Assist_";
     private const string AssistTailPrefix = "Buff_AssistTail_";
     private const string SpikePlantEffect = "BombInteractionBuff";
+    private const string InteractionEffect = "Buff_InteractionFreeze";
     private const string SpikeClassName = "TimedBomb";
 
     /// <summary>An effect removed this soon after a round transition is attributed to it.</summary>
@@ -222,9 +223,12 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
             return ValorantGameplayEffectKind.AssistEligible;
         }
 
-        return effectName == SpikePlantEffect
-            ? ValorantGameplayEffectKind.SpikePlantInteraction
-            : ValorantGameplayEffectKind.Other;
+        return effectName switch
+        {
+            SpikePlantEffect => ValorantGameplayEffectKind.SpikePlantInteraction,
+            InteractionEffect => ValorantGameplayEffectKind.Interaction,
+            _ => ValorantGameplayEffectKind.Other,
+        };
     }
 
     private static string? FallbackName(NetObjectReference? definition) =>

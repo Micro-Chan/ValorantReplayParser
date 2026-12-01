@@ -24,6 +24,12 @@ public enum ValorantGameplayEffectKind
 
     /// <summary><c>BombInteractionBuff</c>: the target is holding the spike plant key. A full plant takes 4 s.</summary>
     SpikePlantInteraction,
+
+    /// <summary>
+    /// <c>Buff_InteractionFreeze</c>: the target is holding the interact key, e.g. defusing (3.5 s saves half, 7 s from
+    /// zero is a full defuse) or taking an ult orb (holds of 2.0 s, before any plant).
+    /// </summary>
+    Interaction,
 }
 
 /// <summary>Why an effect stopped.</summary>

@@ -83,6 +83,8 @@ internal sealed class TimelineRunner
         var round = 0;
         float? live = null;
         float? planted = null;
+        char? plantingTeam = null;
+        var defuseHalfSaved = false;
         ValorantRoundPhase? lastPhase = null;
         var lastPhaseTime = float.NegativeInfinity;
 
@@ -135,6 +137,8 @@ internal sealed class TimelineRunner
                         case ValorantRoundPhase.BuyPhaseStarted:
                             live = null;
                             planted = null;
+                            plantingTeam = null;
+                            defuseHalfSaved = false;
                             output.AppendLine().AppendLine(CultureInfo.InvariantCulture,
                                 $"===== ROUND {round + 1} buy phase (replay {Format(phase.TimeSeconds)}) =====");
                             break;
@@ -180,10 +184,11 @@ internal sealed class TimelineRunner
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(plant.TimeSeconds)}] SPIKE PLANTED by {Who(plant.Planter)} ({plant.InteractionSeconds:0.0}s hold)");
                     planted = plant.TimeSeconds;
+                    plantingTeam = TeamOf(plant.Planter);
                     break;
 
                 case ValorantGameplayEffectStarted started when includeAll || !NoisyEffects.Contains(started.Effect.EffectName):
-                    if (started.Effect.Kind == ValorantGameplayEffectKind.SpikePlantInteraction)
+                    if (started.Effect.Kind is ValorantGameplayEffectKind.SpikePlantInteraction or ValorantGameplayEffectKind.Interaction)
                     {
                         break; // reported on end, with its outcome
                     }
@@ -204,6 +209,13 @@ internal sealed class TimelineRunner
                         break;
                     }
 
+                    if (ended.Effect.Kind == ValorantGameplayEffectKind.Interaction)
+                    {
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"[{Clock(ended.TimeSeconds)}] {Interaction(ended)}");
+                        break;
+                    }
+
                     var reason = ended.Reason == ValorantGameplayEffectEndReason.Removed ? "" : $" ({ended.Reason})";
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(ended.TimeSeconds)}]   - {Describe(ended.Effect)} on {Who(ended.Effect.Target)} after {ended.ActiveSeconds:0.0}s{reason}");
@@ -212,6 +224,42 @@ internal sealed class TimelineRunner
         }
 
         return output.ToString();
+
+        char? TeamOf(ValorantActorRef? actor) =>
+            actor?.Subject is { } subject && teams.Players.TryGetValue(subject, out var player) ? player.Team : null;
+
+        // Defusing: 3.5 s saves half; after that, another 3.5 s finishes. Only the non-planting team can defuse.
+        string Interaction(ValorantGameplayEffectEnded ended)
+        {
+            var who = Who(ended.Effect.Target);
+            var held = ended.ActiveSeconds;
+            var team = TeamOf(ended.Effect.Target);
+            if (planted is null || team is null || team == plantingTeam)
+            {
+                return $"interact key held {held:0.0}s by {who}";
+            }
+
+            string outcome;
+            if (ended.Reason == ValorantGameplayEffectEndReason.RoundTransition)
+            {
+                outcome = "cut off by round end";
+            }
+            else if (held >= 6.9f || (defuseHalfSaved && held >= 3.4f))
+            {
+                outcome = "full defuse";
+            }
+            else if (held >= 3.4f)
+            {
+                outcome = "half saved (50%)";
+                defuseHalfSaved = true;
+            }
+            else
+            {
+                outcome = defuseHalfSaved ? "released, half still saved" : "released";
+            }
+
+            return $"defuse key held {held:0.0}s by {who} ({outcome}; started {FormatReplay(ended.Effect.StartedAtSeconds)})";
+        }
 
         string By(ValorantGameplayEffect effect)
         {
