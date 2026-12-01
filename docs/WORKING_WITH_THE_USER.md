@@ -1,0 +1,37 @@
+# Working with the user
+
+How this project is run. Follow it in every session.
+
+## Roles
+
+- The user knows VALORANT deeply (ability behaviour, assist rules, timings) and verifies parser output by watching
+  demos in the in-game replay viewer. They play in the test matches (Cypher, Team A, in 8940f8ca).
+- Claude does the reverse engineering, code and data analysis.
+
+## Use the data before asking
+
+The user expects Claude to look things up in parser output first. Before asking "did X die / plant / get a kill?",
+check `ValorantKill`, `ValorantDamageDealt`, `ValorantSpikePlanted`, effects and the `timeline` command. Ask only for
+what the replay cannot answer (on-screen visuals, intent, game rules).
+
+## Verification requests
+
+- Reference moments by **round number + in-game clock** (1:40 countdown from barrier drop; spike timer after a plant),
+  never replay scrub time. The `timeline` CLI prints exactly this.
+- Give a short numbered list of concrete checks: round, clock, who (agent + team letter), what to look for.
+- Use the team labels from PROJECT_STATUS.md (A = started on defence, B = started on attack).
+- Separate confirmed facts from inferences. Record confirmed facts in GAME_SEMANTICS.md with the evidence (match,
+  round, clock).
+
+## Git workflow
+
+- Feature branches; `main` stays equal to upstream-tracked `origin/main`.
+- **Commit and push a tested state before starting a new change** (build + full `dotnet test` green, demos still parse
+  with zero diagnostics). Conventional commit prefixes, body explains the wire-level reason.
+- Update CHANGELOG.md `## Unreleased` for user-visible changes, and the docs in this folder when facts change.
+- `global.json` is locally modified and hidden with `--skip-worktree`; never commit it (see CLAUDE.md).
+
+## Where knowledge lives
+
+Project knowledge belongs in this repository (CLAUDE.md and `docs/`), not in Claude's private memory, so a new chat can
+pick up from the repo alone. When something is learned or decided, write it here.

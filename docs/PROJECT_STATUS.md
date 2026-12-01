@@ -1,0 +1,82 @@
+# Project status and handoff
+
+Last updated: 2026-12-02. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+[REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
+Update this file whenever work lands or a question is settled.
+
+## Goal
+
+This fork (`Micro-Chan/ValorantReplayParser`, upstream `michel-giehl/ValorantReplayParser`) is the data layer for an
+**AI coach**. Output should explain *who did what to whom, when, and with which ability*, keep utility usage visible
+even when it has no scoreboard effect, and eventually support mechanics coaching (aim, crosshair placement).
+
+## Where things are
+
+- Branch `feat/abilities-and-buffs-component` (pushed to origin, no PR yet), on top of upstream `main` (13.10 support):
+  - `98bf89f` decode `AbilitiesAndBuffsComponent` / `ActiveGameplayEffects` (buffs and debuffs)
+  - `8c91ea2` CLAUDE.md
+  - `e56ac9f` effect sources (effect context), gameplay effect events, spike planted, agent names
+  - `538b596` damage/kill/assist events, dead-target flag, `timeline` CLI
+  - then: documentation (this folder)
+- Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, five full 13.10 matches. Do not commit
+  them. The one the user has verified against the replay viewer is **8940f8ca** (Lotus/`Jam`, 21 rounds, 33:59):
+
+  | Team A (started on defence) | Team B (started on attack) |
+  |---|---|
+  | Reyna `d8c825fd`, Clove `59436a66`, Cypher `e13ff3e3` (the user), Hush `7d702f47`, Fade `cd325211` | Jett `7765a917`, Vyse `df741073`, Clove `7b091ccc`, Raze `501bfcd5`, Fade `4e8c6013` |
+
+- See a match the way the user does: `dotnet run --project src/CliReader/CliReader.csproj -c Release -- timeline <vrf> -o out.txt`
+
+## Done (all verified: full test suite green, zero diagnostics on every local replay 12.08–13.10)
+
+| Area | What | Verified how |
+|---|---|---|
+| Buffs/debuffs | `ActiveGameplayEffects` FastArray decoded (class-net-cache deltas + initial list on the component) | 21k+ updates, 0 leftover bits |
+| Effect source | Effect context: Instigator, EffectCauser, SourceObject, unknown flag | all ~21,000 contexts in 5 matches decode exactly |
+| Effect events | Started/Refreshed/Ended with target + instigator resolved to agent/PUUID; non-player targets resolve to owner | user cross-checked 8940f8ca R1–R4 |
+| Effect meanings | Assist zone, assist grace window, spike plant interaction (see GAME_SEMANTICS) | confirmed by the user |
+| Spike planted | Spike actor spawn ~1 s after a 4.0 s plant hold credits the planter | all 13 plants in 8940f8ca |
+| Combat | `ValorantDamageDealt`, `ValorantKill` with game assist list | user-confirmed kills R1/R2 match exactly |
+| Dead targets | `TargetWasDead` on effects landing on bodies | R4 Raze body in smoke |
+| CLI | `timeline` command | used for all checks above |
+
+## Open questions (do not guess; settle with data and/or the user)
+
+1. **Effect-context flag** (`GameplayEffectSource.ContextFlag`, 0–3). Constant per utility instance; rises with cast
+   order within a round in ~93% of cases. Ruled out: buy-phase tablet use, per-round count alone, missing charges,
+   active-smoke count, tablet sessions. Parked by agreement; keep raw. Details in GAME_SEMANTICS.
+2. **Assist type values** (`ValorantKillAssist.AssistType`): seen 1 (with damage assists) and 10 (Fade Haunt reveal).
+   Map the rest against kills the user can verify. The user's rule: damage assist = ≥50 damage, or 10–49 if the victim
+   dies within 3 s.
+3. **Round-deciding moment.** `MulticastEndRound` arrives ~6–7 s after the round is decided (confirmed R3: winning
+   kill 4:30, signal 4:36). Derive the real moment from the last kill / plant / defuse / detonation.
+4. **Teams** are only inferred from kills (CLI). Proper source: `BombPlayerState.AssignedTeamState` →
+   `/Script/ShooterGame.BaseTeamState` (`TeamRole`, `InitialRole`, `Wins`, `TeamPlayerStates`) — not decoded yet.
+5. **`Debuff_GrievousWounds`** appears on every damage instance (2 s, instigator = shooter, source = weapon). Probably a
+   heal block after damage — **not confirmed by the user**.
+6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
+   (shots, effect `SourceObject`). Investigate before relying on them.
+7. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
+
+## Next steps (agreed order)
+
+1. **Tag abilities with the user**: map effect names / causers / ability actors to agent + slot + in-game ability name
+   and meaning (e.g. `Ability_E_BountyHunter_ReconDivebomb` = Fade Haunt). Produce lists with round + clock for the
+   user to confirm. Store results in code (a lookup) and in GAME_SEMANTICS.md.
+2. Decode teams properly (open question 4) and add a round-result event at the real deciding moment (3).
+3. Decode Clove's tablet (`MapTargetingState` subobject → `StateComponent_RangeLimited_MultiMapTargeting_C`, RPCs in
+   REVERSE_ENGINEERING_NOTES). Coachable: e.g. R12 Clove B opened the tablet three times without placing before smoking.
+   Brimstone/others likely share the component.
+4. Scoreboard/game state: `BasicCombatStatsComponent` (K/D/A), `PlayerScoreComponent`, `PlayerMatchStatsComponent`
+   (`KillData`), `Comp_AbilityStatisticsReplicator`, `Usable` (plant/defuse/orb progress). All are stable subobjects
+   that need `AddSubobjectClassPath` + descriptors, same as `AbilitiesAndBuffsComponent` was.
+5. Aim/mechanics: movement already carries per-move `Yaw`/`Pitch`; shots carry rotation/attack vector. Validate against
+   the viewer before building on it.
+
+## Skipped-data picture (before this work: 13.9% of export-group updates, 2.6% of bits)
+
+- ~70% of skipped updates are **stable subobjects referenced by instance name only** whose name is not in
+  `ValorantDescriptors.CreateCatalog()`'s `AddSubobjectClassPath` list (e.g. `Usable`, `PlayerScoreComponent`,
+  `FiniteSpeedMovement`, `MapTargetingState`, `PersonalizationComponent`). The class definitions exist in the replay's
+  export table, so these are decodable.
+- ~30% resolve to a class without a descriptor (per-weapon class-net-caches, RNG sync, equip transitions, missions).

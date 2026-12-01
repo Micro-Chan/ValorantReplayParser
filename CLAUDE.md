@@ -1,62 +1,80 @@
 # CLAUDE.md
 
-VALORANT replay (`.vrf`) parser in C# / .NET 10 (SDK pinned in `global.json`). Reverse-engineered format; narrow and
-VALORANT-specific, not a general UE replay parser. README.md covers the public API in depth.
+VALORANT replay (`.vrf`) parser in C# / .NET 10. Reverse-engineered format; narrow and VALORANT-specific, not a
+general UE replay parser. README.md covers the public API.
 
-**End goal (this fork):** an AI coach built on parsed replays. Prefer output that explains *who did what to whom, when
-and with which ability* over raw wire data, and keep utility usage visible even when it has no scoreboard effect (e.g.
-effects on Prowlers, Boom Bots, cameras are kept but marked as non-player targets).
+**End goal (this fork):** the data layer for an AI coach. Prefer output that explains *who did what to whom, when and
+with which ability* over raw wire data, and keep utility usage visible even with no scoreboard effect (effects on
+Prowlers, Boom Bots, cameras are kept and marked as non-player targets).
+
+## Start here (every new session)
+
+Project knowledge lives in this repo, not in Claude's memory. Before doing anything, read:
+
+1. [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) — branch state, what is done, open questions, next steps.
+2. [docs/WORKING_WITH_THE_USER.md](docs/WORKING_WITH_THE_USER.md) — how verification, git and questions work here.
+3. [docs/GAME_SEMANTICS.md](docs/GAME_SEMANTICS.md) — what effects/signals mean, and which facts the user confirmed.
+4. [docs/REVERSE_ENGINEERING_NOTES.md](docs/REVERSE_ENGINEERING_NOTES.md) — wire formats found so far and techniques.
+
+Keep those files current: when a fact is confirmed, a question settled or work lands, update them in the same change.
 
 ## Repo / git
 
 - `origin` = fork `Micro-Chan/ValorantReplayParser`; `upstream` = `michel-giehl/ValorantReplayParser` (original author).
-  Pull new upstream work with `git fetch upstream` and merge/cherry-pick into a branch; keep `main` matching origin.
-- `.gitattributes` forces LF and marks `*.vrf` binary. `Directory.Build.props` sets `TreatWarningsAsErrors` — any
-  warning breaks the build.
-- Commit style: conventional prefixes (`feat:`, `fix:`), body explains the wire-level reason. Notable user-facing
+  Pull upstream work with `git fetch upstream` and merge/cherry-pick into a branch; keep `main` matching origin.
+- Work on feature branches. Commit and push a tested state before starting new changes.
+- `.gitattributes` forces LF and marks `*.vrf` binary. `Directory.Build.props` sets `TreatWarningsAsErrors`; public
+  records with any `<param>` doc need all params documented (CS1573).
+- Commit style: conventional prefixes (`feat:`, `fix:`, `docs:`), body explains the wire-level reason. User-visible
   changes get an entry under `## Unreleased` in `CHANGELOG.md`.
 
 ## Build / test / run
 
 ```powershell
-dotnet build ValorantReplayParser.sln
-dotnet test ValorantReplayParser.sln
-dotnet test tests/Test.Integration/Test.Integration.csproj      # real replays in tests/Test.Integration/Replays
-dotnet run --project src/CliReader/CliReader.csproj -- log    "<file.vrf>"
-dotnet run --project src/CliReader/CliReader.csproj -- export "<file.vrf>" --output "<dir>"   # NDJSON/JSON export
+dotnet build ValorantReplayParser.sln -c Release
+dotnet test ValorantReplayParser.sln -c Release
+dotnet run --project src/CliReader/CliReader.csproj -c Release -- timeline "<file.vrf>" -o timeline.txt   # human-readable match timeline
+dotnet run --project src/CliReader/CliReader.csproj -c Release -- log    "<file.vrf>"
+dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.vrf>" --output "<dir>"
 ```
 
-- Local machine has SDK 10.0.404, not the pinned 10.0.301: `global.json` is edited locally to
+- This machine has SDK 10.0.404, not the pinned 10.0.301: `global.json` is edited locally to
   `"rollForward": "latestFeature"` and hidden with `git update-index --skip-worktree global.json`. Never commit that
   change (CI relies on the pin). Undo with `--no-skip-worktree` + `git checkout global.json`.
 - Tests: NUnit 4 + NSubstitute; integration tests use Snapshooter (`__snapshots__/`; CI sets `SNAPSHOOTER_STRICT_MODE`).
-- Local test replays (full matches, ~50–70 MB, all `++Ares-Core+release-13.10`):
-  `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`. Do not copy these into the repo; fixtures in
-  `tests/Test.Integration/Replays` are small (~0.5 MB) clips.
-- A good "does it work" check: run the CLI `log` on each demo and confirm zero diagnostics / no
-  `RawPayloadFallback` warnings.
+  Decoder tests build payloads with a local `BitWriter` (see `ActiveGameplayEffectsDecoderTests`).
+- Local test matches (full matches, 50–70 MB, all `++Ares-Core+release-13.10`):
+  `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`. Never copy them into the repo. Fixtures in
+  `tests/Test.Integration/Replays` are short 12.08–13.00 clips.
+- "Does it still work" check: every demo parses with zero diagnostics (`timeline` header prints the count).
+- Throwaway investigation code goes in a scratch console project outside the repo that references
+  `src/Replay.Valorant.Events` (technique notes in docs/REVERSE_ENGINEERING_NOTES.md).
 
 ## Pipeline (high level)
 
 1. `Replay.Unreal/Info` + `Header` — replay info, chunk table, header. `ValorantReplayReader` rejects anything other
    than replay version 5.3.2, UE 522/1009, or a branch without a registered payload transform.
-2. `Replay.Unreal/Chunks` → `Packets` → `Bunches` — chunk dispatch, Oodle decompression (`Replay.Encoding/Compression`),
-   packet/bunch reading, partial-bunch assembly, actor channels, package map / NetGUID cache.
-3. `Replay.Encoding/PayloadEncryption` — per-release XOR/PRNG "seeded transform" de-obfuscating payload bits. One class
-   per branch in `VersionedTransforms/`, registered in `PayloadTransformRegistry.CreateDefault()`.
-4. `Replay.Unreal/Parsing` — binds export groups / RPCs / ClassNetCaches from the replay's export table to descriptors
-   (`ExportBindingRegistry`, `FieldBindingCompiler`) and decodes fields.
-5. `Replay.Valorant` — VALORANT descriptors (`Descriptors/ValorantDescriptors.CreateCatalog()` is the root registry;
-   agents use internal codenames, e.g. Hunter = Sova, Wraith = Omen, Vampire = Reyna, Sarge = Brimstone; each descriptor's `<summary>` names the agent) plus typed models
-   (Combat, Economy, Inventory, Movement, Smokes, Walls, Flashes…).
-6. `Replay.Valorant.Events` — enrichers turning native events into gameplay events (rounds, kills, flashes, crosshair…).
-7. `CliReader` — `log` and `export` commands.
+2. `Replay.Unreal/Chunks` → `Packets` → `Bunches` — chunk dispatch, Oodle decompression, packet/bunch reading, partial
+   bunches, actor channels, package map / NetGUID cache. `ContentBlockPathResolver` resolves content blocks to
+   classes; stable subobjects need `AddSubobjectClassPath`.
+3. `Replay.Encoding/PayloadEncryption` — per-release "seeded transform" de-obfuscating payload bits. One class per
+   branch in `VersionedTransforms/`, registered in `PayloadTransformRegistry.CreateDefault()`.
+4. `Replay.Unreal/Parsing` — binds export groups / RPCs / class-net-caches from the replay's export table to
+   descriptors (`ExportBindingRegistry`, `FieldBindingCompiler`) and decodes fields.
+5. `Replay.Valorant` — descriptors (`Descriptors/ValorantDescriptors.CreateCatalog()` is the root registry; agents use
+   codenames, see `ValorantAgentNames`) and typed models (Combat, Economy, Inventory, Movement, AbilitySystem, ...).
+   `AbilitySystem/` decodes buffs/debuffs (`ActiveGameplayEffectsDecoder`).
+6. `Replay.Valorant.Events` — `ValorantEventEnricher` chains enrichers that turn native events into gameplay events.
+   `ValorantActorDirectory` resolves any actor to `ValorantActorRef` (agent, player state, PUUID; utility → owner).
+   `Combat/ValorantCombatEventEnricher` (damage, kills, assists) feeds `Effects/ValorantGameplayEffectEventEnricher`
+   (buffs/debuffs, spike planted), which sits directly in front of the consumer sink.
+7. `CliReader` — `log`, `export`, `timeline`.
 
-## Supporting a new VALORANT patch (the usual work)
+## Supporting a new VALORANT patch
 
 1. Add `ValorantSeededTransformXX_YY` (constants recovered from the game executable) and register it.
-2. Run the CLI on a new-patch replay; look for diagnostics, raw fallbacks and wrong values.
+2. Run `timeline`/`log` on a new-patch replay; look for diagnostics, raw fallbacks and wrong values.
 3. Field handles shift when Riot inserts properties. Use release-versioned definitions
    (`VersionedDefinition<T>.From(new ReplayReleaseVersion(major, minor), …)`) so older releases keep their layouts —
-   see commit `e97409a` (13.10 `DamageIcon`) for the pattern, with a regression test pinned to a packet.
+   see commit `e97409a` (13.10 `DamageIcon`). Prefer binding by export name (as the effects decoder does).
 4. `tests/Replay.Valorant.Tests/TestReleases.Current` is the release the unit tests bind against.

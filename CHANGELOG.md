@@ -31,6 +31,8 @@
   player, raw assist type, assisting ability such as Fade's Haunt). Clove's post-death form expiring is not a kill.
 - `ValorantActorRef` (was `ValorantEffectActor`) is the shared "actor resolved to its player" shape for effects, combat
   and spike events. `ValorantGameplayEffect.TargetWasDead` marks effects that land on a body killed earlier that round.
+- `docs/` holds this fork's project status, confirmed game semantics, reverse-engineering notes and working agreement;
+  CLAUDE.md points to them.
 - CLI `timeline <replay> [--output file] [--all]`: a round-by-round match timeline with round/spike clock, kills and
   assists, plants and plant-key outcomes, utility destroyed, and buffs/debuffs with who caused them. Teams are inferred
   from kills and labelled A (started on defence) / B (started on attack, first planter).

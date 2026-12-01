@@ -79,7 +79,7 @@ The event-project split is a breaking change in the current development version.
 
 The core parser emits only `ActorSpawned`, `ActorClosed`, `ExportGroupReceived`, `RpcReceived`, and `NetGuidExported`. Movement batches and effect RPC parameters remain native payloads. Object-reference fields, including damage `EquippableUsed`, expose `NetObjectReference` with the recorded `NetGuid` and its `Path` resolved at decode time; an unknown path is null. Nullable reference fields distinguish an absent update (null) from a recorded null object (`NetGuid == 0`).
 
-The separate `Replay.Valorant.Events` project (package `ValorantReplayParser.Events`) owns movement, shot, footstep, flash, nearsight, and wall events, their enrichers, and equipment-name resolution. Consumers explicitly wrap their sink:
+The separate `Replay.Valorant.Events` project (package `ValorantReplayParser.Events`) owns movement, shot, footstep, flash, nearsight, wall, combat (damage, kills, assists), gameplay-effect (buffs/debuffs) and spike-plant events, their enrichers, and equipment-name resolution. Consumers explicitly wrap their sink:
 
 ```csharp
 using Replay.Valorant;
@@ -93,6 +93,12 @@ events.Complete();
 ```
 
 Create a fresh enricher for each replay. Call `Complete()` after a successful read to flush deferred events; repeated completion calls have no effect. The enricher forwards native events alongside derived events. Deferred events can have earlier timestamps than events already delivered. GUID exports include native paths and outer GUIDs so enrichment can also run over a previously captured native event stream.
+
+Gameplay-level events resolve actors to players through `ValorantActorRef` (agent display name, player state, PUUID; Prowlers, Boom Bots, cameras and smokes resolve to their owning agent):
+
+- `Combat.ValorantDamageDealt` for every damage notification on any damageable actor, and `Combat.ValorantKill` for agent deaths with killer and the game's assist list.
+- `Effects.ValorantGameplayEffectStarted` / `Refreshed` / `Ended` for every buff and debuff (`ActiveGameplayEffects`), with the instigating player, the utility that applied it and the ability or weapon. `ValorantGameplayEffectKind` labels verified meanings: assist eligibility inside enemy utility, the assist grace window after leaving it, and spike plant interactions.
+- `Effects.ValorantSpikePlanted` credits the planter when the spike appears.
 
 Derived event namespaces now live under `Replay.Valorant.Events`, for example `Replay.Valorant.Events.Combat.ValorantShotReceived` and `Replay.Valorant.Events.Movement.RemoteCharacterMovementReceived`. Wire descriptors remain in `Replay.Valorant`. CLI logging and JSON export opt into enrichment automatically.
 
@@ -200,9 +206,9 @@ Starting from `CreateCatalog()` also preserves VALORANT's stable-subobject class
 | --- | --- |
 | Player Movement | ✔ |
 | Agents | ✔ |
-| Abilities | 🚧 |
-| Gunplay | ✔ |
-| Game State | ❌ |
+| Abilities | 🚧 (buffs/debuffs with sources ✔; per-ability meanings in progress) |
+| Gunplay | ✔ (damage, kills, assists ✔) |
+| Game State | 🚧 (rounds, spike plants ✔; scoreboard, teams, round winner ❌) |
 | World State | ❌ |
 | Stable public API | ❌ |
 
@@ -235,6 +241,12 @@ Export replay events and movement as JSON:
 
 ```powershell
 dotnet run --project "src\CliReader\CliReader.csproj" -- export "C:\path\to\replay.vrf" --output "C:\path\to\export"
+```
+
+Print a round-by-round match timeline (round/spike clock, kills and assists, plants, utility destroyed, buffs/debuffs with who caused them) for checking against the in-game replay viewer. `--all` adds every damage hit and internal effects:
+
+```powershell
+dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\replay.vrf" --output "timeline.txt"
 ```
 
 JSON schema version 9 writes decoded object references as `{"net_guid": 123, "path": "..."}` in payloads, diagnostic values, and shot fields. Unknown paths are null. Consumers of schema version 8 must update fields that previously contained a GUID number.
