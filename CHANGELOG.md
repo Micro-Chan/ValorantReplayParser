@@ -6,6 +6,14 @@
 
 - Payload transform for `++Ares-Core+release-china-13.09`.
 - Payload transform for `++Ares-Core+release-13.10`.
+- Character buffs and debuffs. Each character's `AbilitiesAndBuffsComponent` subobject now resolves to
+  `AresAbilitySystemComponent`, and its `ActiveGameplayEffects` FastArray decodes to `ActiveGameplayEffectsDelta`
+  (`ReplicationId`, `Definition`/`EffectName` such as `Buff_Sarge_E_SpeedStim`, `Duration`, `Period`, `StackCount`,
+  `Level`, `StartServerWorldTime`, plus removed ids). Deltas arrive as `ActiveGameplayEffects` RPC payloads and, for
+  the initial list, as `AresAbilitySystemComponentDescriptor.ActiveGameplayEffects`. Element properties bind by export
+  name and the trailing field handle uses the class-net-cache's declared length, so neither is hard-coded. A body that
+  does not match falls back to `ValorantRawPayload` with a `RawPayloadFallback` diagnostic instead of failing the read.
+  Verified on 12.08 to 13.10 replays with zero diagnostics.
 - Combat reports decode on 13.10, which added `DamageIcon` after `DamageType` in every combat interaction and moved
   every later handle. `CombatInteractionUpdate.DamageIcon` exposes the new object reference.
 - Damage and temporary-death RPCs select the 13.10 damage-response layout, including `DamageIcon` and shifted

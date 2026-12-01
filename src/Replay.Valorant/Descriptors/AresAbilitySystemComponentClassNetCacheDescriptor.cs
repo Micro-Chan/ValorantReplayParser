@@ -1,4 +1,5 @@
 using Replay.Models.Descriptors;
+using Replay.Valorant.AbilitySystem;
 
 namespace Replay.Valorant.Descriptors;
 
@@ -12,5 +13,12 @@ public sealed class AresAbilitySystemComponentClassNetCacheDescriptor : ClassNet
             "ClientActivateAbility",
             "/Script/ShooterGame.AresAbilitySystemComponent:ClientActivateAbility",
             ExportCategory.Ability);
+
+        // Native FastArray of the character's buffs and debuffs, sent independently of replicated properties.
+        AddFunction(
+                ActiveGameplayEffectsDecoder.FieldName,
+                ActiveGameplayEffectsDecoder.ComponentPath + ":" + ActiveGameplayEffectsDecoder.FieldName,
+                ExportCategory.Ability)
+            .Decode(new ActiveGameplayEffectsDecoder());
     }
 }

@@ -1,5 +1,6 @@
 using Replay.Models.Descriptors;
 using Replay.Models.Replay;
+using Replay.Valorant.AbilitySystem;
 using Replay.Valorant.Combat;
 using Replay.Valorant.Descriptors.Agents.Aggrobot;
 using Replay.Valorant.Descriptors.Agents;
@@ -58,7 +59,8 @@ public static class ValorantDescriptors
         catalog.AddSubobjectClassPath("LocationalEffectManager", "/Script/ShooterGame.LocationalEffectManagerComponent");
         catalog.AddSubobjectClassPath("DamageHandlerComponent", "/Script/ShooterGame.DamageableComponent");
         catalog.AddSubobjectClassPath("ForceModuleManager", "/Script/ShooterGame.ForceModuleManagerComponent");
-        catalog.AddSubobjectClassPath("Comp_BombEvents", "/Game/GameModes/Components/Comp_BombEvents.Comp_BombEvents_C");
+        catalog.AddSubobjectClassPath("AbilitiesAndBuffsComponent", ActiveGameplayEffectsDecoder.ComponentPath);
+        catalog.AddSubobjectClassPath("Comp_BombEvents","/Game/GameModes/Components/Comp_BombEvents.Comp_BombEvents_C");
         catalog.AddSubobjectClassPath("InventoryComponent", "/Script/ShooterGame.AresInventory");
         catalog.AddSubobjectClassPath("MoneyManagementComponent", "/Script/ShooterGame.MoneyManagementComponent");
         catalog.AddSubobjectClassPath("GunRequestComponent", "/Script/ShooterGame.GunRequestComponent");
