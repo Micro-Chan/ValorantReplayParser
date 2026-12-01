@@ -40,6 +40,16 @@
   every later handle. `CombatInteractionUpdate.DamageIcon` exposes the new object reference.
 - Damage and temporary-death RPCs select the 13.10 damage-response layout, including `DamageIcon` and shifted
   life-change, point-damage, assist, and death fields. Earlier releases retain their existing layouts.
+- Ability tagging. `ValorantAbilities` (Replay.Valorant.Abilities) maps ability classes and the actors abilities spawn
+  to agent, in-game key and ability name (`ValorantAbility`, e.g. Razorvine (C)) and a role (`Equippable`, `Cast`,
+  `Area`, `Part`), for the 15 agents seen in 13.10 replays. Asset slot letters are not the in-game key for every agent
+  (Raze's `4_ClusterGrenade` is Paint Shells on E), so the key comes from the table.
+- `ValorantGameplayEffect.Ability` names the ability behind a buff or debuff, resolved from its source object or causer.
+- `ValorantUtilityUsed`: one event per use of an ability that spawns an actor (thrown, placed or cast utility), with
+  the user resolved to agent and PUUID and the spawn location, whether or not the utility affects anyone. Covers
+  Cypher trips and cameras, Vyse Shear placed in the buy phase, and Clove smokes cast after death.
+- `timeline` names abilities instead of assets, prints a `USE` line for every utility use, and shows the replay time
+  (as on the in-game replay viewer's readout) on every line.
 - `ValorantRoundPhaseChanged` precedes each round-boundary RPC, so consumers no longer match RPC names.
 - `ActorOwnerReferences.Read` is the one way to read an actor's Owner, Instigator and CreatedByCharacter, and
   `ValorantActorOwnerObserved` precedes each export that names one.

@@ -1,5 +1,6 @@
 using Replay.Encoding.Net;
 using Replay.Models.Events;
+using Replay.Models.Net;
 using Replay.Valorant.Descriptors.Agents;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.GameState;
@@ -73,6 +74,15 @@ internal sealed class ValorantActorDirectory(NetGuidCache netGuidCache)
     }
 
     public string? GetClassName(uint actor) => _classNames.GetValueOrDefault(actor);
+
+    /// <summary>
+    /// Class name of a referenced object: from the reference's own path, the spawned actor, or the NetGUID cache.
+    /// Effect sources often arrive as a bare NetGUID of an ability actor spawned earlier.
+    /// </summary>
+    public string? GetClassName(NetObjectReference? reference) => reference is { NetGuid: > 0 } value
+        ? ShortName(value.Path) ?? GetClassName(value.NetGuid) ??
+          (netGuidCache.TryGetFullPath(value.NetGuid, out var path) ? ShortName(path) : null)
+        : null;
 
     public ValorantActorRef Describe(uint actor)
     {

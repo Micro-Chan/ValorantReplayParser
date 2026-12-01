@@ -209,6 +209,22 @@ public sealed class ValorantGameplayEffectEventEnricherTests
     }
 
     [Test]
+    public void SourceGivenAsABareNetGuid_ResolvesToTheAbility()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(0, 3200, "Default__Ability_Smonk_E_MapTargetSmokeV2_C"));
+        var update = Effect(2, "Buff_Assist_Smoke_Smonk", Clove) with
+        {
+            Source = new GameplayEffectSource(new NetObjectReference(Clove, null), null, new NetObjectReference(3200, null), 0),
+        };
+        Effects(enricher, 54.9f, Jett, updates: [update]);
+        Effects(enricher, 55.0f, Jett, updates: [Effect(3, "Buff_Assist_Smoke_Smonk", Clove)]); // unknown source class
+
+        var abilities = sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.Ability).ToArray();
+        Assert.That(abilities, Is.EqualTo(new[] { new Replay.Valorant.Abilities.ValorantAbility("Clove", Replay.Valorant.Abilities.ValorantAbilitySlot.E, "Ruse"), null }));
+    }
+
+    [Test]
     public void NativeEventsAreForwardedFirst()
     {
         var (enricher, sink) = Create();

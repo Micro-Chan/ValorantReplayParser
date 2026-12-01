@@ -18,6 +18,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
   - `e56ac9f` effect sources (effect context), gameplay effect events, spike planted, agent names
   - `538b596` damage/kill/assist events, dead-target flag, `timeline` CLI
   - then: documentation (this folder)
+- Branch `feat/ability-tags` (off the branch above): ability lookup, `ValorantUtilityUsed`, timeline ability names and
+  replay time column.
 - Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, five full 13.10 matches. Do not commit
   them. The one the user has verified against the replay viewer is **8940f8ca** (Lotus/`Jam`, 21 rounds, 33:59):
 
@@ -39,6 +41,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Combat | `ValorantDamageDealt`, `ValorantKill` with game assist list | user-confirmed kills R1/R2 match exactly |
 | Dead targets | `TargetWasDead` on effects landing on bodies | R4 Raze body in smoke |
 | CLI | `timeline` command | used for all checks above |
+| Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 15 agents; effects carry `Ability` | names/keys await the user's check (Hush from the user) |
+| Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 2,184 uses in 5 matches, all owned, 0 diagnostics |
+| Replay time | timeline column matches the replay viewer's readout | user: R12 Cypher defuse ~19:43, data 19:40–19:45 |
 
 ## Open questions (do not guess; settle with data and/or the user)
 
@@ -56,13 +61,18 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    heal block after damage — **not confirmed by the user**.
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
    (shots, effect `SourceObject`). Investigate before relying on them.
-7. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
+7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
+8. **Cypher `GameObject_Gumshoe_Q_CageTrap`** (cage waiting to be activated?) and **Vyse Arc Rose placed in buy**
+   (appears at barrier drop; 8940f8ca R3 3:25 gone after 1.5 s, R4 5:07 flags Vyse's own teammates at 5:08): user to
+   check in the viewer.
+9. **`Buff_InteractionFreeze`** = defuse hold? (7.0 s = full defuse.) User to confirm.
+10. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
 
 ## Next steps (agreed order)
 
-1. **Tag abilities with the user**: map effect names / causers / ability actors to agent + slot + in-game ability name
-   and meaning (e.g. `Ability_E_BountyHunter_ReconDivebomb` = Fade Haunt). Produce lists with round + clock for the
-   user to confirm. Store results in code (a lookup) and in GAME_SEMANTICS.md.
+1. **Tag abilities with the user** — lookup and `ValorantUtilityUsed` done; settle open questions 7–9, then name
+   ability-specific effects (`Buff_Nox_X_Jammed` = Steel Garden disarm, ...) with a `ValorantGameplayEffectKind` where it
+   helps the coach. Abilities with no spawn (Updraft, Lightspeed) need the charge-count signal.
 2. Decode teams properly (open question 4) and add a round-result event at the real deciding moment (3).
 3. Decode Clove's tablet (`MapTargetingState` subobject → `StateComponent_RangeLimited_MultiMapTargeting_C`, RPCs in
    REVERSE_ENGINEERING_NOTES). Coachable: e.g. R12 Clove B opened the tablet three times without placing before smoking.

@@ -1,6 +1,7 @@
 using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
+using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Crosshair;
 using Replay.Valorant.Events.Effects;
@@ -24,12 +25,14 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     private readonly ValorantNearsightEventEnricher _nearsights;
     private readonly ValorantWallEventEnricher _walls;
     private readonly ValorantGameplayEffectEventEnricher _effects;
+    private readonly ValorantUtilityEventEnricher _utility;
     private bool _completed;
 
     public ValorantEventEnricher(IReplayEventSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        _effects = new ValorantGameplayEffectEventEnricher(sink, _netGuidCache);
+        _utility = new ValorantUtilityEventEnricher(sink, _netGuidCache);
+        _effects = new ValorantGameplayEffectEventEnricher(_utility, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
         _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(combat, _netGuidCache), _netGuidCache));
@@ -62,5 +65,6 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _nearsights.Complete();
         _walls.Complete();
         _effects.Complete();
+        _utility.Complete();
     }
 }

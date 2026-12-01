@@ -16,8 +16,9 @@ what the replay cannot answer (on-screen visuals, intent, game rules).
 
 ## Verification requests
 
-- Reference moments by **round number + in-game clock** (1:40 countdown from barrier drop; spike timer after a plant),
-  never replay scrub time. The `timeline` CLI prints exactly this.
+- Reference moments by **round number + in-game clock** (1:40 countdown from barrier drop; spike timer after a plant)
+  **and the replay time** (the replay viewer's total-time readout, e.g. 19:43). The `timeline` CLI prints both; its
+  replay time matches the viewer.
 - Give a short numbered list of concrete checks: round, clock, who (agent + team letter), what to look for.
 - Use the team labels from PROJECT_STATUS.md (A = started on defence, B = started on attack).
 - Separate confirmed facts from inferences. Record confirmed facts in GAME_SEMANTICS.md with the evidence (match,

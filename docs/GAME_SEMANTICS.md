@@ -9,10 +9,62 @@ entry to Confirmed without the user.
 - Internal codenames → display names: `ValorantAgentNames` (src/Replay.Valorant/Descriptors/Agents). Each agent
   descriptor's `<summary>` also names the agent. E.g. BountyHunter = Fade, Smonk = Clove, Gumshoe = Cypher,
   Nox = Vyse, Clay = Raze, Paprika = Hush, Wushu = Jett, Vampire = Reyna, Terra = Waylay, Sarge = Brimstone.
-- Ability slots in asset names: `Q`, `E`, `X` (ultimate) and `4` (= the C key ability), e.g.
-  `Pawn_BountyHunter_4_WolfHound` = Fade's Prowler (C), `Ability_E_BountyHunter_ReconDivebomb` = Fade's Haunt (E).
-  (Data — slot letters match the cases checked so far.)
+- Ability slots in asset names: `Q`, `E`, `X` (ultimate) and `4` (often the C key), e.g.
+  `Pawn_BountyHunter_4_WolfHound` = Fade's Prowler (C). **The asset letter is not always the in-game key**: Raze
+  `4_ClusterGrenade` = Paint Shells (E) and `E_Boomba` = Boom Bot (C); Brimstone `4_MapTargetSmoke` = Sky Smoke (E);
+  Phoenix `4_Molotov` = Hot Hands (E), `Q_FireballWall` = Blaze (C), `E_FlareCurve` = Curveball (Q); Sova
+  `E_DeployDrone` = Owl Drone (C), `4_BoltExplosive` = Shock Bolt (Q), `Q_RevealBolt` = Recon Bolt (E). Keys come from
+  `ValorantAbilities`, never from the asset name.
 - `*_PC` = an agent body. `Smonk_PostDeath_PC` = Clove's post-death form.
+
+## Abilities (`Replay.Valorant/Abilities/ValorantAbilities.cs`)
+
+How abilities show up (Data, all five 13.10 matches):
+
+- Every effect's `SourceObject` is the ability's `Ability_*` class (the held "equippable"), so effects name their ability.
+- Each use spawns its own actor (projectile, trap, smoke) with the owner resolved in the same packet: that spawn is
+  the cast moment (`ValorantUtilityUsed`). Utility with no effect on anyone is visible this way (trips, cameras, Shear).
+- `Ability_*` actors spawn once per half (or per life for passives / Clove's post-death kit), not per use.
+- Not visible yet (no spawn, no effect): Jett Updraft, Waylay Lightspeed, Yoru Dimensional Drift activation, Jett
+  Blade Storm (only its dagger damage). Candidate signal: ability charge counts (`EquipmentCharge`).
+
+Ability names and keys. Hush: names and behaviour stated by the user; the asset-to-ability mapping is Data. Others: Data
+(names from general game knowledge), **awaiting the user's check**.
+
+| Agent | C | Q | E | X |
+|---|---|---|---|---|
+| Brimstone | Stim Beacon | Incendiary | Sky Smoke | Orbital Strike |
+| Chamber | Trademark | Headhunter | Rendezvous | Tour de Force |
+| Clove | Pick-Me-Up | Meddle | Ruse | Not Dead Yet |
+| Cypher | Trapwire | Cyber Cage | Spycam | Neural Theft |
+| Fade | Prowler | Seize | Haunt | Nightfall |
+| Hush | Flow (`4_PullBlast`; anchor, Hush is pulled to it) | Flashbulb (`Q_RedirectFlash`, steerable) | Displacement (`E_RedirectPull`, pulls enemies to its centre) | Suspension (`X_FullBendPop`, steerable, levitates) |
+| Jett | Cloudburst | Updraft | Tailwind | Blade Storm |
+| Neon | Fast Lane | Relay Bolt | High Gear | Overdrive |
+| Phoenix | Blaze | Curveball | Hot Hands | Run It Back |
+| Raze | Boom Bot | Blast Pack | Paint Shells | Showstopper |
+| Reyna | Leer | Devour | Dismiss | Empress |
+| Sova | Owl Drone | Shock Bolt | Recon Bolt | Hunter's Fury |
+| Vyse | Razorvine | Shear | Arc Rose | Steel Garden |
+| Waylay | Saturate | Lightspeed | Refract | Convergent Paths |
+| Yoru | Fakeout | Blindside | Gatecrash | Dimensional Drift |
+
+Object meanings worth knowing (Data unless stated):
+
+| Object | Meaning | Status |
+|---|---|---|
+| `GameObject_Smonk_NewSmoke` | One Ruse smoke cloud (15 s) | Data |
+| `GameObject_Smonk_NewSmoke_PDS` | Ruse smoke cast after Clove died (7 s); 8940f8ca R1: Clove B dies 1:34, smoke 1:29 | Data |
+| `Ability_Smonk_E_PostDeath` etc. | Clove's post-death kit, spawned on every Clove death; not a cast | Data |
+| `GameObject_Gumshoe_4_TripWire` + `_SecondWire` | One Trapwire (two anchors); often placed in the buy phase | Data |
+| `Projectile_Gumshoe_Q_CageTrap` → `Zone_Gumshoe_Q_Cage` | Cage thrown → cage activated (7 s) | Data |
+| `GameObject_Gumshoe_Q_CageTrap` | Probably a thrown cage waiting to be activated (8940f8ca R5 7:20 → zone 7:31, R10 14:28 → 15:20) | Open question |
+| `GameObject_Nox_WallTrap` → `GameObject_Nox_Wall` | Shear placed (often in buy) → wall raised | Data |
+| `Projectile_Nox_BarbedWire` → `Patch_Nox_BarbedWire` | Razorvine thrown → vines deployed. Shot before deploying = no patch (8940f8ca R2 2:39, 2:42 Hush A) | Data |
+| `GameObject_Nox_StealthingTrap_Flash_2` | Arc Rose; one placed in the buy phase appears at barrier drop | Open question |
+| `GameObject_Vampire_Q_Heal_HealPool_High` | Reyna soul orb after a kill | Data |
+| `GameObject_Vampire_Q_Heal_HealPool_AutoActivate` | Orb from a kill during Empress (8940f8ca R12 19:27, R17 27:19) | Data |
+| `Path_BountyHunter_Trail` | Trail left by an enemy revealed by Fade | Data |
 
 ## Gameplay effects (buffs/debuffs)
 
@@ -25,6 +77,7 @@ entry to Confirmed without the user.
 | Assist effects land on non-player actors (Prowler, Boom Bot); Prowler kills never give assists | | Confirmed |
 | `BombInteractionBuff` | Holding the spike plant key. 4.0 s = full plant. Shorter = released by the player, or cut off by the round transition | Confirmed |
 | Many ~0.1 s plant taps in a row (R18 Hush) | Spam-tapping for fun/trolling after the round is decided; no tactical meaning | Confirmed |
+| `Buff_InteractionFreeze` | Probably the defuse hold: taps of 0.1 s, 7.0 s = full defuse (8940f8ca R12 Cypher A 19:40, 19:41, 19:45) | Data only |
 | `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon. Probably heal block | Data only |
 | `Buff_BountyHunter_E_LoSReveal` + `Buff_Global_MapRevealed` + `Buff_BountyHunter_E_LeaveTrail` | Fade Haunt reveal + trail (trail ends early when the target dies) | Confirmed (R1 Raze) |
 | `Buff_BountyHunter_4_NearSight` | Fade Prowler nearsight | Confirmed (R1) |

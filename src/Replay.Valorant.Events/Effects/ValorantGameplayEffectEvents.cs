@@ -1,5 +1,6 @@
 using Replay.Models.Events;
 using Replay.Models.Net;
+using Replay.Valorant.Abilities;
 
 namespace Replay.Valorant.Events.Effects;
 
@@ -57,6 +58,10 @@ public enum ValorantGameplayEffectEndReason
 /// <param name="TargetWasDead">
 /// True when the target had already been killed this round, e.g. a body lying in a smoke. Not a real gameplay effect.
 /// </param>
+/// <param name="Ability">
+/// The agent ability behind the effect, from <paramref name="SourceObject"/> or <paramref name="EffectCauser"/>; null
+/// for weapons, the spike and effects with no source.
+/// </param>
 public sealed record ValorantGameplayEffect(
     int ReplicationId,
     string EffectName,
@@ -70,7 +75,8 @@ public sealed record ValorantGameplayEffect(
     int? StackCount,
     uint? ContextFlag,
     float StartedAtSeconds,
-    bool TargetWasDead);
+    bool TargetWasDead,
+    ValorantAbility? Ability = null);
 
 /// <summary>A gameplay effect was applied to an actor.</summary>
 public sealed record ValorantGameplayEffectStarted(float TimeSeconds, int PacketId, ValorantGameplayEffect Effect)

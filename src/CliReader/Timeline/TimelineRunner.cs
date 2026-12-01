@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Text;
 using Replay.Models.Events;
 using Replay.Valorant;
+using Replay.Valorant.Abilities;
 using Replay.Valorant.Combat;
 using Replay.Valorant.Events;
+using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Rounds;
@@ -76,7 +78,7 @@ internal sealed class TimelineRunner
                 $"  Team {team}: {string.Join(", ", teams.Players.Where(p => p.Value.Team == team).Select(p => $"{p.Value.Agent} ({p.Key[..8]})"))}");
         }
 
-        output.AppendLine("Clock: round timer from barrier drop (1:40); after a plant, 'spike m:ss' counts down 0:45.");
+        output.AppendLine("Clock: round timer from barrier drop (1:40); after a plant, 'spike m:ss' counts down 0:45. Last column: replay time.");
 
         var round = 0;
         float? live = null;
@@ -86,14 +88,21 @@ internal sealed class TimelineRunner
 
         string Clock(float time)
         {
+            var replay = $" | {FormatReplay(time),7}";
             if (live is not { } start || time < start)
             {
-                return $"R{round + (live is null ? 1 : 0),2}  buy        ";
+                return $"R{round + (live is null ? 1 : 0),2}  buy        {replay}";
             }
 
             return planted is { } plant && time >= plant
-                ? $"R{round,2} spike {Format(SpikeSeconds - (time - plant)),6}"
-                : $"R{round,2}       {Format(RoundSeconds - (time - start)),6}";
+                ? $"R{round,2} spike {Format(SpikeSeconds - (time - plant)),6}{replay}"
+                : $"R{round,2}       {Format(RoundSeconds - (time - start)),6}{replay}";
+        }
+
+        string Owner(ValorantActorRef actor)
+        {
+            var team = actor.Subject is { } subject && teams.Players.TryGetValue(subject, out var player) ? $" {player.Team}" : "";
+            return $"{actor.Agent ?? "?"}{team}";
         }
 
         string Who(ValorantActorRef? actor)
@@ -103,11 +112,10 @@ internal sealed class TimelineRunner
                 return "?";
             }
 
-            var team = actor.Subject is { } subject && teams.Players.TryGetValue(subject, out var player) ? $" {player.Team}" : "";
-            var owner = $"{actor.Agent ?? "?"}{team}";
+            var owner = Owner(actor);
             return actor.IsPlayerCharacter
                 ? owner + (actor.ClassName?.Contains("PostDeath", StringComparison.Ordinal) == true ? " (dead form)" : "")
-                : $"{owner}'s {Pretty(actor.ClassName)}";
+                : $"{owner}'s {Thing(actor.ClassName)}";
         }
 
         foreach (var replayEvent in events)
@@ -148,7 +156,7 @@ internal sealed class TimelineRunner
                     var assists = kill.Assists.Count == 0
                         ? ""
                         : "  assists: " + string.Join(", ", kill.Assists.Select(assist =>
-                            Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Pretty(ShortName(via.Path))}" : "")));
+                            Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Thing(ShortName(via.Path))}" : "")));
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(kill.TimeSeconds)}] KILL  {Who(kill.Killer)} killed {Who(kill.Victim)}{Region(kill.FinalHit.Region)}{assists}");
                     break;
@@ -161,6 +169,11 @@ internal sealed class TimelineRunner
                 case ValorantDamageDealt hit when includeAll && !hit.Killed:
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(hit.TimeSeconds)}] hit   {Who(hit.Attacker)} -> {Who(hit.Victim)} {hit.DamageTaken:0.#} dmg{Region(hit.Region)}");
+                    break;
+
+                case ValorantUtilityUsed used:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(used.TimeSeconds)}] USE   {Owner(used.Utility)} {used.Ability.Label}{(used.Note is { } note ? $" - {note}" : "")}");
                     break;
 
                 case ValorantSpikePlanted plant:
@@ -202,6 +215,11 @@ internal sealed class TimelineRunner
 
         string By(ValorantGameplayEffect effect)
         {
+            if (effect.Ability is { } ability)
+            {
+                return (effect.Instigator is { } caster ? $"  by {Who(caster)}" : "") + $" via {ability.Label}";
+            }
+
             var via = new[] { effect.EffectCauser, effect.SourceObject }
                 .Where(reference => reference is { NetGuid: > 0 })
                 .Select(reference => Pretty(ShortName(reference!.Value.Path)))
@@ -246,6 +264,17 @@ internal sealed class TimelineRunner
 
         var name = path[(path.LastIndexOfAny(['.', '/']) + 1)..].Replace("Default__", "", StringComparison.Ordinal);
         return name.EndsWith("_C", StringComparison.Ordinal) ? name[..^2] : name;
+    }
+
+    /// <summary>An ability object as its ability and role, e.g. <c>Shear (Q) wall raised</c>; other classes as <see cref="Pretty"/>.</summary>
+    private static string Thing(string? className) => ValorantAbilities.FindObject(className) is { } known
+        ? known.Ability.Label + (known.Note is { } note ? $" {note}" : "")
+        : Pretty(className);
+
+    private static string FormatReplay(float seconds)
+    {
+        var clamped = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return clamped.TotalHours >= 1 ? clamped.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : clamped.ToString(@"m\:ss", CultureInfo.InvariantCulture);
     }
 
     private static string Pretty(string? className) => className is null

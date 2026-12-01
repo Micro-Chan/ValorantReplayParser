@@ -62,6 +62,17 @@ Class-net-cache RPCs: `MulticastClearClickedLocations` (tablet opened, 9 bits), 
 513 = 2; `WorldLocation` ×n), `MulticastStopClickedLocationsFXCs` (closed). Property `CursorWorldLocation`.
 The tablet ability actor persists across rounds within a half (new actors after side swap).
 
+## Ability casts
+
+- Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for
+  passives); for weapons it is the gun. Usually a bare NetGUID: resolve the class through the spawned actor
+  (`ValorantActorDirectory.GetClassName(NetObjectReference)`).
+- Every use of a throwable/placeable spawns its own actor; its owner (`ValorantActorOwnerObserved`) arrives in the **same
+  packet** (841/843 on 8940f8ca; the exceptions are persistent managers: Hush ult proxy manager, Phoenix Blaze manager).
+  `ValorantUtilityEventEnricher` emits the use when the packet ends.
+- Utility placed in the buy phase (Cypher trips, Vyse Shear) spawns in the buy phase; a Vyse Arc Rose placed in buy
+  appears at barrier drop.
+
 ## Ability charges
 
 `EquipmentCharge` subobject on ability actors (`EquipmentChargeComponentDescriptor`): `MaxCharges`,

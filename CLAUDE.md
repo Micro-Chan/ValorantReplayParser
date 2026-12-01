@@ -67,7 +67,8 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
 6. `Replay.Valorant.Events` — `ValorantEventEnricher` chains enrichers that turn native events into gameplay events.
    `ValorantActorDirectory` resolves any actor to `ValorantActorRef` (agent, player state, PUUID; utility → owner).
    `Combat/ValorantCombatEventEnricher` (damage, kills, assists) feeds `Effects/ValorantGameplayEffectEventEnricher`
-   (buffs/debuffs, spike planted), which sits directly in front of the consumer sink.
+   (buffs/debuffs, spike planted), then `Abilities/ValorantUtilityEventEnricher` (utility used), then the consumer.
+   `Replay.Valorant/Abilities/ValorantAbilities` is the ability lookup (class → agent, key, name, role).
 7. `CliReader` — `log`, `export`, `timeline`.
 
 ## Supporting a new VALORANT patch

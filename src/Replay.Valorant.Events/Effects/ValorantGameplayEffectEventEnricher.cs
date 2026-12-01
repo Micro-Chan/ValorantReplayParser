@@ -1,6 +1,7 @@
 using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
+using Replay.Valorant.Abilities;
 using Replay.Valorant.AbilitySystem;
 using Replay.Valorant.Descriptors;
 using Replay.Valorant.Events.Combat;
@@ -141,7 +142,9 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
                 update.StackCount,
                 update.Source?.ContextFlag,
                 time,
-                _deadCharacters.Contains(target));
+                _deadCharacters.Contains(target),
+                ValorantAbilities.Find(_actors.GetClassName(update.Source?.SourceObject)) ??
+                ValorantAbilities.Find(_actors.GetClassName(update.Source?.EffectCauser)));
             _active[key] = new ActiveEffect(effect);
             _inner.Emit(new ValorantGameplayEffectStarted(time, packetId, effect));
         }
