@@ -30,7 +30,9 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     {
         ArgumentNullException.ThrowIfNull(sink);
         _effects = new ValorantGameplayEffectEventEnricher(sink, _netGuidCache);
-        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(_effects, _netGuidCache), _netGuidCache));
+        // Combat feeds effects so effects can tell when a target was already dead.
+        var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
+        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(combat, _netGuidCache), _netGuidCache));
         _nearsights = new ValorantNearsightEventEnricher(_walls, _netGuidCache);
         _flashes = new ValorantFlashEventEnricher(_nearsights, _netGuidCache);
         _events = new ValorantMovementEventEnricher(new ValorantShotEventEnricher(_flashes, _netGuidCache));

@@ -1,0 +1,336 @@
+using System.Globalization;
+using System.Text;
+using Replay.Models.Events;
+using Replay.Valorant;
+using Replay.Valorant.Combat;
+using Replay.Valorant.Events;
+using Replay.Valorant.Events.Combat;
+using Replay.Valorant.Events.Effects;
+using Replay.Valorant.Events.Rounds;
+
+namespace CliReader.Timeline;
+
+internal sealed record TimelineOptions(string ReplayPath, string? OutputPath, bool IncludeAll);
+
+/// <summary>
+/// Prints a human-readable, round-by-round match timeline for checking parser output against the replay viewer:
+/// kills and assists, spike plants, utility destroyed, and buffs/debuffs with who caused them.
+/// </summary>
+internal sealed class TimelineRunner
+{
+    /// <summary>Round clock in seconds after the barriers drop.</summary>
+    private const float RoundSeconds = 100;
+
+    /// <summary>Spike timer in seconds after a plant.</summary>
+    private const float SpikeSeconds = 45;
+
+    /// <summary>Internal or per-hit effects hidden unless --all is given.</summary>
+    private static readonly HashSet<string> NoisyEffects = new(StringComparer.Ordinal)
+    {
+        "Debuff_GrievousWounds",        // heal block on every damage instance; damage is listed instead with --all
+        "CanPickupBombBuff",
+        "Buff_Global_NoAllyDamage",
+        "Buff_CannotPickupWeapons",
+    };
+
+    public int Run(TimelineOptions options)
+    {
+        var events = new List<ReplayEvent>();
+        var enricher = new ValorantEventEnricher(new CollectingSink(events));
+        ValorantReplayReadResult result;
+        using (var stream = File.OpenRead(options.ReplayPath))
+        {
+            result = new ValorantReplayReader(eventSink: enricher).Read(stream);
+        }
+
+        enricher.Complete();
+        var text = Render(result, events, options.IncludeAll);
+        if (options.OutputPath is { } output)
+        {
+            File.WriteAllText(output, text);
+            Console.WriteLine($"Timeline written to {Path.GetFullPath(output)}");
+        }
+        else
+        {
+            Console.Write(text);
+        }
+
+        return 0;
+    }
+
+    internal static string Render(ValorantReplayReadResult result, IReadOnlyList<ReplayEvent> events, bool includeAll)
+    {
+        var teams = TeamSplit.FromKills(events.OfType<ValorantKill>())
+            .LabelAttackersAsB(events.OfType<ValorantSpikePlanted>().FirstOrDefault()?.Planter?.Subject);
+        var output = new StringBuilder();
+        var metadata = result.Metadata;
+        output.AppendLine(CultureInfo.InvariantCulture,
+            $"Map {string.Join(",", metadata.ReplayHeader.LevelNamesAndTimes.Select(level => level.LevelName))}   " +
+            $"length {TimeSpan.FromMilliseconds(metadata.ReplayInfo.LengthInMs):hh\\:mm\\:ss}   " +
+            $"version {metadata.ReplayVersion.Branch}   diagnostics {result.TotalDiagnosticCount}");
+        output.AppendLine(CultureInfo.InvariantCulture,
+            $"Teams inferred from kills ({teams.Agreeing} kills fit, {teams.Contradicting} contradict). A started on defence, B on attack (from the first spike plant):");
+        foreach (var team in new[] { 'A', 'B' })
+        {
+            output.AppendLine(CultureInfo.InvariantCulture,
+                $"  Team {team}: {string.Join(", ", teams.Players.Where(p => p.Value.Team == team).Select(p => $"{p.Value.Agent} ({p.Key[..8]})"))}");
+        }
+
+        output.AppendLine("Clock: round timer from barrier drop (1:40); after a plant, 'spike m:ss' counts down 0:45.");
+
+        var round = 0;
+        float? live = null;
+        float? planted = null;
+        ValorantRoundPhase? lastPhase = null;
+        var lastPhaseTime = float.NegativeInfinity;
+
+        string Clock(float time)
+        {
+            if (live is not { } start || time < start)
+            {
+                return $"R{round + (live is null ? 1 : 0),2}  buy        ";
+            }
+
+            return planted is { } plant && time >= plant
+                ? $"R{round,2} spike {Format(SpikeSeconds - (time - plant)),6}"
+                : $"R{round,2}       {Format(RoundSeconds - (time - start)),6}";
+        }
+
+        string Who(ValorantActorRef? actor)
+        {
+            if (actor is null)
+            {
+                return "?";
+            }
+
+            var team = actor.Subject is { } subject && teams.Players.TryGetValue(subject, out var player) ? $" {player.Team}" : "";
+            var owner = $"{actor.Agent ?? "?"}{team}";
+            return actor.IsPlayerCharacter
+                ? owner + (actor.ClassName?.Contains("PostDeath", StringComparison.Ordinal) == true ? " (dead form)" : "")
+                : $"{owner}'s {Pretty(actor.ClassName)}";
+        }
+
+        foreach (var replayEvent in events)
+        {
+            switch (replayEvent)
+            {
+                case ValorantRoundPhaseChanged phase:
+                    if (phase.Phase == lastPhase && phase.TimeSeconds - lastPhaseTime < 5)
+                    {
+                        break;
+                    }
+
+                    lastPhase = phase.Phase;
+                    lastPhaseTime = phase.TimeSeconds;
+                    switch (phase.Phase)
+                    {
+                        case ValorantRoundPhase.BuyPhaseStarted:
+                            live = null;
+                            planted = null;
+                            output.AppendLine().AppendLine(CultureInfo.InvariantCulture,
+                                $"===== ROUND {round + 1} buy phase (replay {Format(phase.TimeSeconds)}) =====");
+                            break;
+                        case ValorantRoundPhase.RoundLive:
+                            round++;
+                            live = phase.TimeSeconds;
+                            output.AppendLine(CultureInfo.InvariantCulture,
+                                $"----- barriers drop (replay {Format(phase.TimeSeconds)}) -----");
+                            break;
+                        case ValorantRoundPhase.RoundEnded:
+                            output.AppendLine(CultureInfo.InvariantCulture,
+                                $"----- round transition (replay {Format(phase.TimeSeconds)}; the deciding moment is ~6-7 s earlier) -----");
+                            break;
+                    }
+
+                    break;
+
+                case ValorantKill kill:
+                    var assists = kill.Assists.Count == 0
+                        ? ""
+                        : "  assists: " + string.Join(", ", kill.Assists.Select(assist =>
+                            Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Pretty(ShortName(via.Path))}" : "")));
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(kill.TimeSeconds)}] KILL  {Who(kill.Killer)} killed {Who(kill.Victim)}{Region(kill.FinalHit.Region)}{assists}");
+                    break;
+
+                case ValorantDamageDealt { Killed: true, Victim.IsPlayerCharacter: false } destroyed:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(destroyed.TimeSeconds)}] DESTROYED {Who(destroyed.Victim)} by {Who(destroyed.Attacker)}");
+                    break;
+
+                case ValorantDamageDealt hit when includeAll && !hit.Killed:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(hit.TimeSeconds)}] hit   {Who(hit.Attacker)} -> {Who(hit.Victim)} {hit.DamageTaken:0.#} dmg{Region(hit.Region)}");
+                    break;
+
+                case ValorantSpikePlanted plant:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(plant.TimeSeconds)}] SPIKE PLANTED by {Who(plant.Planter)} ({plant.InteractionSeconds:0.0}s hold)");
+                    planted = plant.TimeSeconds;
+                    break;
+
+                case ValorantGameplayEffectStarted started when includeAll || !NoisyEffects.Contains(started.Effect.EffectName):
+                    if (started.Effect.Kind == ValorantGameplayEffectKind.SpikePlantInteraction)
+                    {
+                        break; // reported on end, with its outcome
+                    }
+
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(started.TimeSeconds)}]   + {Describe(started.Effect)} on {Who(started.Effect.Target)}" +
+                        $"{By(started.Effect)}{Duration(started.Effect.DeclaredDuration)}{(started.Effect.TargetWasDead ? "  (target already dead)" : "")}");
+                    break;
+
+                case ValorantGameplayEffectEnded ended when includeAll || !NoisyEffects.Contains(ended.Effect.EffectName):
+                    if (ended.Effect.Kind == ValorantGameplayEffectKind.SpikePlantInteraction)
+                    {
+                        var outcome = ended.Reason == ValorantGameplayEffectEndReason.RoundTransition
+                            ? "cut off by round transition"
+                            : ended.ActiveSeconds >= 3.9f ? "full plant" : "cancelled";
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"[{Clock(ended.TimeSeconds)}] plant key held {ended.ActiveSeconds:0.0}s by {Who(ended.Effect.Target)} ({outcome})");
+                        break;
+                    }
+
+                    var reason = ended.Reason == ValorantGameplayEffectEndReason.Removed ? "" : $" ({ended.Reason})";
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(ended.TimeSeconds)}]   - {Describe(ended.Effect)} on {Who(ended.Effect.Target)} after {ended.ActiveSeconds:0.0}s{reason}");
+                    break;
+            }
+        }
+
+        return output.ToString();
+
+        string By(ValorantGameplayEffect effect)
+        {
+            var via = new[] { effect.EffectCauser, effect.SourceObject }
+                .Where(reference => reference is { NetGuid: > 0 })
+                .Select(reference => Pretty(ShortName(reference!.Value.Path)))
+                .Where(name => name.Length > 0)
+                .Distinct()
+                .ToArray();
+            var by = effect.Instigator is { } instigator ? $"  by {Who(instigator)}" : "";
+            return via.Length == 0 ? by : $"{by} via {string.Join(" / ", via)}";
+        }
+    }
+
+    private static string Describe(ValorantGameplayEffect effect) => effect.Kind switch
+    {
+        ValorantGameplayEffectKind.AssistEligible => $"in enemy-assist zone [{effect.AssistCategory}]",
+        ValorantGameplayEffectKind.AssistGraceWindow => $"assist grace window [{effect.AssistCategory}]",
+        _ => effect.EffectName,
+    };
+
+    private static string Duration(float? seconds) => seconds switch
+    {
+        null => "",
+        < 0 => "",
+        0 => "",
+        { } value => $"  ({value:0.#}s)",
+    };
+
+    private static string Region(EAresRegionalDamage? region) => region switch
+    {
+        EAresRegionalDamage.RegionalDamage_Headshot => " (head)",
+        EAresRegionalDamage.RegionalDamage_Legshot => " (legs)",
+        EAresRegionalDamage.RegionalDamage_Normal => " (body)",
+        _ => "",
+    };
+
+    /// <summary><c>/Game/X/Ability_Foo.Default__Ability_Foo_C</c> becomes <c>Ability_Foo</c>.</summary>
+    private static string ShortName(string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return "";
+        }
+
+        var name = path[(path.LastIndexOfAny(['.', '/']) + 1)..].Replace("Default__", "", StringComparison.Ordinal);
+        return name.EndsWith("_C", StringComparison.Ordinal) ? name[..^2] : name;
+    }
+
+    private static string Pretty(string? className) => className is null
+        ? "?"
+        : className.Replace("Default__", "", StringComparison.Ordinal).Replace("Pawn_", "", StringComparison.Ordinal);
+
+    private static string Format(float seconds)
+    {
+        var clamped = Math.Max(0, seconds);
+        return string.Create(CultureInfo.InvariantCulture, $"{(int)clamped / 60}:{clamped % 60:00.0}");
+    }
+
+    private sealed class CollectingSink(List<ReplayEvent> events) : IReplayEventSink
+    {
+        public void Emit(ReplayEvent replayEvent) => events.Add(replayEvent);
+    }
+}
+
+/// <summary>Splits players into two teams from who killed whom (kills are almost always between enemies).</summary>
+internal sealed record TeamSplit(IReadOnlyDictionary<string, (char Team, string Agent)> Players, int Agreeing, int Contradicting)
+{
+    /// <summary>Swaps labels so the first planter's team (first-half attackers) is B and the other team is A.</summary>
+    public TeamSplit LabelAttackersAsB(string? firstPlanterSubject)
+    {
+        if (firstPlanterSubject is null || !Players.TryGetValue(firstPlanterSubject, out var planter) || planter.Team == 'B')
+        {
+            return this;
+        }
+
+        return this with
+        {
+            Players = Players.ToDictionary(p => p.Key, p => (p.Value.Team == 'A' ? 'B' : 'A', p.Value.Agent)),
+        };
+    }
+
+    public static TeamSplit FromKills(IEnumerable<ValorantKill> kills)
+    {
+        var edges = new Dictionary<(string, string), int>();
+        var agents = new Dictionary<string, string>();
+        foreach (var kill in kills)
+        {
+            if (kill.Killer?.Subject is not { } killer || kill.Victim.Subject is not { } victim || killer == victim)
+            {
+                continue;
+            }
+
+            agents[killer] = kill.Killer.Agent ?? "?";
+            agents[victim] = kill.Victim.Agent ?? "?";
+            edges[(killer, victim)] = edges.GetValueOrDefault((killer, victim)) + 1;
+        }
+
+        var neighbours = new Dictionary<string, List<string>>();
+        foreach (var (a, b) in edges.Keys)
+        {
+            (neighbours.TryGetValue(a, out var la) ? la : neighbours[a] = []).Add(b);
+            (neighbours.TryGetValue(b, out var lb) ? lb : neighbours[b] = []).Add(a);
+        }
+
+        var team = new Dictionary<string, char>();
+        foreach (var start in neighbours.Keys.OrderBy(key => key, StringComparer.Ordinal))
+        {
+            if (team.ContainsKey(start))
+            {
+                continue;
+            }
+
+            team[start] = 'A';
+            var queue = new Queue<string>([start]);
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var other in neighbours[current].Where(other => !team.ContainsKey(other)))
+                {
+                    team[other] = team[current] == 'A' ? 'B' : 'A';
+                    queue.Enqueue(other);
+                }
+            }
+        }
+
+        var agreeing = edges.Where(edge => team[edge.Key.Item1] != team[edge.Key.Item2]).Sum(edge => edge.Value);
+        // Kills alone cannot say which side is which; callers relabel with LabelAttackersAsB.
+        var contradicting = edges.Sum(edge => edge.Value) - agreeing;
+        return new TeamSplit(
+            team.ToDictionary(entry => entry.Key, entry => (entry.Value, agents[entry.Key])),
+            agreeing,
+            contradicting);
+    }
+}

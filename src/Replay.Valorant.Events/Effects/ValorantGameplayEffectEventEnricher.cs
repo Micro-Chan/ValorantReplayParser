@@ -3,10 +3,8 @@ using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Valorant.AbilitySystem;
 using Replay.Valorant.Descriptors;
-using Replay.Valorant.Descriptors.Agents;
-using Replay.Valorant.Events.Ownership;
+using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Rounds;
-using Replay.Valorant.GameState;
 
 namespace Replay.Valorant.Events.Effects;
 
@@ -29,10 +27,9 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     private const float PlantToSpikeWindowSeconds = 2.5f;
 
     private readonly IReplayEventSink _inner;
-    private readonly PlayerIdentityTracker _players;
-    private readonly Dictionary<uint, string> _classNames = [];
-    private readonly Dictionary<uint, (uint? Owner, uint? Instigator)> _owners = [];
+    private readonly ValorantActorDirectory _actors;
     private readonly Dictionary<(uint Target, int Id), ActiveEffect> _active = [];
+    private readonly HashSet<uint> _deadCharacters = [];
     private ValorantGameplayEffectEnded? _lastPlantInteractionEnded;
     private float _lastRoundTransitionSeconds = float.NegativeInfinity;
     private float _lastTimeSeconds;
@@ -41,34 +38,43 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     public ValorantGameplayEffectEventEnricher(IReplayEventSink inner, NetGuidCache netGuidCache)
     {
         _inner = inner;
-        _players = new PlayerIdentityTracker(netGuidCache);
+        _actors = new ValorantActorDirectory(netGuidCache);
     }
 
     public void Emit(ReplayEvent replayEvent)
     {
         _inner.Emit(replayEvent);
+        _actors.Observe(replayEvent);
         _lastTimeSeconds = Math.Max(_lastTimeSeconds, replayEvent.TimeSeconds);
         _lastPacketId = replayEvent.PacketId;
 
         switch (replayEvent)
         {
-            case ActorSpawned spawned:
-                TrackSpawn(spawned);
+            case ActorSpawned spawned when _actors.GetClassName(spawned.ActorNetGuid) == SpikeClassName:
+                EmitSpikePlanted(spawned);
                 break;
             case ActorClosed closed:
                 EndAllOn(closed.ActorNetGuid, closed.TimeSeconds, closed.PacketId, ValorantGameplayEffectEndReason.TargetClosed);
+                _deadCharacters.Remove(closed.ActorNetGuid);
                 break;
-            case ValorantActorOwnerObserved owner:
-                var previous = _owners.GetValueOrDefault(owner.ActorNetGuid);
-                _owners[owner.ActorNetGuid] = (
-                    owner.References.Owner ?? owner.References.Creator ?? previous.Owner,
-                    owner.References.Instigator ?? previous.Instigator);
+            case ValorantKill kill:
+                _deadCharacters.Add(kill.Victim.ActorNetGuid);
                 break;
-            case ValorantRoundPhaseChanged { EndsRound: true } phase:
-                _lastRoundTransitionSeconds = phase.TimeSeconds;
+            case ValorantRoundPhaseChanged phase:
+                if (phase.EndsRound)
+                {
+                    _lastRoundTransitionSeconds = phase.TimeSeconds;
+                }
+
+                if (phase.Phase == ValorantRoundPhase.BuyPhaseStarted)
+                {
+                    _deadCharacters.Clear();
+                }
+
                 break;
-            case ExportGroupReceived export:
-                TrackExport(export);
+            case ExportGroupReceived { Payload: AresAbilitySystemComponentDescriptor { ActiveGameplayEffects: ActiveGameplayEffectsDelta delta } } export:
+                // The initial effect list, sent when the component is first replicated.
+                ApplyDelta(export.ActorNetGuid, export.TimeSeconds, export.PacketId, delta);
                 break;
             case RpcReceived { FunctionName: ActiveGameplayEffectsDecoder.FieldName, Payload: ActiveGameplayEffectsDelta delta } rpc:
                 ApplyDelta(rpc.ActorNetGuid, rpc.TimeSeconds, rpc.PacketId, delta);
@@ -82,38 +88,6 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
         foreach (var key in _active.Keys.ToArray())
         {
             End(key, _lastTimeSeconds, _lastPacketId, ValorantGameplayEffectEndReason.ReplayEnded);
-        }
-    }
-
-    private void TrackSpawn(ActorSpawned spawned)
-    {
-        var className = ShortName(spawned.ArchetypePath ?? spawned.ReplicationClassPath);
-        if (className is null)
-        {
-            return;
-        }
-
-        _classNames[spawned.ActorNetGuid] = className;
-        if (className == SpikeClassName)
-        {
-            EmitSpikePlanted(spawned);
-        }
-    }
-
-    private void TrackExport(ExportGroupReceived export)
-    {
-        switch (export.Payload)
-        {
-            case GenericAgentDescriptor agent:
-                _players.TrackAgent(export.ActorNetGuid, agent);
-                break;
-            case BombPlayerStateDescriptor playerState:
-                _players.TrackPlayerState(export.ActorNetGuid, playerState);
-                break;
-            case AresAbilitySystemComponentDescriptor { ActiveGameplayEffects: ActiveGameplayEffectsDelta delta }:
-                // The initial effect list, sent when the component is first replicated.
-                ApplyDelta(export.ActorNetGuid, export.TimeSeconds, export.PacketId, delta);
-                break;
         }
     }
 
@@ -159,14 +133,15 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
                 name,
                 Classify(name, out var assistCategory),
                 assistCategory,
-                Describe(target),
-                update.Source?.Instigator is { NetGuid: > 0 } instigator ? Describe(instigator.NetGuid) : null,
+                _actors.Describe(target),
+                update.Source?.Instigator is { NetGuid: > 0 } instigator ? _actors.Describe(instigator.NetGuid) : null,
                 update.Source?.EffectCauser,
                 update.Source?.SourceObject,
                 update.Duration,
                 update.StackCount,
                 update.Source?.ContextFlag,
-                time);
+                time,
+                _deadCharacters.Contains(target));
             _active[key] = new ActiveEffect(effect);
             _inner.Emit(new ValorantGameplayEffectStarted(time, packetId, effect));
         }
@@ -204,7 +179,7 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
 
     private void EmitSpikePlanted(ActorSpawned spawned)
     {
-        ValorantEffectActor? planter = null;
+        ValorantActorRef? planter = null;
         float? interactionSeconds = null;
         if (_lastPlantInteractionEnded is { } ended &&
             spawned.TimeSeconds - ended.TimeSeconds is >= -RoundTransitionWindowSeconds and <= PlantToSpikeWindowSeconds)
@@ -229,53 +204,6 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
             interactionSeconds));
     }
 
-    private ValorantEffectActor Describe(uint actor)
-    {
-        var className = _classNames.GetValueOrDefault(actor);
-        var isPlayerCharacter = _players.IsPlayerCharacter(actor) ||
-                                (className?.EndsWith("_PC", StringComparison.Ordinal) ?? false);
-        uint? character = isPlayerCharacter ? actor : ResolveOwningCharacter(actor);
-        var playerState = _players.GetPlayerState(character);
-        var agent = ValorantAgentNames.FromAssetPath(className) ??
-                    (character is { } c ? ValorantAgentNames.FromAssetPath(_classNames.GetValueOrDefault(c)) : null);
-        return new ValorantEffectActor(
-            actor,
-            className,
-            agent,
-            isPlayerCharacter,
-            character,
-            playerState,
-            _players.GetSubject(playerState));
-    }
-
-    private uint? ResolveOwningCharacter(uint actor)
-    {
-        var current = actor;
-        for (var depth = 0; depth < 8; depth++)
-        {
-            if (!_owners.TryGetValue(current, out var owner))
-            {
-                return null;
-            }
-
-            var next = _players.ResolveCaster(owner.Owner, owner.Instigator);
-            if (next is not { } candidate || candidate == current)
-            {
-                return null;
-            }
-
-            if (_players.IsPlayerCharacter(candidate) ||
-                (_classNames.GetValueOrDefault(candidate)?.EndsWith("_PC", StringComparison.Ordinal) ?? false))
-            {
-                return candidate;
-            }
-
-            current = candidate;
-        }
-
-        return null;
-    }
-
     internal static ValorantGameplayEffectKind Classify(string effectName, out string? assistCategory)
     {
         assistCategory = null;
@@ -298,23 +226,6 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
 
     private static string? FallbackName(NetObjectReference? definition) =>
         definition is { NetGuid: > 0 } reference ? $"#{reference.NetGuid}" : null;
-
-    /// <summary><c>/Game/X/Pawn_Foo.Default__Pawn_Foo_C</c> becomes <c>Pawn_Foo</c>.</summary>
-    internal static string? ShortName(string? path)
-    {
-        if (string.IsNullOrEmpty(path))
-        {
-            return null;
-        }
-
-        var name = path[(path.LastIndexOfAny(['.', '/']) + 1)..];
-        if (name.StartsWith("Default__", StringComparison.Ordinal))
-        {
-            name = name["Default__".Length..];
-        }
-
-        return name.EndsWith("_C", StringComparison.Ordinal) ? name[..^2] : name;
-    }
 
     private sealed class ActiveEffect(ValorantGameplayEffect effect)
     {

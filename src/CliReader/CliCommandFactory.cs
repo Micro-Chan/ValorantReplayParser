@@ -12,6 +12,7 @@ internal static class CliCommandFactory
             "Parse VALORANT replay files and either log decoded activity or export it as JSON.");
         root.Subcommands.Add(CreateLogCommand());
         root.Subcommands.Add(CreateExportCommand());
+        root.Subcommands.Add(CreateTimelineCommand());
         root.SetAction(parseResult => new HelpAction().Invoke(parseResult));
         return root;
     }
@@ -58,6 +59,30 @@ internal static class CliCommandFactory
             using var application = new CliApplication();
             return application.ExportReplay(options);
         });
+        return command;
+    }
+
+    private static Command CreateTimelineCommand()
+    {
+        var replayPath = CreateReplayPathArgument();
+        var output = new Option<FileInfo?>("--output", "-o")
+        {
+            Description = "Write the timeline to this file instead of the console.",
+        };
+        var all = new Option<bool>("--all")
+        {
+            Description = "Also list every damage hit and internal effects (heal block, spike pickup, ...).",
+        };
+
+        var command = new Command("timeline",
+            "Print a round-by-round timeline (kills, assists, plants, utility, buffs/debuffs) for checking against the replay viewer.");
+        command.Arguments.Add(replayPath);
+        command.Options.Add(output);
+        command.Options.Add(all);
+        command.SetAction(parseResult => new Timeline.TimelineRunner().Run(new Timeline.TimelineOptions(
+            parseResult.GetRequiredValue(replayPath).FullName,
+            parseResult.GetValue(output)?.FullName,
+            parseResult.GetValue(all))));
         return command;
     }
 

@@ -187,6 +187,28 @@ public sealed class ValorantGameplayEffectEventEnricherTests
     }
 
     [Test]
+    public void EffectOnABodyKilledThisRound_IsMarkedDeadUntilTheNextBuyPhase()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 1, Jett, updates: [Effect(1, "Buff_Assist_Smoke_Smonk", Clove)]);
+        enricher.Emit(Kill(334.15f, Jett));
+        Effects(enricher, 334.36f, Jett, updates: [Effect(2, "Buff_Assist_Smoke_Smonk", Clove)]);
+        enricher.Emit(new ValorantRoundPhaseChanged(347.6f, 1, 1, ValorantRoundPhase.BuyPhaseStarted));
+        Effects(enricher, 350, Jett, updates: [Effect(3, "CanPickupBombBuff", instigator: null)]);
+
+        var deadFlags = sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.TargetWasDead);
+        Assert.That(deadFlags, Is.EqualTo(new[] { false, true, false }));
+    }
+
+    private static Replay.Valorant.Events.Combat.ValorantKill Kill(float time, uint victim)
+    {
+        var victimRef = new ValorantActorRef(victim, "Wushu_PC", "Jett", true, victim, JettPlayerState, "jett-puuid");
+        var hit = new Replay.Valorant.Events.Combat.ValorantDamageDealt(time, 1, victimRef, null, 100, 100, null, true,
+            null, null, true);
+        return new Replay.Valorant.Events.Combat.ValorantKill(time, 1, victimRef, null, null, [], hit);
+    }
+
+    [Test]
     public void NativeEventsAreForwardedFirst()
     {
         var (enricher, sink) = Create();

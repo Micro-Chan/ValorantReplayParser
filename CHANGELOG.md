@@ -25,6 +25,15 @@
   plant interactions (`BombInteractionBuff`). Ends report `Removed`, `RoundTransition`, `TargetClosed` or `ReplayEnded`.
 - `ValorantSpikePlanted` credits the planter when the spike actor appears after a plant interaction.
 - `ValorantAgentNames` maps agent codenames in asset paths to display names (`BountyHunter` → Fade).
+- Combat events. `ValorantDamageDealt` for every damage notification on any damageable actor (agents, Leers, Prowlers,
+  Boom Bots, cameras, trips) with raw and applied damage, hit region, killed flag and the attacker resolved to its
+  player. `ValorantKill` for agent deaths with killer, kill credit and the game's own assist list (`ValorantKillAssist`:
+  player, raw assist type, assisting ability such as Fade's Haunt). Clove's post-death form expiring is not a kill.
+- `ValorantActorRef` (was `ValorantEffectActor`) is the shared "actor resolved to its player" shape for effects, combat
+  and spike events. `ValorantGameplayEffect.TargetWasDead` marks effects that land on a body killed earlier that round.
+- CLI `timeline <replay> [--output file] [--all]`: a round-by-round match timeline with round/spike clock, kills and
+  assists, plants and plant-key outcomes, utility destroyed, and buffs/debuffs with who caused them. Teams are inferred
+  from kills and labelled A (started on defence) / B (started on attack, first planter).
 - Combat reports decode on 13.10, which added `DamageIcon` after `DamageType` in every combat interaction and moved
   every later handle. `CombatInteractionUpdate.DamageIcon` exposes the new object reference.
 - Damage and temporary-death RPCs select the 13.10 damage-response layout, including `DamageIcon` and shifted

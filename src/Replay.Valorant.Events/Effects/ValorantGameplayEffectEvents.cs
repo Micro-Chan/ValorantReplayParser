@@ -41,25 +41,6 @@ public enum ValorantGameplayEffectEndReason
     ReplayEnded,
 }
 
-/// <summary>An actor involved in a gameplay effect, resolved to its player where possible.</summary>
-/// <param name="ActorNetGuid">The actor's NetGUID.</param>
-/// <param name="ClassName">Short archetype name, e.g. <c>BountyHunter_PC</c> or <c>Pawn_BountyHunter_4_WolfHound</c>.</param>
-/// <param name="Agent">Agent display name the actor belongs to, e.g. <c>Fade</c>, when its name reveals it.</param>
-/// <param name="IsPlayerCharacter">True for an agent body; false for Prowlers, Boom Bots, cameras and similar.</param>
-/// <param name="PlayerCharacterNetGuid">
-/// The agent body responsible: the actor itself for a player character, otherwise its owning character when known.
-/// </param>
-/// <param name="PlayerStateNetGuid">The responsible player's state, when known.</param>
-/// <param name="Subject">The responsible player's PUUID, when known.</param>
-public sealed record ValorantEffectActor(
-    uint ActorNetGuid,
-    string? ClassName,
-    string? Agent,
-    bool IsPlayerCharacter,
-    uint? PlayerCharacterNetGuid,
-    uint? PlayerStateNetGuid,
-    string? Subject);
-
 /// <summary>One gameplay effect (buff or debuff) on one actor.</summary>
 /// <param name="ReplicationId">FastArray id of the effect on its target; unique per target while active.</param>
 /// <param name="EffectName">Effect asset name, e.g. <c>Buff_BountyHunter_E_LeaveTrail</c>.</param>
@@ -73,19 +54,23 @@ public sealed record ValorantEffectActor(
 /// <param name="StackCount">Stack count, when sent.</param>
 /// <param name="ContextFlag">Unidentified 0/1 value from the effect context.</param>
 /// <param name="StartedAtSeconds">Replay time the effect was first seen.</param>
+/// <param name="TargetWasDead">
+/// True when the target had already been killed this round, e.g. a body lying in a smoke. Not a real gameplay effect.
+/// </param>
 public sealed record ValorantGameplayEffect(
     int ReplicationId,
     string EffectName,
     ValorantGameplayEffectKind Kind,
     string? AssistCategory,
-    ValorantEffectActor Target,
-    ValorantEffectActor? Instigator,
+    ValorantActorRef Target,
+    ValorantActorRef? Instigator,
     NetObjectReference? EffectCauser,
     NetObjectReference? SourceObject,
     float? DeclaredDuration,
     int? StackCount,
     uint? ContextFlag,
-    float StartedAtSeconds);
+    float StartedAtSeconds,
+    bool TargetWasDead);
 
 /// <summary>A gameplay effect was applied to an actor.</summary>
 public sealed record ValorantGameplayEffectStarted(float TimeSeconds, int PacketId, ValorantGameplayEffect Effect)
@@ -129,6 +114,6 @@ public sealed record ValorantSpikePlanted(
     int PacketId,
     uint SpikeActorNetGuid,
     Replay.Models.Unreal.FVector? Location,
-    ValorantEffectActor? Planter,
+    ValorantActorRef? Planter,
     float? InteractionSeconds)
     : ReplayEvent(TimeSeconds, PacketId);
