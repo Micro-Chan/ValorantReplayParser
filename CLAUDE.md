@@ -69,6 +69,7 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
    `Combat/ValorantCombatEventEnricher` (damage, kills, assists) feeds `Effects/ValorantGameplayEffectEventEnricher`
    (buffs/debuffs, spike planted), then `Abilities/ValorantUtilityEventEnricher` (utility used), then the consumer.
    `Replay.Valorant/Abilities/ValorantAbilities` is the ability lookup (class → agent, key, name, role).
+   `Replay.Valorant/Abilities/ValorantEffects` is the confirmed effect-meaning lookup (`ValorantGameplayEffect.Info`).
 7. `CliReader` — `log`, `export`, `timeline`.
 
 ## Supporting a new VALORANT patch

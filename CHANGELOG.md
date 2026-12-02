@@ -53,6 +53,9 @@
   `timeline` reports defuse holds by the defending team after a plant as released, half saved (3.5 s) or full defuse.
 - `timeline` names abilities instead of assets, prints a `USE` line for every utility use, and shows the replay time
   (as on the in-game replay viewer's readout) on every line.
+- `ValorantEffects`: confirmed meanings of 42 buffs/debuffs (category such as Stun, Slow, Nearsight, Reveal, Heal,
+  AbilityState, Internal, plus a short label), exposed as `ValorantGameplayEffect.Info`. `timeline` prints the label
+  next to the asset name and hides effects tagged Internal unless `--all` is given.
 - `ValorantRoundPhaseChanged` precedes each round-boundary RPC, so consumers no longer match RPC names.
 - `ActorOwnerReferences.Read` is the one way to read an actor's Owner, Instigator and CreatedByCharacter, and
   `ValorantActorOwnerObserved` precedes each export that names one.
@@ -77,6 +80,8 @@
 
 ### Fixed
 
+- Clove revived by Not Dead Yet is alive again: effects after `Buff_Smonk_X_FightingStateTracker` no longer set
+  `TargetWasDead`.
 - Damage and temporary-death RPCs before 12.10 decode: `FNetworkedDamageResponseData` had no
   `KillCreditPlayerState`, so every later handle sits one lower. 12.10 and 12.11 are unverified.
 - RoundResults uses the 12.11 handle layout from 12.09, where 12.09 and 12.10 replays already send it.

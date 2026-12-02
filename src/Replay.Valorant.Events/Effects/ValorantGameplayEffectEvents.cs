@@ -68,6 +68,7 @@ public enum ValorantGameplayEffectEndReason
 /// The agent ability behind the effect, from <paramref name="SourceObject"/> or <paramref name="EffectCauser"/>; null
 /// for weapons, the spike and effects with no source.
 /// </param>
+/// <param name="Info">The confirmed meaning of <paramref name="EffectName"/>, or null when not yet tagged.</param>
 public sealed record ValorantGameplayEffect(
     int ReplicationId,
     string EffectName,
@@ -82,7 +83,8 @@ public sealed record ValorantGameplayEffect(
     uint? ContextFlag,
     float StartedAtSeconds,
     bool TargetWasDead,
-    ValorantAbility? Ability = null);
+    ValorantAbility? Ability = null,
+    ValorantEffectInfo? Info = null);
 
 /// <summary>A gameplay effect was applied to an actor.</summary>
 public sealed record ValorantGameplayEffectStarted(float TimeSeconds, int PacketId, ValorantGameplayEffect Effect)

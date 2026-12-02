@@ -67,8 +67,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
 8. **Effect tagging**: docs/EFFECT_TAGGING.md lists the 139 unconfirmed effects grouped by replay (8 replays, the
    minimum that covers them all; rows in replay-time order) so the user checks one replay at a time. Regenerate it
-   the same way if new replays add effects. Move answers into GAME_SEMANTICS and code
-   (`ValorantGameplayEffectKind` where the coach needs a meaning).
+   the same way if new replays add effects (the `worklist.py` regex must read the `label [Name]` timeline format).
+   Answers go into GAME_SEMANTICS and the `ValorantEffects` catalog. Replay 1 of 8 is done (42 effects in the
+   catalog); open from it: `Buff_TeleportSickness` at spike detonation (2d6adab6 R2 3:16), Seeker `_Pack_SpeedBoost`.
 9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
 10. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
 

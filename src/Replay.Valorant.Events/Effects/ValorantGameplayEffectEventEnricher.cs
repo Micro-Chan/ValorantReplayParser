@@ -24,6 +24,9 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     private const string SpikeClassName = "TimedBomb";
     private const string UltOrbClassName = "UltPointOrb";
 
+    /// <summary>Starts when Clove is back in her body after Not Dead Yet: she is alive again.</summary>
+    private const string CloveRevivedEffect = "Buff_Smonk_X_FightingStateTracker";
+
     /// <summary>Taking an ult orb is a 2.0 s interact hold; the orb actor closes within this window of the hold ending.</summary>
     private const float OrbMatchWindowSeconds = 0.3f;
 
@@ -146,6 +149,11 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
                 continue;
             }
 
+            if (name == CloveRevivedEffect)
+            {
+                _deadCharacters.Remove(target);
+            }
+
             var effect = new ValorantGameplayEffect(
                 update.ReplicationId,
                 name,
@@ -161,7 +169,8 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
                 time,
                 _deadCharacters.Contains(target),
                 ValorantAbilities.Find(_actors.GetClassName(update.Source?.SourceObject)) ??
-                ValorantAbilities.Find(_actors.GetClassName(update.Source?.EffectCauser)));
+                ValorantAbilities.Find(_actors.GetClassName(update.Source?.EffectCauser)),
+                ValorantEffects.Find(name));
             _active[key] = new ActiveEffect(effect);
             _inner.Emit(new ValorantGameplayEffectStarted(time, packetId, effect));
         }

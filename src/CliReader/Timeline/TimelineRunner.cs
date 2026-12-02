@@ -26,14 +26,15 @@ internal sealed class TimelineRunner
     /// <summary>Spike timer in seconds after a plant.</summary>
     private const float SpikeSeconds = 45;
 
-    /// <summary>Internal or per-hit effects hidden unless --all is given.</summary>
+    /// <summary>Per-hit effects hidden unless --all is given (as are effects tagged Internal).</summary>
     private static readonly HashSet<string> NoisyEffects = new(StringComparer.Ordinal)
     {
         "Debuff_GrievousWounds",        // heal block on every damage instance; damage is listed instead with --all
         "CanPickupBombBuff",
-        "Buff_Global_NoAllyDamage",
-        "Buff_CannotPickupWeapons",
     };
+
+    private static bool IsNoisy(ValorantGameplayEffect effect) =>
+        NoisyEffects.Contains(effect.EffectName) || effect.Info?.Category == ValorantEffectCategory.Internal;
 
     public int Run(TimelineOptions options)
     {
@@ -193,7 +194,7 @@ internal sealed class TimelineRunner
                     plantingTeam = TeamOf(plant.Planter);
                     break;
 
-                case ValorantGameplayEffectStarted started when includeAll || !NoisyEffects.Contains(started.Effect.EffectName):
+                case ValorantGameplayEffectStarted started when includeAll || !IsNoisy(started.Effect):
                     if (started.Effect.Kind is ValorantGameplayEffectKind.SpikePlantInteraction or ValorantGameplayEffectKind.Interaction)
                     {
                         break; // reported on end, with its outcome
@@ -204,7 +205,7 @@ internal sealed class TimelineRunner
                         $"{By(started.Effect)}{Duration(started.Effect.DeclaredDuration)}{(started.Effect.TargetWasDead ? "  (target already dead)" : "")}");
                     break;
 
-                case ValorantGameplayEffectEnded ended when includeAll || !NoisyEffects.Contains(ended.Effect.EffectName):
+                case ValorantGameplayEffectEnded ended when includeAll || !IsNoisy(ended.Effect):
                     if (ended.Effect.Kind == ValorantGameplayEffectKind.SpikePlantInteraction)
                     {
                         var outcome = ended.Reason == ValorantGameplayEffectEndReason.RoundTransition
@@ -295,6 +296,7 @@ internal sealed class TimelineRunner
     {
         ValorantGameplayEffectKind.AssistEligible => $"assist-eligible [{effect.AssistCategory}]",
         ValorantGameplayEffectKind.AssistGraceWindow => $"assist grace window [{effect.AssistCategory}]",
+        _ when effect.Info is { } info => $"{info.Label} [{effect.EffectName}]",
         _ => effect.EffectName,
     };
 

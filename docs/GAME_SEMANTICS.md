@@ -95,7 +95,42 @@ Object meanings worth knowing (Data unless stated):
 | `Buff_Smonk_4_TempHealth`, `Buff_Smonk_C_Haste`, `Buff_Overheal_*` via `Ability_Smonk_BFArmor_Reactive` | Clove Pick-Me-Up: temp health 9 s, haste 3 s | Confirmed (R2, R3) |
 | `Buff_Vampire_4_NearsightAOE_NearSight_Infinite` | Reyna Leer nearsight; ends when the Leer is destroyed | Confirmed (R3: Raze 40 + Vyse 35 damage destroyed it) |
 | `Debuff_Nox_BarbedWire` | Vyse Razorvine slow; affects teammates' utility too (Raze Boom Bot) | Confirmed (R1) |
-| Everything else | See `ValorantGameplayEffectKind.Other`; to be tagged with the user | Unknown |
+| Everything in `ValorantEffects` (`src/Replay.Valorant/Abilities/ValorantEffects.cs`) | Confirmed meaning + category; see below | Confirmed |
+| Everything else | See `ValorantGameplayEffectKind.Other`; being tagged with the user in docs/EFFECT_TAGGING.md | Unknown |
+
+### Confirmed in the effect worklist, replay 1 (2d6adab6, Bind)
+
+The code catalog is `ValorantEffects`; these are the user's explanations behind it.
+
+| Effect | Meaning |
+|---|---|
+| `Buff_Global_Concuss` | Standard stun/concuss: Neon Relay Bolt, Hush Displacement (pulling enemies into each other or a wall), Skye dog pounce |
+| `Buff_Global_PossessingOtherActor` | Controlling a remote actor: Cypher camera, Sova drone, Skye dog (also Gekko ult, no replay) |
+| `Buff_Global_NoAllyDamage`, `Buff_CannotPickupWeapons` | Properties of utility actors (Prowler, Boom Bot, camera, trips, dog); the latter prevents the old Cypher-camera pistol bug |
+| `Buff_Global_BlockUsables` | Hush Flow: the sub-second forced pull; she can cast Flashbulb/Displacement again while still flying |
+| `Buff_Overheal_Overhealing` / `_Sustain` | Overheal being applied / held at its maximum (normally 50, less if damaged while applying or if Devour first healed health) before draining |
+| `Buff_Overheal_Healing` | Reyna Devour/Empress heal: health first up to 100, the rest becomes overheal |
+| `Buff_TeleportSickness` | Just used a Bind teleporter (16/17 mid-round with a teleporter source). One at spike detonation is unexplained (open) |
+| `Buff_DelayDeathUltPointReward` | **Clove only** (499/499): her death gives its ult point late, so she cannot die at max−1 and ult at once |
+| `Buff_Smonk_X_ReactiveRes_PreventTeamWipe` | Clove has her ult ready: her team is not counted as wiped while it can still be used |
+| `Buff_Smonk_X_ReactiveRes_Start` → `_GhostForm` → `Buff_Smonk_C_SpeedStim_NoVisuals` | Not Dead Yet: cast animation → ghost form → 2 s haste to reposition (ends early if X is pressed again) |
+| `Buff_Smonk_X_FightingStateTracker` | Clove back in her body (~0.6 s after ghost form ends) with 10 s to get a kill or damage assist. Ends on success, on death, or at 10.0 s (data, all 11 matches). Clove counts as alive again from here |
+| `Buff_Smonk_X_SuccessStateTracker` | Not Dead Yet succeeded; starts the moment the fighting tracker ends |
+| `Buff_Vampire_X_Frenzy` | Empress: faster fire rate and reload, heal on kill, invisible Dismiss |
+| `Buff_Vampire_E_Escaped_InvisAndInvuln` | Dismiss during Empress: invisible and invulnerable |
+| `Buff_GumShoe_4_Chained` | Hit a Cypher Trapwire: tethered, momentum killed |
+| `Buff_Gumshoe_TripWire_Zapped` | ~0.7 s after the tether: zap, slowed and revealed for 1 s; the trip rearms ~2 s later |
+| `Buff_Clay_E_IncreasedTagging` / `Buff_Clay_E_Expired` | Boom Bot slowed more by bullets / timed out rather than shot |
+| `CanSeeHealthBuff` | Skye holds a Regrowth charge (starts when she buys it; sees ally health) |
+| `Buff_Guide_4_Heal` | Healed by Skye Regrowth |
+| Trailblazer: `_SpeedBoost`, `_ScoutConstantNearsight` | Dog is much faster than a player but nearsighted (vs Sova drone) |
+| Trailblazer: `_TurnRate` | Left-click pounce: the dog lunges and cannot turn. 20 pounces of 32 dogs |
+| Trailblazer: `Buff_Guide_Q_PostHit` | The pounce landed; the dog closes ≤0.1 s later and a concuss follows on a hit (data) |
+| Trailblazer: `_BlockJump` | On the dog, 0.1 s right after it deploys and as a pounce lands (data; not on Skye) |
+| Trailblazer: `_MovementDelay` | On Skye for 0.2 s as the dog ends and control returns to her (data) |
+| Seekers: `_Pack_Invisible` | Seeker hidden while far from its target |
+| Seekers: `_MovementSlow`, `_DashSlow`, `_Pack_Nearsight` | Seeker hit: slowed 5 s, shorter dashes 1 s, nearsighted 3 s |
+| `Buff_Guide_X_Pack_SpeedBoost` | Unknown; probably a speed boost when Seekers are cast (not in the catalog) |
 
 ## Game rules the user has stated
 

@@ -1,3 +1,4 @@
+using Replay.Valorant.Abilities;
 using Replay.Encoding.Net;
 using Replay.Models.Descriptors;
 using Replay.Models.Events;
@@ -249,6 +250,29 @@ public sealed class ValorantGameplayEffectEventEnricherTests
 
         var deadFlags = sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.TargetWasDead);
         Assert.That(deadFlags, Is.EqualTo(new[] { false, true, false }));
+    }
+
+    [Test]
+    public void CloveRevivedByNotDeadYet_IsAliveAgain()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Kill(10, Clove));
+        Effects(enricher, 11, Clove, updates: [Effect(1, "Buff_Smonk_X_ReactiveRes_GhostForm", Clove)]);
+        Effects(enricher, 14, Clove, updates: [Effect(2, "Buff_Smonk_X_FightingStateTracker", Clove)]);
+        Effects(enricher, 15, Clove, updates: [Effect(3, "Buff_Global_Concuss", instigator: null)]);
+
+        var deadFlags = sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.TargetWasDead);
+        Assert.That(deadFlags, Is.EqualTo(new[] { true, false, false }));
+    }
+
+    [Test]
+    public void ConfirmedEffect_CarriesItsMeaning()
+    {
+        var (enricher, sink) = Create();
+        Effects(enricher, 1, Jett, updates: [Effect(1, "Buff_Global_Concuss", instigator: null), Effect(2, "Buff_Unknown", null)]);
+
+        var infos = sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.Info?.Category);
+        Assert.That(infos, Is.EqualTo(new ValorantEffectCategory?[] { ValorantEffectCategory.Stun, null }));
     }
 
     private static Replay.Valorant.Events.Combat.ValorantKill Kill(float time, uint victim)
