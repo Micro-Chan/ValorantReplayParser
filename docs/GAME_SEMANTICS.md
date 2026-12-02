@@ -68,7 +68,7 @@ Object meanings worth knowing (Data unless stated):
 | `GameObject_Nox_WallTrap` → `GameObject_Nox_Wall` | Shear placed (often in buy) → wall raised | Data |
 | `Projectile_Nox_BarbedWire` → `GameObject_Nox_BarbedWire` → `Patch_Nox_BarbedWire` | Razorvine thrown → nest waiting → vines activated. Destroyed before activation = no patch (8940f8ca R2 2:39, 2:42 shot by Hush A) | Data (behaviour Confirmed) |
 | `GameObject_Nox_StealthingTrap_Flash_2` | Arc Rose. Placed in the buy phase → appears at barrier drop. Gone = destroyed (8940f8ca R3 3:25, destroyed while flashing) | Confirmed (R3) |
-| `GameObject_Guide_4_Heal_AOE` | Skye Regrowth? Only 2 spawns in a match | Open question |
+| `GameObject_Guide_4_Heal_AOE` | Skye Regrowth left click (the heal), also in the buy phase where it does not heal (2d6adab6 R3 3:29 Skye B; R19 26:35 Skye A) | Data (user's reading) |
 | `GameObject_Vampire_Q_Heal_HealPool_High` | Reyna soul orb after a kill | Data |
 | `GameObject_Vampire_Q_Heal_HealPool_AutoActivate` | Orb from a kill during Empress (8940f8ca R12 19:27, R17 27:19) | Data |
 | `Path_BountyHunter_Trail` | Trail left by an enemy revealed by Fade | Data |
@@ -81,11 +81,12 @@ Object meanings worth knowing (Data unless stated):
 | `Buff_AssistTail_<Category>` | Grace window after leaving the utility; kills still credit the owner. Smoke = 2.0 s (158/158) | Confirmed |
 | Assist effects end when the utility expires too ("left" = left or it ran out) | | Data (R4 smoke end) |
 | Assist effects also land on teammates of the caster (e.g. Hush in her own Clove's smoke) | | Data |
+| `Buff_Assist_Heal` on an ally healed by Skye Regrowth: the ally's kill credits Skye (2d6adab6 R19 26:36 heal, 26:38 Clove A kill, Skye A assist via Regrowth) | | Data |
 | Assist effects land on non-player actors (Prowler, Boom Bot); Prowler kills never give assists | | Confirmed |
 | `BombInteractionBuff` | Holding the spike plant key. 4.0 s = full plant. Shorter = released by the player, or cut off by the round transition | Confirmed |
 | Many ~0.1 s plant taps in a row (R18 Hush) | Spam-tapping for fun/trolling after the round is decided; no tactical meaning | Confirmed |
 | `Buff_InteractionFreeze` | Interact key held (`ValorantGameplayEffectKind.Interaction`). After a plant, by the defending team = defusing (8940f8ca R12 Cypher A taps 19:40, 19:41, full defuse from 19:45) | Confirmed (defuse) |
-| `Buff_InteractionFreeze` of 2.0 s before any plant (94 of 150 in 5 matches) | Probably taking an ult orb | Data only |
+| `Buff_InteractionFreeze` of 2.0 s | Taking an ult orb (`ValorantUltOrbTaken`): every 2.0 s hold ends within 0.3 s of an `UltPointOrb` actor closing (44/44 in 3 matches); orbs nobody takes close at round end | Confirmed (2 s = orb pickup time in game) |
 | `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon. Probably heal block | Data only |
 | `Buff_BountyHunter_E_LoSReveal` + `Buff_Global_MapRevealed` + `Buff_BountyHunter_E_LeaveTrail` | Fade Haunt reveal + trail (trail ends early when the target dies) | Confirmed (R1 Raze) |
 | `Buff_BountyHunter_4_NearSight` | Fade Prowler nearsight | Confirmed (R1) |
@@ -100,6 +101,7 @@ Object meanings worth knowing (Data unless stated):
 - Clove Pick-Me-Up becomes usable for a window after Clove gets a kill **or an assist** (damage assists count).
 - Friendly damage from utility is reduced by a ratio (measure it from damage events rather than assume ~30%).
 - Most abilities cannot be used during the buy phase. Clove can open her tablet in the buy phase but cannot confirm.
+- Taking an ult orb is a 2 s interact hold.
 - Round clock: 1:40 from barrier drop; spike timer 0:45 after plant. Plant takes 4 s.
 - Defuse has two stages: holding 3.5 s saves 50%; from then on 3.5 s more finishes it (7 s from zero). Taps can be any
   length; releasing the key draws the weapon after a short delay.

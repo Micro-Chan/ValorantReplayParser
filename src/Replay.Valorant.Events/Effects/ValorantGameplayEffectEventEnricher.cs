@@ -1,6 +1,7 @@
 using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
+using Replay.Models.Unreal;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.AbilitySystem;
 using Replay.Valorant.Descriptors;
@@ -21,6 +22,10 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     private const string SpikePlantEffect = "BombInteractionBuff";
     private const string InteractionEffect = "Buff_InteractionFreeze";
     private const string SpikeClassName = "TimedBomb";
+    private const string UltOrbClassName = "UltPointOrb";
+
+    /// <summary>Taking an ult orb is a 2.0 s interact hold; the orb actor closes within this window of the hold ending.</summary>
+    private const float OrbMatchWindowSeconds = 0.3f;
 
     /// <summary>An effect removed this soon after a round transition is attributed to it.</summary>
     private const float RoundTransitionWindowSeconds = 0.5f;
@@ -33,6 +38,9 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     private readonly Dictionary<(uint Target, int Id), ActiveEffect> _active = [];
     private readonly HashSet<uint> _deadCharacters = [];
     private ValorantGameplayEffectEnded? _lastPlantInteractionEnded;
+    private readonly Dictionary<uint, FVector?> _orbs = [];
+    private readonly List<(uint Orb, float Time, int PacketId)> _closedOrbs = [];
+    private readonly List<ValorantGameplayEffectEnded> _orbLengthHolds = [];
     private float _lastRoundTransitionSeconds = float.NegativeInfinity;
     private float _lastTimeSeconds;
     private int _lastPacketId;
@@ -55,9 +63,17 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
             case ActorSpawned spawned when _actors.GetClassName(spawned.ActorNetGuid) == SpikeClassName:
                 EmitSpikePlanted(spawned);
                 break;
+            case ActorSpawned spawned when _actors.GetClassName(spawned.ActorNetGuid) == UltOrbClassName:
+                _orbs[spawned.ActorNetGuid] = spawned.Location;
+                break;
             case ActorClosed closed:
                 EndAllOn(closed.ActorNetGuid, closed.TimeSeconds, closed.PacketId, ValorantGameplayEffectEndReason.TargetClosed);
                 _deadCharacters.Remove(closed.ActorNetGuid);
+                if (_orbs.ContainsKey(closed.ActorNetGuid))
+                {
+                    OnOrbClosed(closed.ActorNetGuid, closed.TimeSeconds, closed.PacketId);
+                }
+
                 break;
             case ValorantKill kill:
                 _deadCharacters.Add(kill.Victim.ActorNetGuid);
@@ -179,6 +195,45 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
         }
 
         _inner.Emit(ended);
+        if (active.Effect.Kind == ValorantGameplayEffectKind.Interaction && ended.ActiveSeconds is > 1.85f and < 2.15f)
+        {
+            OnOrbLengthHold(ended);
+        }
+    }
+
+    // The orb's close and the hold's end arrive in either order; whichever comes second completes the pair.
+    private void OnOrbClosed(uint orb, float time, int packetId)
+    {
+        _orbLengthHolds.RemoveAll(hold => time - hold.TimeSeconds > OrbMatchWindowSeconds);
+        if (_orbLengthHolds.FirstOrDefault(hold => Math.Abs(hold.TimeSeconds - time) <= OrbMatchWindowSeconds) is { } match)
+        {
+            _orbLengthHolds.Remove(match);
+            EmitOrbTaken(orb, match, time, packetId);
+            return;
+        }
+
+        _closedOrbs.Add((orb, time, packetId));
+    }
+
+    private void OnOrbLengthHold(ValorantGameplayEffectEnded hold)
+    {
+        _closedOrbs.RemoveAll(orb => hold.TimeSeconds - orb.Time > OrbMatchWindowSeconds);
+        var index = _closedOrbs.FindIndex(orb => Math.Abs(orb.Time - hold.TimeSeconds) <= OrbMatchWindowSeconds);
+        if (index >= 0)
+        {
+            var orb = _closedOrbs[index];
+            _closedOrbs.RemoveAt(index);
+            EmitOrbTaken(orb.Orb, hold, hold.TimeSeconds, hold.PacketId);
+            return;
+        }
+
+        _orbLengthHolds.Add(hold);
+    }
+
+    private void EmitOrbTaken(uint orb, ValorantGameplayEffectEnded hold, float time, int packetId)
+    {
+        _inner.Emit(new ValorantUltOrbTaken(time, packetId, hold.Effect.Target, orb, _orbs.GetValueOrDefault(orb), hold.ActiveSeconds));
+        _orbs.Remove(orb);
     }
 
     private void EmitSpikePlanted(ActorSpawned spawned)

@@ -132,6 +132,47 @@ public sealed class ValorantGameplayEffectEventEnricherTests
             Is.EqualTo(ValorantGameplayEffectKind.Interaction));
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TwoSecondHoldEndingAsAnOrbCloses_IsAnUltOrbTaken(bool orbClosesFirst)
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(10, 8000, "Default__UltPointOrb_C", new FVector(100, 200, 50)));
+        Effects(enricher, 30.0f, Jett, updates: [Effect(1, "Buff_InteractionFreeze", instigator: null)]);
+        var close = new ActorClosed(32.05f, 1, 8000, 1, ChannelCloseReason.Destroyed);
+        if (orbClosesFirst)
+        {
+            enricher.Emit(close);
+        }
+
+        Effects(enricher, 32.0f, Jett, removed: [1]);
+        if (!orbClosesFirst)
+        {
+            enricher.Emit(close);
+        }
+
+        var taken = sink.Events.OfType<ValorantUltOrbTaken>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(taken.Player.Subject, Is.EqualTo("jett-puuid"));
+            Assert.That(taken.OrbActorNetGuid, Is.EqualTo(8000));
+            Assert.That(taken.Location, Is.EqualTo(new FVector(100, 200, 50)));
+            Assert.That(taken.HoldSeconds, Is.EqualTo(2.0f).Within(0.001f));
+        });
+    }
+
+    [Test]
+    public void OrbClosingWithoutAHold_IsNotTaken()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(10, 8000, "Default__UltPointOrb_C"));
+        Effects(enricher, 30.0f, Jett, updates: [Effect(1, "Buff_InteractionFreeze", instigator: null)]);
+        Effects(enricher, 30.1f, Jett, removed: [1]); // a tap
+        enricher.Emit(new ActorClosed(30.1f, 1, 8000, 1, ChannelCloseReason.Destroyed));
+
+        Assert.That(sink.Events.OfType<ValorantUltOrbTaken>(), Is.Empty);
+    }
+
     [Test]
     public void CancelledPlant_IsAPlainRemoval()
     {

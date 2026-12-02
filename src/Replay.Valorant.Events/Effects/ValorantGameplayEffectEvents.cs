@@ -11,8 +11,8 @@ public enum ValorantGameplayEffectKind
     Other,
 
     /// <summary>
-    /// <c>Buff_Assist_*</c>: the target is inside enemy utility. A kill on the target while it is active credits the
-    /// utility's owner with an assist.
+    /// <c>Buff_Assist_*</c>: the target is affected by someone's utility (inside an enemy smoke, flashed, or healed by an
+    /// ally's Regrowth). A kill on or by the target while it is active credits the utility's owner with an assist.
     /// </summary>
     AssistEligible,
 
@@ -128,4 +128,23 @@ public sealed record ValorantSpikePlanted(
     Replay.Models.Unreal.FVector? Location,
     ValorantActorRef? Planter,
     float? InteractionSeconds)
+    : ReplayEvent(TimeSeconds, PacketId);
+
+/// <summary>
+/// A player took an ult orb: a 2.0 s interact hold ended as the orb actor closed. Orbs nobody takes close at round end
+/// without one.
+/// </summary>
+/// <param name="TimeSeconds">Replay time the orb was taken.</param>
+/// <param name="PacketId">Packet of whichever arrived last, the hold's end or the orb's close.</param>
+/// <param name="Player">Who took it.</param>
+/// <param name="OrbActorNetGuid">The orb actor.</param>
+/// <param name="Location">Where the orb was.</param>
+/// <param name="HoldSeconds">How long the interact key was held.</param>
+public sealed record ValorantUltOrbTaken(
+    float TimeSeconds,
+    int PacketId,
+    ValorantActorRef Player,
+    uint OrbActorNetGuid,
+    Replay.Models.Unreal.FVector? Location,
+    float HoldSeconds)
     : ReplayEvent(TimeSeconds, PacketId);

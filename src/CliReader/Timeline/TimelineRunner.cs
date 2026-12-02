@@ -80,6 +80,7 @@ internal sealed class TimelineRunner
 
         output.AppendLine("Clock: round timer from barrier drop (1:40); after a plant, 'spike m:ss' counts down 0:45. Last column: replay time.");
 
+        var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
         float? planted = null;
@@ -180,6 +181,11 @@ internal sealed class TimelineRunner
                         $"[{Clock(used.TimeSeconds)}] USE   {Owner(used.Utility)} {used.Ability.Label}{(used.Note is { } note ? $" - {note}" : "")}");
                     break;
 
+                case ValorantUltOrbTaken orb:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(orb.TimeSeconds)}] ULT ORB taken by {Who(orb.Player)}");
+                    break;
+
                 case ValorantSpikePlanted plant:
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(plant.TimeSeconds)}] SPIKE PLANTED by {Who(plant.Planter)} ({plant.InteractionSeconds:0.0}s hold)");
@@ -207,6 +213,12 @@ internal sealed class TimelineRunner
                         output.AppendLine(CultureInfo.InvariantCulture,
                             $"[{Clock(ended.TimeSeconds)}] plant key held {ended.ActiveSeconds:0.0}s by {Who(ended.Effect.Target)} ({outcome})");
                         break;
+                    }
+
+                    if (ended.Effect.Kind == ValorantGameplayEffectKind.Interaction &&
+                        orbHolds.Any(orb => orb.ActorNetGuid == ended.Effect.Target.ActorNetGuid && Math.Abs(orb.TimeSeconds - ended.TimeSeconds) < 0.35f))
+                    {
+                        break; // printed as ULT ORB
                     }
 
                     if (ended.Effect.Kind == ValorantGameplayEffectKind.Interaction)
@@ -281,7 +293,7 @@ internal sealed class TimelineRunner
 
     private static string Describe(ValorantGameplayEffect effect) => effect.Kind switch
     {
-        ValorantGameplayEffectKind.AssistEligible => $"in enemy-assist zone [{effect.AssistCategory}]",
+        ValorantGameplayEffectKind.AssistEligible => $"assist-eligible [{effect.AssistCategory}]",
         ValorantGameplayEffectKind.AssistGraceWindow => $"assist grace window [{effect.AssistCategory}]",
         _ => effect.EffectName,
     };

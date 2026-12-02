@@ -45,6 +45,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 15 agents; effects carry `Ability` | names/keys await the user's check (Hush from the user) |
 | Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 4,438 uses in 10 matches, all owned, 0 diagnostics |
 | Defuse | `Interaction` effect kind; timeline labels defuse holds (half saved / full) | user confirmed rules + R12 defuse |
+| Ult orbs | `ValorantUltOrbTaken` = 2.0 s interact hold + orb actor closing | 153 in 10 matches; 1 unmatched 2.0 s hold (fddf5e34 R2) |
 | Replay time | timeline column matches the replay viewer's readout | user: R12 Cypher defuse ~19:43, data 19:40–19:45 |
 
 ## Open questions (do not guess; settle with data and/or the user)
@@ -64,8 +65,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
    (shots, effect `SourceObject`). Investigate before relying on them.
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
-8. **Skye Regrowth**: `GameObject_Guide_4_Heal_AOE` spawned only twice in 2d6adab6; find the real cast signal.
-9. **2.0 s interactions before a plant** = ult orbs? Not yet tied to the orb actors.
+8. **Effect tagging**: docs/EFFECT_TAGGING.md lists all 146 effects with a guess and a moment each; the user is going
+   through it (and the Regrowth checks at its top). Move answers into GAME_SEMANTICS and code
+   (`ValorantGameplayEffectKind` where the coach needs a meaning).
+9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
 10. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
 
 ## Next steps (agreed order)

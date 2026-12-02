@@ -218,7 +218,7 @@ public static class ValorantAbilities
         skye.Equippable(Q, "Ability_Guide_Q_PossessableScout", "Ability_Guide_Q_PossessableScout_ScoutAbilities");
         skye.Equippable(E, "Ability_Guide_E_HawkFlash");
         skye.Equippable(X, "Ability_Guide_X_Pack", "Equippable_Guide_X_Pack_Attack");
-        skye.Area(C, "GameObject_Guide_4_Heal_AOE", "heal area (unidentified)");
+        skye.Cast(C, "GameObject_Guide_4_Heal_AOE", "heal (left click)");
         skye.Cast(Q, "Pawn_Guide_Q_PossessableScout");
         skye.Cast(E, "Projectile_Guide_E_HawkFlash");
         skye.Area(E, "GameObject_Guide_E_HawkFlash_FlashSource", "flash popped");

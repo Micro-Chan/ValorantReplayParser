@@ -48,6 +48,7 @@
 - `ValorantUtilityUsed`: one event per use of an ability that spawns an actor (thrown, placed or cast utility), with
   the user resolved to agent and PUUID and the spawn location, whether or not the utility affects anyone. Covers
   Cypher trips and cameras, Vyse Shear placed in the buy phase, and Clove smokes cast after death.
+- `ValorantUltOrbTaken`: a 2.0 s interact hold ending as an ult orb actor closes; `timeline` prints `ULT ORB` lines.
 - `ValorantGameplayEffectKind.Interaction` for `Buff_InteractionFreeze` (interact key held: defusing, ult orbs).
   `timeline` reports defuse holds by the defending team after a plant as released, half saved (3.5 s) or full defuse.
 - `timeline` names abilities instead of assets, prints a `USE` line for every utility use, and shows the replay time
