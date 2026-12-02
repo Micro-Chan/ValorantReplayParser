@@ -9,7 +9,7 @@ public enum ValorantMapObjectKind
     /// <summary>A shootable or usable switch that moves a door or wall (Summit, Lotus, Sunset).</summary>
     Switch,
 
-    /// <summary>A door or wall moved by a switch; never takes damage.</summary>
+    /// <summary>A door or wall that never takes damage: opened by proximity (Bind) or dropped by a switch (Summit).</summary>
     Door,
 }
 
@@ -18,7 +18,13 @@ public enum ValorantMapObjectKind
 /// <param name="ActorName">Level actor name, or a prefix ending in <c>*</c> for every actor that starts with it.</param>
 /// <param name="Name">What players call it, e.g. "Garage left door panel".</param>
 /// <param name="Kind">What it does.</param>
-public sealed record ValorantMapObject(string Map, string ActorName, string Name, ValorantMapObjectKind Kind);
+/// <param name="WhenBroken">What breaking it does to the map, e.g. "Mid wall dropped", when more than the object itself.</param>
+public sealed record ValorantMapObject(
+    string Map,
+    string ActorName,
+    string Name,
+    ValorantMapObjectKind Kind,
+    string? WhenBroken = null);
 
 /// <summary>Map display names and the objects placed in maps (see docs/GAME_SEMANTICS.md).</summary>
 public static class ValorantMapObjects
@@ -38,9 +44,20 @@ public static class ValorantMapObjects
         new("Triad", "RespawningWallPlate_7", "Garage right door panel", ValorantMapObjectKind.BreakablePanel),
         new("Triad", "RespawningWallPlate_3", "Mid Window panel", ValorantMapObjectKind.BreakablePanel),
 
-        // Summit: shooting a switch drops its wall for the rest of the round (A, B and Mid; which is which is open).
-        new("Plummet", "RespawningPlummetShootable*", "wall switch", ValorantMapObjectKind.Switch),
+        // Summit: shooting a switch breaks it for the round and drops its wall, which stays closed until the next round.
+        new("Plummet", "RespawningPlummetShootable3_UAID_2C58B90EE7EFB27102_1196016197", "Mid wall switch",
+            ValorantMapObjectKind.Switch, "Mid wall dropped, closed for the rest of the round"),
+        new("Plummet", "RespawningPlummetShootable*", "wall switch (A or B)", ValorantMapObjectKind.Switch,
+            "its wall dropped, closed for the rest of the round"),
         new("Plummet", "DescentBox*", "droppable wall", ValorantMapObjectKind.Door),
+
+        // Abyss: breakable vent doors (323cb5b5 R2 2:27 and 2:32, Omen A).
+        new("Infinity", "RespawningWallPlate_2", "A Heaven vent door", ValorantMapObjectKind.BreakablePanel),
+        new("Infinity", "RespawningWallPlate2", "Catwalk vent door", ValorantMapObjectKind.BreakablePanel),
+
+        // Bind: doors that open when a player or object is near; they take no damage and can be wallbanged.
+        new("Duality", "TimedDoorEvac_822", "B Short teleporter door", ValorantMapObjectKind.Door),
+        new("Duality", "TimedDoorEvac3", "A Showers door", ValorantMapObjectKind.Door),
 
         // Lotus and Sunset: kinds from the classes; locations unconfirmed.
         new("Jam", "RespawningWallPlate*", "breakable wall", ValorantMapObjectKind.BreakablePanel),

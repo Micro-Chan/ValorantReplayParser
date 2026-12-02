@@ -168,8 +168,11 @@ internal sealed class TimelineRunner
                     break;
 
                 case ValorantMapObjectBroken broken:
+                    var effect = ValorantMapObjects.Find(level, broken.MapObject.ClassName)?.WhenBroken is { } dropped
+                        ? $": {dropped}"
+                        : "";
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(broken.TimeSeconds)}] BROKEN {Who(broken.MapObject)} by {Who(broken.Breaker)}");
+                        $"[{Clock(broken.TimeSeconds)}] BROKEN {Who(broken.MapObject)} by {Who(broken.Breaker)}{effect}");
                     break;
 
                 case ValorantDamageDealt { Killed: true, Victim.IsPlayerCharacter: false } destroyed:

@@ -175,12 +175,15 @@ breaking hit is the one whose health removed is capped below the damage dealt (`
 | Haven | `RespawningWallPlate2_2` | Garage left door panel (left from outside). Blocks wallbangs until broken; 400 HP; back every round | Confirmed (441b7788 R1 0:50 Reyna B Bandit 39 dmg; R7 9:41 Hush A breaks it) |
 | Haven | `RespawningWallPlate_7` | Garage right door panel | Confirmed (441b7788 R7 9:36 Killjoy B) |
 | Haven | `RespawningWallPlate_3` | Mid Window panel (added in 12.00 against spawn wallbangs) | Confirmed (441b7788 R8 11:07 Hush A through a Reyna Leer) |
-| Summit | `RespawningPlummetShootable*` (3, 125 HP) | Shootable switch; breaking it drops its wall for the round. Which is A/B/Mid: open | Data + public map guides |
+| Summit | `RespawningPlummetShootable3_UAID_2C58…` (125 HP) | Mid wall switch. Shot out = broken for the round; the Mid wall drops and stays closed until the next round | Confirmed (1bdffde3 R1 0:51 Clove A) |
+| Summit | `RespawningPlummetShootable3_UAID_6C0B…`, `RespawningPlummetShootable_UAID_2C58…` | The A and B wall switches; which is which is open (both breaks in R3, 4:28 Reyna B and 4:42 Phoenix B, were reported as A) | Open |
 | Summit | `DescentBox_v5/v9/v12` | The droppable walls; never take damage | Data |
-| Abyss | `RespawningWallPlate2`, `RespawningWallPlate_2` (120 HP) | Breakable; location open | Data |
+| Abyss | `RespawningWallPlate_2` (120 HP) | A Heaven vent door (the closer one) | Confirmed (323cb5b5 R2 2:27 Omen A) |
+| Abyss | `RespawningWallPlate2` (120 HP) | Catwalk vent door | Confirmed (323cb5b5 R2 2:32 Omen A, from inside the vent) |
 | Lotus | `RespawningWallPlate_2` (400 HP), `Switch_HiddenTemple*` | Breakable wall; rotating door switches. Locations unconfirmed (13.10 only) | Data |
 | Sunset | `WindowShieldA3` (500 HP), `Switch_BlackMarket*` | Breakable shield; door switch. Unconfirmed (13.10 only) | Data |
-| Bind | `TimedDoorEvac_822`, `TimedDoorEvac3` | Unknown; take 0 damage | Open |
+| Bind | `TimedDoorEvac_822` | B Short teleporter door: opens when a player or object is near, takes no damage, can be wallbanged | Confirmed (d34d9146) |
+| Bind | `TimedDoorEvac3` | A Showers door (same behaviour) | Confirmed (d34d9146 R18 27:16 Clove B) |
 
 - Killjoy Nanoswarm hits a panel for 0.5 per tick while players take 1 per tick: half damage to objects (441b7788 R15
   21:16–21:21, 225 ticks on the Garage left door panel; Killjoy equips 21:14, throws and triggers 21:15). Confirmed.

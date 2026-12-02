@@ -49,9 +49,10 @@
   (as on the in-game replay viewer's readout) on every line.
 - Map objects. Level-placed actors (breakable panels, doors, switches) resolve with `ValorantActorRef.IsMapObject` and
   their level name as `ClassName`; `ValorantMapObjectBroken` marks the hit that breaks one (damage taken capped below
-  damage dealt, since the game sends no kill flag). `ValorantMapObjects` names them per map (Haven Garage door panels,
-  Mid Window panel, Summit wall switches) and maps codenames to map names. `timeline` prints `BROKEN` lines, names map
-  objects instead of `?'s ?`, and shows the map name in its header.
+  damage dealt, since the game sends no kill flag). `ValorantMapObjects` names them per map (Haven Garage door panels
+  and Mid Window panel, Abyss vent doors, Bind doors, Summit wall switches with the wall each one drops) and maps
+  codenames to map names. `timeline` prints `BROKEN` lines (e.g. "Mid wall dropped"), names map objects instead of
+  `?'s ?`, and shows the map name in its header.
 - `ValorantEffects`: confirmed meanings of 72 buffs/debuffs (a category such as Stun, Slow, Nearsight, Reveal, Heal,
   DamageOverTime, AbilityState or Internal, plus a short label), exposed as `ValorantGameplayEffect.Info`. `timeline`
   prints the label next to the asset name and hides effects tagged Internal unless `--all` is given.
