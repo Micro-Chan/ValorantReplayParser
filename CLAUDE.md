@@ -43,7 +43,7 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
   change (CI relies on the pin). Undo with `--no-skip-worktree` + `git checkout global.json`.
 - Tests: NUnit 4 + NSubstitute; integration tests use Snapshooter (`__snapshots__/`; CI sets `SNAPSHOOTER_STRICT_MODE`).
   Decoder tests build payloads with a local `BitWriter` (see `ActiveGameplayEffectsDecoderTests`).
-- Local test matches (full matches, 50–70 MB, all `++Ares-Core+release-13.10`):
+- Local test matches (full matches, 50–80 MB, `++Ares-Core+release-13.10` and `13.11`):
   `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`. Never copy them into the repo. Fixtures in
   `tests/Test.Integration/Replays` are short 12.08–13.00 clips.
 - "Does it still work" check: every demo parses with zero diagnostics (`timeline` header prints the count).

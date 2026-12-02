@@ -19,9 +19,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
   - `538b596` damage/kill/assist events, dead-target flag, `timeline` CLI
   - then: documentation (this folder)
 - Branch `feat/ability-tags` (off the branch above): ability lookup, `ValorantUtilityUsed`, timeline ability names and
-  replay time column.
+  replay time column, `ValorantEffects` catalog. Upstream `0.1.0-alpha.3` (13.11 transform) merged in 2026-12-02;
+  `main` matches upstream.
 - Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, eleven full 13.10 matches (five added
-  2026-12-02 for Veto, Skye, KAY/O, Sage, Omen; 6ff3b838 on Abyss). Do not commit
+  2026-12-02 for Veto, Skye, KAY/O, Sage, Omen; 6ff3b838 on Abyss) and four 13.11 matches (1bdffde3 Summit, 323cb5b5
+  Abyss, 441b7788 Haven with Killjoy, d34d9146 Bind). The user can no longer open 13.10 replays in the client, so only
+  13.11 matches can be checked against the viewer now. Do not commit
   them. The one the user has verified against the replay viewer is **8940f8ca** (Lotus/`Jam`, 21 rounds, 33:59):
 
   | Team A (started on defence) | Team B (started on attack) |
@@ -30,7 +33,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 - See a match the way the user does: `dotnet run --project src/CliReader/CliReader.csproj -c Release -- timeline <vrf> -o out.txt`
 
-## Done (all verified: full test suite green, zero diagnostics on every local replay 12.08–13.10)
+## Done (all verified: full test suite green, zero diagnostics on every local replay 12.08–13.11)
 
 | Area | What | Verified how |
 |---|---|---|
