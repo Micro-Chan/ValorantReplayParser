@@ -49,6 +49,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 4,438 uses in 10 matches, all owned, 0 diagnostics |
 | Defuse | `Interaction` effect kind; timeline labels defuse holds (half saved / full) | user confirmed rules + R12 defuse |
 | Ult orbs | `ValorantUltOrbTaken` = 2.0 s interact hold + orb actor closing | 153 in 10 matches; 1 unmatched 2.0 s hold (fddf5e34 R2) |
+| Ult points | `ValorantUltPointsChanged` from `NumUltimatePoints` with a cause; timeline prints points at each barrier drop | every change in 16 matches has a cause (0 unknown); rules confirmed by the user |
 | Replay time | timeline column matches the replay viewer's readout | user: R12 Cypher defuse ~19:43, data 19:40–19:45 |
 
 ## Open questions (do not guess; settle with data and/or the user)
@@ -90,7 +91,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    Brimstone/others likely share the component.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
-   (per-cast ability stats), `Usable` (plant/defuse/orb progress), economy per player.
+   (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it
+   from hold length), economy per player. Ult points done.
 5. Aim/mechanics: movement already carries per-move `Yaw`/`Pitch`; shots carry rotation/attack vector. Validate against
    the viewer before building on it.
 

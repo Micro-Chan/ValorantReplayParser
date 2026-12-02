@@ -26,12 +26,15 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     private readonly ValorantWallEventEnricher _walls;
     private readonly ValorantGameplayEffectEventEnricher _effects;
     private readonly ValorantUtilityEventEnricher _utility;
+    private readonly ValorantUltPointEventEnricher _ultPoints;
     private bool _completed;
 
     public ValorantEventEnricher(IReplayEventSink sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        _utility = new ValorantUtilityEventEnricher(sink, _netGuidCache);
+        // Ult points come last: their causes (kills, orbs, plants, round results) are derived upstream.
+        _ultPoints = new ValorantUltPointEventEnricher(sink);
+        _utility = new ValorantUtilityEventEnricher(_ultPoints, _netGuidCache);
         _effects = new ValorantGameplayEffectEventEnricher(_utility, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
@@ -66,5 +69,6 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _walls.Complete();
         _effects.Complete();
         _utility.Complete();
+        _ultPoints.Complete();
     }
 }

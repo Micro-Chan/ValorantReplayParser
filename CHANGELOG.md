@@ -52,6 +52,10 @@
   `ValorantTeamUpdated`, `ValorantPlayerTeamAssigned` and `ValorantRoundDecided` (round number, winner, side and
   outcome at the moment the game decides the round, ~6 s before `MulticastEndRound`). `timeline` labels teams from the
   game state (kill inference remains the fallback) and prints `ROUND n DECIDED` lines with the running score.
+- Ult points. `ValorantUltPointsChanged` reports each change of a player's `NumUltimatePoints` with its cause: kill,
+  death to an opponent, ult orb, spike plant or defuse, ult used, Clove's death point given at the next round start,
+  half-time reset, or the overtime reset to ult cost minus 3. `timeline` prints everyone's points at each barrier
+  drop and, with `--all`, every change.
 - Scoreboard. `BasicCombatStatsComponent` and `PlayerScoreComponent` subobjects decode (`BasicCombatStatsDescriptor`,
   `PlayerScoreDescriptor`); `ValorantScoreboardUpdated` carries each player's running kills, deaths, assists and combat
   score. `timeline` ends with the final scoreboard (K/D/A, score, ACS), shows the game's kill credit when it differs

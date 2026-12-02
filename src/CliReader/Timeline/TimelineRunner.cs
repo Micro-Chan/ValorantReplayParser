@@ -85,6 +85,7 @@ internal sealed class TimelineRunner
 
         output.AppendLine("Clock: round timer from barrier drop (1:40); after a plant, 'spike m:ss' counts down 0:45. Last column: replay time.");
 
+        var ultPoints = new Dictionary<uint, int>();
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -158,6 +159,7 @@ internal sealed class TimelineRunner
                             live = phase.TimeSeconds;
                             output.AppendLine(CultureInfo.InvariantCulture,
                                 $"----- barriers drop (replay {Format(phase.TimeSeconds)}) -----");
+                            AppendUltPoints(output, ultPoints, subjectByPlayerState, teams);
                             break;
                         case ValorantRoundPhase.RoundEnded:
                             output.AppendLine(decidedByGame
@@ -226,6 +228,17 @@ internal sealed class TimelineRunner
                 case ValorantUtilityUsed used:
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(used.TimeSeconds)}] USE   {Owner(used.Utility)} {used.Ability.Label}{(used.Note is { } note ? $" - {note}" : "")}");
+                    break;
+
+                case ValorantUltPointsChanged ult:
+                    ultPoints[ult.PlayerStateNetGuid] = ult.Points;
+                    if (includeAll && subjectByPlayerState.TryGetValue(ult.PlayerStateNetGuid, out var ultSubject) &&
+                        teams.Players.TryGetValue(ultSubject, out var ultPlayer))
+                    {
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"[{Clock(ult.TimeSeconds)}] ult   {ultPlayer.Agent} {ultPlayer.Team} {ult.PreviousPoints} -> {ult.Points} ({UltCause(ult.Cause)})");
+                    }
+
                     break;
 
                 case ValorantUltOrbTaken orb:
@@ -373,6 +386,38 @@ internal sealed class TimelineRunner
             }
         }
     }
+
+    /// <summary>Each player's ult points when the barriers drop, per team.</summary>
+    private static void AppendUltPoints(StringBuilder output, IReadOnlyDictionary<uint, int> ultPoints,
+        IReadOnlyDictionary<uint, string> subjectByPlayerState, TeamSplit teams)
+    {
+        var players = subjectByPlayerState
+            .Where(entry => teams.Players.ContainsKey(entry.Value))
+            .Select(entry => (Player: teams.Players[entry.Value], Points: ultPoints.GetValueOrDefault(entry.Key)))
+            .ToList();
+        if (players.Count == 0)
+        {
+            return;
+        }
+
+        var line = string.Join("   ", new[] { 'A', 'B' }.Select(team => $"{team}: " + string.Join(", ",
+            players.Where(p => p.Player.Team == team).Select(p => $"{p.Player.Agent} {p.Points}"))));
+        output.AppendLine(CultureInfo.InvariantCulture, $"      ult points  {line}");
+    }
+
+    private static string UltCause(ValorantUltPointCause cause) => cause switch
+    {
+        ValorantUltPointCause.Kill => "kill",
+        ValorantUltPointCause.Death => "death",
+        ValorantUltPointCause.UltOrb => "orb",
+        ValorantUltPointCause.SpikePlanted => "plant",
+        ValorantUltPointCause.SpikeDefused => "defuse",
+        ValorantUltPointCause.UltUsed => "ult used",
+        ValorantUltPointCause.LateDeathReward => "death point given at round start",
+        ValorantUltPointCause.HalfTimeReset => "half-time reset",
+        ValorantUltPointCause.OvertimeReset => "overtime: cost - 3",
+        _ => "unknown cause",
+    };
 
     private static string Side(AresTeamRole? role) => role switch
     {

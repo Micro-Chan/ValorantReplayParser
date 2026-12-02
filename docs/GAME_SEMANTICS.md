@@ -179,25 +179,24 @@ rules below are applied. ACS confirmed by the user against the end screen (441b7
 
 ## Ult points
 
-`BombPlayerState.NumUltimatePoints` is the game's own count (already decoded). Every change in 14 matches was matched
-to a cause (d7a4a708 left out: points refill to full repeatedly, not a normal match):
+`BombPlayerState.NumUltimatePoints` is the game's own count → `ValorantUltPointsChanged` with a cause. Every change in
+16 matches gets a cause (0 unknown). d7a4a708 is not a normal match: points jump straight to full again and again.
 
-| Cause | Count | Status |
+| Cause | Points | Status |
 |---|---|---|
-| Kill (to the credited player) | 2004 | User rule, data agrees |
-| Death credited to an opponent | 1699 | User rule, data agrees |
-| Ult orb taken | 229 | Data |
-| Spike planted / defused (+1 to the planter / defuser) | 165 / 49 | Data; not yet confirmed by the user |
-| Self-inflicted death with no enemy credit (fall, own utility, spike) | 0 points | User rule, data agrees |
-| Kill while the killer's ult is active (Sova Hunter's Fury, Raze Showstopper) | 0 points (16/16) | Data; not yet confirmed |
+| Kill (to the credited player) | +1 | Confirmed |
+| Death credited to an opponent | +1 | Confirmed |
+| Self-inflicted death with no enemy credit (fall, own utility, spike) | none | Confirmed |
+| Ult orb taken | +1 | Confirmed |
+| Spike planted / defused | +1 to the planter / defuser | Confirmed |
+| Kill while the killer's ult is active (Sova Hunter's Fury, Raze Showstopper) | none: an active ult stays at max charge until it is used up | Confirmed |
 | Clove's death | +1 at the **next round's start**, not at death (`Buff_DelayDeathUltPointReward`) | Data |
+| Clove after Not Dead Yet | still gains: her kills give points, a second death gives its point at the next round start | Confirmed (441b7788 R8: Clove A ults 11:14, kills Sova B 11:18 → 1, dies to Killjoy B → starts R9 with 2) |
 | Ult used | points → 0 | Data |
 | Half-time (round 13 start) | everyone → 0 | Data |
-| Each overtime round start | everyone set to ult cost − 3 (cost 7 → 4, cost 8 → 5), up or down | Data (23658ed5) |
+| Each overtime round start | everyone set to ult cost − 3 (cost 7 → 4, cost 8 → 5), up or down | Confirmed |
 
-**Open:** the user said Clove gains nothing for the rest of the round after her ult. The data disagrees: after Not
-Dead Yet, her kills give points (19 cases) and a second death gives its point at the next round's start (441b7788 R8:
-Clove A ults at 11:14, kills Sova B at 11:18 → 1, dies to Killjoy B at 11:18 → starts R9 at 12:12 with 2).
+Overtime is taken to be every round after 24 (competitive rules).
 
 ## Map objects
 
