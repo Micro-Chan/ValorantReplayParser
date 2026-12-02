@@ -58,3 +58,21 @@ public sealed record ValorantKill(
     IReadOnlyList<ValorantKillAssist> Assists,
     ValorantDamageDealt FinalHit)
     : ReplayEvent(TimeSeconds, PacketId);
+
+/// <summary>
+/// A breakable map object (Haven Garage door panel, Summit wall switch) was broken: the hit that removed its last
+/// health. The game does not flag these hits as kills; the breaking hit is the one whose health removed is capped
+/// below its damage. Panels come back every round.
+/// </summary>
+/// <param name="TimeSeconds">Replay time of the breaking hit.</param>
+/// <param name="PacketId">Packet the hit arrived in.</param>
+/// <param name="MapObject">The object; <see cref="ValorantActorRef.ClassName"/> is its level actor name.</param>
+/// <param name="Breaker">Who broke it, when the replay names the attacker.</param>
+/// <param name="FinalHit">The breaking hit.</param>
+public sealed record ValorantMapObjectBroken(
+    float TimeSeconds,
+    int PacketId,
+    ValorantActorRef MapObject,
+    ValorantActorRef? Breaker,
+    ValorantDamageDealt FinalHit)
+    : ReplayEvent(TimeSeconds, PacketId);

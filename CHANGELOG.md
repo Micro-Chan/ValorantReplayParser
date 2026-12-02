@@ -47,6 +47,11 @@
   `timeline` reports defuse holds by the defending team after a plant as released, half saved (3.5 s) or full defuse.
 - `timeline` names abilities instead of assets, prints a `USE` line for every utility use, and shows the replay time
   (as on the in-game replay viewer's readout) on every line.
+- Map objects. Level-placed actors (breakable panels, doors, switches) resolve with `ValorantActorRef.IsMapObject` and
+  their level name as `ClassName`; `ValorantMapObjectBroken` marks the hit that breaks one (damage taken capped below
+  damage dealt, since the game sends no kill flag). `ValorantMapObjects` names them per map (Haven Garage door panels,
+  Mid Window panel, Summit wall switches) and maps codenames to map names. `timeline` prints `BROKEN` lines, names map
+  objects instead of `?'s ?`, and shows the map name in its header.
 - `ValorantEffects`: confirmed meanings of 72 buffs/debuffs (a category such as Stun, Slow, Nearsight, Reveal, Heal,
   DamageOverTime, AbilityState or Internal, plus a short label), exposed as `ValorantGameplayEffect.Info`. `timeline`
   prints the label next to the asset name and hides effects tagged Internal unless `--all` is given.

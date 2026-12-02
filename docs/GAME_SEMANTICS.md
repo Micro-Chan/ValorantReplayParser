@@ -163,6 +163,29 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 Replays 3–8 of the worklist were recorded on an older patch and can no longer be watched; their effects stay open
 until they come up again in new replays.
 
+## Map objects
+
+Objects placed in the level (not spawned) arrive as static actors with no class, only a level actor name
+(`ValorantActorRef.IsMapObject`, `ClassName` = that name). Names are stable per map across 13.10 and 13.11. Display
+names live in `ValorantMapObjects` (`src/Replay.Valorant/Maps/`). The game never flags a break as a kill: the
+breaking hit is the one whose health removed is capped below the damage dealt (`ValorantMapObjectBroken`).
+
+| Map | Level actor | Meaning | Status |
+|---|---|---|---|
+| Haven | `RespawningWallPlate2_2` | Garage left door panel (left from outside). Blocks wallbangs until broken; 400 HP; back every round | Confirmed (441b7788 R1 0:50 Reyna B Bandit 39 dmg; R7 9:41 Hush A breaks it) |
+| Haven | `RespawningWallPlate_7` | Garage right door panel | Confirmed (441b7788 R7 9:36 Killjoy B) |
+| Haven | `RespawningWallPlate_3` | Mid Window panel (added in 12.00 against spawn wallbangs) | Confirmed (441b7788 R8 11:07 Hush A through a Reyna Leer) |
+| Summit | `RespawningPlummetShootable*` (3, 125 HP) | Shootable switch; breaking it drops its wall for the round. Which is A/B/Mid: open | Data + public map guides |
+| Summit | `DescentBox_v5/v9/v12` | The droppable walls; never take damage | Data |
+| Abyss | `RespawningWallPlate2`, `RespawningWallPlate_2` (120 HP) | Breakable; location open | Data |
+| Lotus | `RespawningWallPlate_2` (400 HP), `Switch_HiddenTemple*` | Breakable wall; rotating door switches. Locations unconfirmed (13.10 only) | Data |
+| Sunset | `WindowShieldA3` (500 HP), `Switch_BlackMarket*` | Breakable shield; door switch. Unconfirmed (13.10 only) | Data |
+| Bind | `TimedDoorEvac_822`, `TimedDoorEvac3` | Unknown; take 0 damage | Open |
+
+- Killjoy Nanoswarm hits a panel for 0.5 per tick while players take 1 per tick: half damage to objects (441b7788 R15
+  21:16–21:21, 225 ticks on the Garage left door panel; Killjoy equips 21:14, throws and triggers 21:15). Confirmed.
+- The spike explosion deals 2497.5 to every map object in range; indestructible ones take 0.
+
 ## Game rules the user has stated
 
 - Damage assist: ≥50 damage to the victim, **or** 10–49 damage if the victim dies within 3 s of it.

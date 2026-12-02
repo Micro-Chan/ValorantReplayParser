@@ -75,7 +75,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    catalog); replays 3–8 are on an old patch and cannot be watched any more, so those effects wait for new replays.
    Still open: Seeker `_Pack_SpeedBoost`, Omen `Skydome_Enemy` = minimap hidden?, Sova bolt charge level.
 9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
-10. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
+10. **Map objects**: names open for Summit switches (A/B/Mid), Abyss panels, Bind `TimedDoorEvac*` (see
+    GAME_SEMANTICS "Map objects"). `MapDoorDescriptor` (door state, `IsAlive`) exists but is not registered and the
+    actors' export groups arrive under their level names, so door/switch state is not decoded yet.
+11. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
 
 ## Next steps (agreed order)
 

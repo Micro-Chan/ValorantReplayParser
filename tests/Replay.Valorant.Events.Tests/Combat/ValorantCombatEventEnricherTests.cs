@@ -5,6 +5,7 @@ using Replay.Models.Net;
 using Replay.Valorant.Combat;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Ownership;
+using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.GameState;
 
 namespace Replay.Valorant.Events.Tests.Combat;
@@ -111,6 +112,53 @@ public sealed class ValorantCombatEventEnricherTests
             Assert.That(damage.Region, Is.Null);
         });
     }
+
+    [Test]
+    public void MapObject_IsNamedByItsLevelActorAndBreaksOnTheCappedHit()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(PlacedInLevel(2473, "RespawningWallPlate2_2"));
+        enricher.Emit(Point(2473, attacker: Raze, dealt: 40, taken: 40, killed: false));
+        enricher.Emit(Point(2473, attacker: Reyna, dealt: 40, taken: 24.3f, killed: false));
+        enricher.Emit(Point(2473, attacker: Reyna, dealt: 40, taken: 0, killed: false));
+
+        var broken = sink.Events.OfType<ValorantMapObjectBroken>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Events.OfType<ValorantDamageDealt>().All(d => d.Victim.IsMapObject), Is.True);
+            Assert.That(broken.MapObject.ClassName, Is.EqualTo("RespawningWallPlate2_2"));
+            Assert.That(broken.Breaker!.Agent, Is.EqualTo("Reyna"));
+            Assert.That(broken.FinalHit.DamageTaken, Is.EqualTo(24.3f));
+            Assert.That(sink.Events.OfType<ValorantKill>(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void MapObject_BreaksAgainAfterItComesBack()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(PlacedInLevel(2473, "RespawningWallPlate2_2"));
+        enricher.Emit(Point(2473, attacker: Raze, dealt: 40, taken: 10, killed: false));
+        enricher.Emit(new ValorantRoundPhaseChanged(20, 1, 1, ValorantRoundPhase.BuyPhaseStarted));
+        enricher.Emit(Point(2473, attacker: Raze, dealt: 40, taken: 10, killed: false));
+        enricher.Emit(Point(2473, attacker: Raze, dealt: 40, taken: 40, killed: false));
+        enricher.Emit(Point(2473, attacker: Raze, dealt: 40, taken: 5, killed: false));
+
+        Assert.That(sink.Events.OfType<ValorantMapObjectBroken>().Count(), Is.EqualTo(3));
+    }
+
+    [Test]
+    public void IndestructibleMapObject_NeverBreaks()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(PlacedInLevel(2633, "TimedDoorEvac_822"));
+        enricher.Emit(Point(2633, attacker: Raze, dealt: 2497.5f, taken: 0, killed: false));
+
+        Assert.That(sink.Events.OfType<ValorantMapObjectBroken>(), Is.Empty);
+    }
+
+    private static ActorSpawned PlacedInLevel(uint actor, string levelName) =>
+        new(0, 1, actor, 1, false, levelName, 0, null, null, 0, null, null, null, null);
 
     private static (ValorantCombatEventEnricher Enricher, CapturingReplayEventSink Sink) Create()
     {

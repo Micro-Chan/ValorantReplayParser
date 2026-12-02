@@ -12,7 +12,10 @@ namespace Replay.Valorant.Events;
 /// its owning agent.
 /// </summary>
 /// <param name="ActorNetGuid">The actor's NetGUID.</param>
-/// <param name="ClassName">Short archetype name, e.g. <c>BountyHunter_PC</c> or <c>Pawn_BountyHunter_4_WolfHound</c>.</param>
+/// <param name="ClassName">
+/// Short archetype name, e.g. <c>BountyHunter_PC</c> or <c>Pawn_BountyHunter_4_WolfHound</c>; for a map object, its
+/// level actor name, e.g. <c>RespawningWallPlate2_2</c>.
+/// </param>
 /// <param name="Agent">Agent display name the actor belongs to, e.g. <c>Fade</c>, when its name reveals it.</param>
 /// <param name="IsPlayerCharacter">True for an agent body; false for Prowlers, Boom Bots, cameras and similar.</param>
 /// <param name="PlayerCharacterNetGuid">
@@ -20,6 +23,10 @@ namespace Replay.Valorant.Events;
 /// </param>
 /// <param name="PlayerStateNetGuid">The responsible player's state, when known.</param>
 /// <param name="Subject">The responsible player's PUUID, when known.</param>
+/// <param name="IsMapObject">
+/// True for an object placed in the map rather than spawned: breakable wall panels, doors, door switches. See
+/// <c>ValorantMapObjects</c> for their names.
+/// </param>
 public sealed record ValorantActorRef(
     uint ActorNetGuid,
     string? ClassName,
@@ -27,7 +34,8 @@ public sealed record ValorantActorRef(
     bool IsPlayerCharacter,
     uint? PlayerCharacterNetGuid,
     uint? PlayerStateNetGuid,
-    string? Subject);
+    string? Subject,
+    bool IsMapObject = false);
 
 /// <summary>Tracks spawns, owners and player identities so enrichers can describe any actor as a <see cref="ValorantActorRef"/>.</summary>
 internal sealed class ValorantActorDirectory(NetGuidCache netGuidCache)
@@ -36,6 +44,7 @@ internal sealed class ValorantActorDirectory(NetGuidCache netGuidCache)
 
     private readonly PlayerIdentityTracker _players = new(netGuidCache);
     private readonly Dictionary<uint, string> _classNames = [];
+    private readonly HashSet<uint> _mapObjects = [];
     private readonly Dictionary<uint, (uint? Owner, uint? Instigator)> _owners = [];
     private readonly Dictionary<uint, uint> _characterByPlayerState = [];
 
@@ -46,6 +55,11 @@ internal sealed class ValorantActorDirectory(NetGuidCache netGuidCache)
         {
             case ActorSpawned spawned when ShortName(spawned.ArchetypePath ?? spawned.ReplicationClassPath) is { } name:
                 _classNames[spawned.ActorNetGuid] = name;
+                break;
+            case ActorSpawned { IsDynamic: false, ActorPath: { Length: > 0 } levelName } placed:
+                // Placed in the level, so the replay names the actor instead of its class.
+                _classNames[placed.ActorNetGuid] = levelName;
+                _mapObjects.Add(placed.ActorNetGuid);
                 break;
             case ValorantActorOwnerObserved owner:
                 var previous = _owners.GetValueOrDefault(owner.ActorNetGuid);
@@ -99,7 +113,8 @@ internal sealed class ValorantActorDirectory(NetGuidCache netGuidCache)
             isPlayerCharacter,
             character,
             playerState,
-            _players.GetSubject(playerState));
+            _players.GetSubject(playerState),
+            _mapObjects.Contains(actor));
     }
 
     /// <summary>Describes the player behind a player state, via the character it last spawned.</summary>

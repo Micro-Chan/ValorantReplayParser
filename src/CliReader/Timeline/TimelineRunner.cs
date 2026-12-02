@@ -9,6 +9,7 @@ using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.Maps;
 
 namespace CliReader.Timeline;
 
@@ -60,10 +61,11 @@ internal sealed class TimelineRunner
             .LabelAttackersAsB(events.OfType<ValorantSpikePlanted>().FirstOrDefault()?.Planter?.Subject);
         var output = new StringBuilder();
         var metadata = result.Metadata;
+        var level = metadata.ReplayHeader.LevelNamesAndTimes.Select(entry => entry.LevelName).FirstOrDefault();
         output.AppendLine(CultureInfo.InvariantCulture,
-            $"Map {string.Join(",", metadata.ReplayHeader.LevelNamesAndTimes.Select(level => level.LevelName))}   " +
+            $"Map {string.Join(",", metadata.ReplayHeader.LevelNamesAndTimes.Select(entry => entry.LevelName))}   " +
             $"length {TimeSpan.FromMilliseconds(metadata.ReplayInfo.LengthInMs):hh\\:mm\\:ss}   " +
-            $"version {metadata.ReplayVersion.Branch}   diagnostics {result.TotalDiagnosticCount}");
+            $"version {metadata.ReplayVersion.Branch}   diagnostics {result.TotalDiagnosticCount}   ({ValorantMapObjects.MapName(level)})");
         output.AppendLine(CultureInfo.InvariantCulture,
             $"Teams inferred from kills ({teams.Agreeing} kills fit, {teams.Contradicting} contradict). A started on defence, B on attack (from the first spike plant):");
         foreach (var team in new[] { 'A', 'B' })
@@ -107,6 +109,11 @@ internal sealed class TimelineRunner
             if (actor is null)
             {
                 return "?";
+            }
+
+            if (actor.IsMapObject)
+            {
+                return $"map object '{ValorantMapObjects.Describe(level, actor.ClassName ?? "?")}'";
             }
 
             var owner = Owner(actor);
@@ -158,6 +165,11 @@ internal sealed class TimelineRunner
                             Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Thing(ShortName(via.Path))}" : "")));
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(kill.TimeSeconds)}] KILL  {Who(kill.Killer)} killed {Who(kill.Victim)}{Region(kill.FinalHit.Region)}{assists}");
+                    break;
+
+                case ValorantMapObjectBroken broken:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(broken.TimeSeconds)}] BROKEN {Who(broken.MapObject)} by {Who(broken.Breaker)}");
                     break;
 
                 case ValorantDamageDealt { Killed: true, Victim.IsPlayerCharacter: false } destroyed:

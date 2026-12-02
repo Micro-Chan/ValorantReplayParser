@@ -2,17 +2,20 @@ using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Valorant.Combat;
+using Replay.Valorant.Events.Rounds;
 
 namespace Replay.Valorant.Events.Combat;
 
 /// <summary>
 /// Turns <c>MulticastNotifyDamage_Base</c> / <c>_Point</c> RPCs into <see cref="ValorantDamageDealt"/> for every
 /// damageable actor and <see cref="ValorantKill"/> for agent deaths, with attackers and assisters resolved to players.
+/// Also emits <see cref="ValorantMapObjectBroken"/> when a breakable map object loses its last health.
 /// </summary>
 internal sealed class ValorantCombatEventEnricher : IReplayEventSink
 {
     private readonly IReplayEventSink _inner;
     private readonly ValorantActorDirectory _actors;
+    private readonly HashSet<uint> _brokenMapObjects = [];
 
     public ValorantCombatEventEnricher(IReplayEventSink inner, NetGuidCache netGuidCache)
     {
@@ -24,6 +27,11 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
     {
         _inner.Emit(replayEvent);
         _actors.Observe(replayEvent);
+        if (replayEvent is ValorantRoundPhaseChanged { Phase: ValorantRoundPhase.BuyPhaseStarted })
+        {
+            _brokenMapObjects.Clear();
+        }
+
         if (replayEvent is not RpcReceived { WasDecoded: true } rpc)
         {
             return;
@@ -53,6 +61,11 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
             hit.Parameters.DamageType is { NetGuid: > 0 } damageType ? damageType : null,
             hit.IsPoint);
         _inner.Emit(damage);
+        if (damage.Victim.IsMapObject)
+        {
+            OnMapObjectHit(damage);
+            return;
+        }
 
         // Clove's post-death form (Smonk_PostDeath_PC) is also "killed", for 0 damage by herself, when it expires.
         // That is not a kill; it stays visible as a ValorantDamageDealt.
@@ -77,6 +90,27 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
             hit.Parameters.KillCreditPlayerState.NetGuid is > 0 and var credit ? (uint?)credit : null,
             assists,
             damage));
+    }
+
+    /// <summary>Health removed below the damage dealt means the hit took the object's last health.</summary>
+    private void OnMapObjectHit(ValorantDamageDealt hit)
+    {
+        var target = hit.Victim.ActorNetGuid;
+        if (hit.DamageTaken <= 0)
+        {
+            return; // indestructible (doors, switches hit by the spike) or already broken
+        }
+
+        if (hit.DamageTaken >= hit.DamageDealt - 0.01f)
+        {
+            _brokenMapObjects.Remove(target); // took full damage, so it is standing (again)
+            return;
+        }
+
+        if (_brokenMapObjects.Add(target))
+        {
+            _inner.Emit(new ValorantMapObjectBroken(hit.TimeSeconds, hit.PacketId, hit.Victim, hit.Attacker, hit));
+        }
     }
 
     private static Hit Read<T>(DamageParameters<T> parameters, DamageAssist?[]? assists, bool isPoint)
