@@ -91,6 +91,11 @@ Plant key hold = `BombInteractionBuff` on the planter.
   `TeamExclusiveTeamInfo`. `InitialRole`/`TeamRole` are `EAresTeamRole` sent in **3 bits** (`EnumRemainingBits`;
   `EnumByte` runs off the end). The rest are int32. `BombPlayerState.AssignedTeamState` (handle 26 in 13.11) is an
   object reference to the team actor.
+- Scoreboard subobjects (instance name = class name): `BasicCombatStatsComponent` (`AggregateKills/Deaths/Assists`,
+  int32) and `PlayerScoreComponent` (`Score`, int32), both on the player state. Found by listing unresolved subobjects
+  by the NetGUID cache path of `ExportGroupReceived.ObjectNetGuid` (path is null when unresolved). Other big unresolved
+  ones on 13.11: `Usable`, `FiniteSpeedMovement`, `AttachedDamageSection`, `PlayspaceComponent`, `MapTargetingState`,
+  `CharacterAbilityStatisticsComponent`, `Comp_AbilityStatisticsReplicator`, `PlayerMatchStatsComponent`.
 - `BombGameState.RoundResults` (already decoded upstream) carries winner name, winning role and outcome per round;
   each update re-sends changed entries, so dedupe by round number.
 

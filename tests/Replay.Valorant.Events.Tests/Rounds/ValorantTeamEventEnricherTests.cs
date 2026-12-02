@@ -67,6 +67,30 @@ public sealed class ValorantTeamEventEnricherTests
         Assert.That(sink.Events.OfType<ValorantRoundDecided>(), Is.Empty);
     }
 
+    [Test]
+    public void ScoreboardComponents_MergeIntoOneLinePerPlayer()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Player(0, 50, team: Attackers, subject: "sova-puuid"));
+        var kills = new BasicCombatStatsDescriptor { AggregateKills = 1 };
+        kills.MarkDecoded(nameof(kills.AggregateKills));
+        enricher.Emit(Export(54, 50, kills));
+        var score = new PlayerScoreDescriptor { Score = 250 };
+        score.MarkDecoded(nameof(score.Score));
+        enricher.Emit(Export(54, 50, score));
+        var deaths = new BasicCombatStatsDescriptor { AggregateDeaths = 1 };
+        deaths.MarkDecoded(nameof(deaths.AggregateDeaths));
+        enricher.Emit(Export(60, 50, deaths));
+
+        var last = sink.Events.OfType<ValorantScoreboardUpdated>().Last();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Events.OfType<ValorantScoreboardUpdated>().Count(), Is.EqualTo(3));
+            Assert.That((last.Kills, last.Deaths, last.Assists, last.Score), Is.EqualTo((1, 1, 0, 250)));
+            Assert.That(last.Subject, Is.EqualTo("sova-puuid"));
+        });
+    }
+
     private static (ValorantTeamEventEnricher Enricher, CapturingSink Sink) Create()
     {
         var sink = new CapturingSink();

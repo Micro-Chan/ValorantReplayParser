@@ -56,3 +56,23 @@ public sealed record ValorantRoundDecided(
     AresRoundOutcome? Outcome,
     uint? WinningTeamNetGuid)
     : ReplayEvent(TimeSeconds, PacketId);
+
+/// <summary>A player's scoreboard line changed (the game's own running totals).</summary>
+/// <param name="TimeSeconds">Replay time of the change.</param>
+/// <param name="PacketId">Packet the update arrived in.</param>
+/// <param name="PlayerStateNetGuid">The player's state.</param>
+/// <param name="Subject">The player's PUUID, when known.</param>
+/// <param name="Kills">Kills so far.</param>
+/// <param name="Deaths">Deaths so far.</param>
+/// <param name="Assists">Assists so far.</param>
+/// <param name="Score">Combat score so far; ACS is this divided by rounds played.</param>
+public sealed record ValorantScoreboardUpdated(
+    float TimeSeconds,
+    int PacketId,
+    uint PlayerStateNetGuid,
+    string? Subject,
+    int Kills,
+    int Deaths,
+    int Assists,
+    int Score)
+    : ReplayEvent(TimeSeconds, PacketId);

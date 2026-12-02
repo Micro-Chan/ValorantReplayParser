@@ -163,6 +163,20 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 Replays 3–8 of the worklist were recorded on an older patch and can no longer be watched; their effects stay open
 until they come up again in new replays.
 
+## Scoreboard
+
+Subobjects of each `BombPlayerState`: `BasicCombatStatsComponent` (`AggregateKills`, `AggregateDeaths`,
+`AggregateAssists`) and `PlayerScoreComponent` (`Score`; ACS = score ÷ rounds) → `ValorantScoreboardUpdated`.
+Checked against the parser's own kill events: **150/150 player lines match** in all 15 local matches once the game's
+rules below are applied.
+
+- **Spike detonation deaths do not count as deaths.** They arrive as a self-kill with no kill credit at `spike 0:00.0`
+  (timeline: `KILL  spike detonation killed X`).
+- **Other self-inflicted deaths do count**, including Not Dead Yet expiring (Clove dies when the 10 s run out).
+- **Kill credit** (`ValorantKill.KillCreditPlayerStateNetGuid`) can name an enemy for a self-inflicted death after
+  enemy damage; the scoreboard gives that enemy the kill (6ff3b838 R8 Chamber B → Sova A, R13 Clove B → Clove A).
+- Kills by a player's utility (Skye's Trailblazer dog) count for the player.
+
 ## Map objects
 
 Objects placed in the level (not spawned) arrive as static actors with no class, only a level actor name

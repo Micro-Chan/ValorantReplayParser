@@ -4,8 +4,9 @@ using Replay.Valorant.GameState;
 namespace Replay.Valorant.Events.Rounds;
 
 /// <summary>
-/// Turns team states, player team assignments and the game state's round results into
-/// <see cref="ValorantTeamUpdated"/>, <see cref="ValorantPlayerTeamAssigned"/> and <see cref="ValorantRoundDecided"/>.
+/// Turns team states, player team assignments, the game state's round results and each player's scoreboard components
+/// into <see cref="ValorantTeamUpdated"/>, <see cref="ValorantPlayerTeamAssigned"/>, <see cref="ValorantRoundDecided"/>
+/// and <see cref="ValorantScoreboardUpdated"/>.
 /// Updates are partial, so each team and player is merged before an event is emitted.
 /// </summary>
 internal sealed class ValorantTeamEventEnricher(IReplayEventSink inner) : IReplayEventSink
@@ -13,6 +14,7 @@ internal sealed class ValorantTeamEventEnricher(IReplayEventSink inner) : IRepla
     private readonly Dictionary<uint, ValorantTeam> _teams = [];
     private readonly Dictionary<uint, (uint Team, string? Subject)> _players = [];
     private readonly HashSet<int> _decidedRounds = [];
+    private readonly Dictionary<uint, (int Kills, int Deaths, int Assists, int Score)> _scoreboard = [];
 
     public void Emit(ReplayEvent replayEvent)
     {
@@ -27,6 +29,17 @@ internal sealed class ValorantTeamEventEnricher(IReplayEventSink inner) : IRepla
                 break;
             case ExportGroupReceived { Payload: BombGameStateDescriptor { RoundResults: AresRoundResultsUpdate results } } export:
                 OnRoundResults(export, results);
+                break;
+            case ExportGroupReceived { Payload: BasicCombatStatsDescriptor stats } export:
+                OnScoreboard(export, line => line with
+                {
+                    Kills = stats.HasDecoded(nameof(stats.AggregateKills)) ? stats.AggregateKills : line.Kills,
+                    Deaths = stats.HasDecoded(nameof(stats.AggregateDeaths)) ? stats.AggregateDeaths : line.Deaths,
+                    Assists = stats.HasDecoded(nameof(stats.AggregateAssists)) ? stats.AggregateAssists : line.Assists,
+                });
+                break;
+            case ExportGroupReceived { Payload: PlayerScoreDescriptor score } export when score.HasDecoded(nameof(score.Score)):
+                OnScoreboard(export, line => line with { Score = score.Score });
                 break;
         }
     }
@@ -63,6 +76,21 @@ internal sealed class ValorantTeamEventEnricher(IReplayEventSink inner) : IRepla
         if (team != 0 && (team != known.Team || subject != known.Subject))
         {
             inner.Emit(new ValorantPlayerTeamAssigned(export.TimeSeconds, export.PacketId, export.ActorNetGuid, subject, team));
+        }
+    }
+
+    /// <summary>Both scoreboard components are subobjects of the player state, so the actor is the player state.</summary>
+    private void OnScoreboard(
+        ExportGroupReceived export,
+        Func<(int Kills, int Deaths, int Assists, int Score), (int Kills, int Deaths, int Assists, int Score)> apply)
+    {
+        var known = _scoreboard.GetValueOrDefault(export.ActorNetGuid);
+        var line = apply(known);
+        if (_scoreboard.TryAdd(export.ActorNetGuid, line) || line != known)
+        {
+            _scoreboard[export.ActorNetGuid] = line;
+            inner.Emit(new ValorantScoreboardUpdated(export.TimeSeconds, export.PacketId, export.ActorNetGuid,
+                _players.GetValueOrDefault(export.ActorNetGuid).Subject, line.Kills, line.Deaths, line.Assists, line.Score));
         }
     }
 

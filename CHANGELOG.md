@@ -52,6 +52,10 @@
   `ValorantTeamUpdated`, `ValorantPlayerTeamAssigned` and `ValorantRoundDecided` (round number, winner, side and
   outcome at the moment the game decides the round, ~6 s before `MulticastEndRound`). `timeline` labels teams from the
   game state (kill inference remains the fallback) and prints `ROUND n DECIDED` lines with the running score.
+- Scoreboard. `BasicCombatStatsComponent` and `PlayerScoreComponent` subobjects decode (`BasicCombatStatsDescriptor`,
+  `PlayerScoreDescriptor`); `ValorantScoreboardUpdated` carries each player's running kills, deaths, assists and combat
+  score. `timeline` ends with the final scoreboard (K/D/A, score, ACS), shows the game's kill credit when it differs
+  from the killer, and prints spike detonation deaths as such instead of as self-kills.
 - Map objects. Level-placed actors (breakable panels, doors, switches) resolve with `ValorantActorRef.IsMapObject` and
   their level name as `ClassName`; `ValorantMapObjectBroken` marks the hit that breaks one (damage taken capped below
   damage dealt, since the game sends no kill flag). `ValorantMapObjects` names them per map (Haven Garage door panels

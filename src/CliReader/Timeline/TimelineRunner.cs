@@ -62,6 +62,10 @@ internal sealed class TimelineRunner
                     TeamSplit.FromKills(events.OfType<ValorantKill>())
                         .LabelAttackersAsB(events.OfType<ValorantSpikePlanted>().FirstOrDefault()?.Planter?.Subject);
         var decidedByGame = events.OfType<ValorantRoundDecided>().Any();
+        var subjectByPlayerState = events.OfType<ValorantPlayerTeamAssigned>()
+            .Where(assigned => assigned.Subject is not null)
+            .GroupBy(assigned => assigned.PlayerStateNetGuid)
+            .ToDictionary(group => group.Key, group => group.Last().Subject!);
         var score = new Dictionary<char, int> { ['A'] = 0, ['B'] = 0 };
         var output = new StringBuilder();
         var metadata = result.Metadata;
@@ -169,8 +173,21 @@ internal sealed class TimelineRunner
                         ? ""
                         : "  assists: " + string.Join(", ", kill.Assists.Select(assist =>
                             Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Thing(ShortName(via.Path))}" : "")));
+                    // The game credits the kill to a player state; it differs from the killer for self-inflicted deaths
+                    // after enemy damage, and is absent for spike detonations.
+                    var credited = kill.KillCreditPlayerStateNetGuid is { } creditState &&
+                                   subjectByPlayerState.TryGetValue(creditState, out var creditSubject) &&
+                                   creditSubject != kill.Killer?.Subject &&
+                                   teams.Players.TryGetValue(creditSubject, out var creditPlayer)
+                        ? $"  (kill credited to {creditPlayer.Agent} {creditPlayer.Team})"
+                        : "";
+                    // A spike detonation death arrives as a self-kill with no credit; the scoreboard does not count it.
+                    var detonation = kill.Killer?.ActorNetGuid == kill.Victim.ActorNetGuid && credited.Length == 0 &&
+                                     planted is { } plantTime && kill.TimeSeconds - plantTime >= SpikeSeconds - 0.5f;
+                    var killer = detonation ? "spike detonation" : Who(kill.Killer);
+                    var region = detonation ? "" : Region(kill.FinalHit.Region);
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(kill.TimeSeconds)}] KILL  {Who(kill.Killer)} killed {Who(kill.Victim)}{Region(kill.FinalHit.Region)}{assists}");
+                        $"[{Clock(kill.TimeSeconds)}] KILL  {killer} killed {Who(kill.Victim)}{region}{assists}{credited}");
                     break;
 
                 case ValorantRoundDecided decided:
@@ -265,6 +282,7 @@ internal sealed class TimelineRunner
             }
         }
 
+        AppendScoreboard(output, events, teams);
         return output.ToString();
 
         char? TeamOf(ValorantActorRef? actor) =>
@@ -318,6 +336,41 @@ internal sealed class TimelineRunner
                 .ToArray();
             var by = effect.Instigator is { } instigator ? $"  by {Who(instigator)}" : "";
             return via.Length == 0 ? by : $"{by} via {string.Join(" / ", via)}";
+        }
+    }
+
+    /// <summary>The game's final scoreboard: each player's last K/D/A and combat score, ACS over the rounds decided.</summary>
+    private static void AppendScoreboard(StringBuilder output, IReadOnlyList<ReplayEvent> events, TeamSplit teams)
+    {
+        var lines = events.OfType<ValorantScoreboardUpdated>()
+            .Where(line => line.Subject is not null)
+            .GroupBy(line => line.Subject!)
+            .Select(group => group.Last())
+            .ToList();
+        if (lines.Count == 0)
+        {
+            return;
+        }
+
+        var rounds = Math.Max(1, events.OfType<ValorantRoundDecided>().Select(decided => decided.RoundNumber).DefaultIfEmpty().Max());
+        var wins = events.OfType<ValorantTeamUpdated>()
+            .GroupBy(update => update.Team.TeamNetGuid)
+            .ToDictionary(group => group.Key, group => group.Last().Team.Wins);
+        output.AppendLine().AppendLine(CultureInfo.InvariantCulture,
+            $"===== SCOREBOARD (the game's totals; ACS over {rounds} rounds) =====");
+        foreach (var letter in new[] { 'A', 'B' })
+        {
+            var teamWins = teams.TeamLetters.Where(team => team.Value == letter).Select(team => wins.GetValueOrDefault(team.Key)).FirstOrDefault();
+            output.AppendLine(CultureInfo.InvariantCulture, $"Team {letter}  {teamWins} rounds won");
+            var players = lines
+                .Where(line => teams.Players.TryGetValue(line.Subject!, out var player) && player.Team == letter)
+                .OrderByDescending(line => line.Score);
+            foreach (var line in players)
+            {
+                var agent = teams.Players[line.Subject!].Agent;
+                output.AppendLine(CultureInfo.InvariantCulture,
+                    $"  {agent,-10} ({line.Subject![..8]})  {line.Kills,2} / {line.Deaths,2} / {line.Assists,2}   score {line.Score,5}   ACS {line.Score / (float)rounds,5:0}");
+            }
         }
     }
 

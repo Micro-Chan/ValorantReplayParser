@@ -88,9 +88,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 3. Decode Clove's tablet (`MapTargetingState` subobject → `StateComponent_RangeLimited_MultiMapTargeting_C`, RPCs in
    REVERSE_ENGINEERING_NOTES). Coachable: e.g. R12 Clove B opened the tablet three times without placing before smoking.
    Brimstone/others likely share the component.
-4. Scoreboard/game state: `BasicCombatStatsComponent` (K/D/A), `PlayerScoreComponent`, `PlayerMatchStatsComponent`
-   (`KillData`), `Comp_AbilityStatisticsReplicator`, `Usable` (plant/defuse/orb progress). All are stable subobjects
-   that need `AddSubobjectClassPath` + descriptors, same as `AbilitiesAndBuffsComponent` was.
+4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
+   `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
+   (per-cast ability stats), `Usable` (plant/defuse/orb progress), economy per player.
 5. Aim/mechanics: movement already carries per-move `Yaw`/`Pitch`; shots carry rotation/attack vector. Validate against
    the viewer before building on it.
 

@@ -62,6 +62,8 @@ public static class ValorantDescriptors
         catalog.AddSubobjectClassPath("AbilitiesAndBuffsComponent", ActiveGameplayEffectsDecoder.ComponentPath);
         catalog.AddSubobjectClassPath("Comp_BombEvents","/Game/GameModes/Components/Comp_BombEvents.Comp_BombEvents_C");
         catalog.AddSubobjectClassPath("InventoryComponent", "/Script/ShooterGame.AresInventory");
+        catalog.AddSubobjectClassPath("BasicCombatStatsComponent", BasicCombatStatsDescriptor.ClassPath);
+        catalog.AddSubobjectClassPath("PlayerScoreComponent", PlayerScoreDescriptor.ClassPath);
         catalog.AddSubobjectClassPath("MoneyManagementComponent", "/Script/ShooterGame.MoneyManagementComponent");
         catalog.AddSubobjectClassPath("GunRequestComponent", "/Script/ShooterGame.GunRequestComponent");
         catalog.AddSubobjectClassPath("PurchasedItemComponent", "/Script/ShooterGame.PurchasedItemComponent");
@@ -204,6 +206,8 @@ public static class ValorantDescriptors
         catalog.Add(new TimedBombDescriptor());
         catalog.Add(new BombPlayerStateDescriptor());
         catalog.Add(new BaseTeamStateDescriptor());
+        catalog.Add(new BasicCombatStatsDescriptor());
+        catalog.Add(new PlayerScoreDescriptor());
         catalog.Add(new ChildDamageSectionComponentDescriptor());
         catalog.Add(new ChildRegionDamageSectionComponentDescriptor());
         catalog.Add(new EquippableStateMachineComponentDescriptor());
