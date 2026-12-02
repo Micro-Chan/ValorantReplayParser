@@ -8,7 +8,8 @@ public sealed class ValorantMapObjectsTests
     [TestCase("Triad", "RespawningWallPlate_7", "Garage right door panel")]
     [TestCase("Triad", "RespawningWallPlate_3", "Mid Window panel")]
     [TestCase("Plummet", "RespawningPlummetShootable3_UAID_2C58B90EE7EFB27102_1196016197", "Mid wall switch")]
-    [TestCase("Plummet", "RespawningPlummetShootable3_UAID_6C0B5E47C55E739602_1917444138", "wall switch (A or B)")]
+    [TestCase("Plummet", "RespawningPlummetShootable3_UAID_6C0B5E47C55E739602_1917444138", "B wall switch")]
+    [TestCase("Plummet", "RespawningPlummetShootable_UAID_2C58B90EE7EFB27102_1196006193", "A wall switch")]
     [TestCase("Infinity", "RespawningWallPlate_2", "A Heaven vent door")]
     [TestCase("Duality", "TimedDoorEvac3", "A Showers door")]
     public void Describe_NamesIdentifiedObjects(string map, string actor, string name) =>

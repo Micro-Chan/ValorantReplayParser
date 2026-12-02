@@ -47,7 +47,11 @@ public static class ValorantMapObjects
         // Summit: shooting a switch breaks it for the round and drops its wall, which stays closed until the next round.
         new("Plummet", "RespawningPlummetShootable3_UAID_2C58B90EE7EFB27102_1196016197", "Mid wall switch",
             ValorantMapObjectKind.Switch, "Mid wall dropped, closed for the rest of the round"),
-        new("Plummet", "RespawningPlummetShootable*", "wall switch (A or B)", ValorantMapObjectKind.Switch,
+        new("Plummet", "RespawningPlummetShootable_UAID_2C58B90EE7EFB27102_1196006193", "A wall switch",
+            ValorantMapObjectKind.Switch, "A wall dropped, closed for the rest of the round"),
+        new("Plummet", "RespawningPlummetShootable3_UAID_6C0B5E47C55E739602_1917444138", "B wall switch",
+            ValorantMapObjectKind.Switch, "B wall dropped, closed for the rest of the round"),
+        new("Plummet", "RespawningPlummetShootable*", "wall switch", ValorantMapObjectKind.Switch,
             "its wall dropped, closed for the rest of the round"),
         new("Plummet", "DescentBox*", "droppable wall", ValorantMapObjectKind.Door),
 

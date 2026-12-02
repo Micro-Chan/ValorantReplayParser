@@ -176,7 +176,8 @@ breaking hit is the one whose health removed is capped below the damage dealt (`
 | Haven | `RespawningWallPlate_7` | Garage right door panel | Confirmed (441b7788 R7 9:36 Killjoy B) |
 | Haven | `RespawningWallPlate_3` | Mid Window panel (added in 12.00 against spawn wallbangs) | Confirmed (441b7788 R8 11:07 Hush A through a Reyna Leer) |
 | Summit | `RespawningPlummetShootable3_UAID_2C58…` (125 HP) | Mid wall switch. Shot out = broken for the round; the Mid wall drops and stays closed until the next round | Confirmed (1bdffde3 R1 0:51 Clove A) |
-| Summit | `RespawningPlummetShootable3_UAID_6C0B…`, `RespawningPlummetShootable_UAID_2C58…` | The A and B wall switches; which is which is open (both breaks in R3, 4:28 Reyna B and 4:42 Phoenix B, were reported as A) | Open |
+| Summit | `RespawningPlummetShootable3_UAID_6C0B…` | B wall switch | Confirmed (1bdffde3 R1 0:58, R3 4:28 Reyna B) |
+| Summit | `RespawningPlummetShootable_UAID_2C58…` | A wall switch | Confirmed (1bdffde3 R3 4:42 Phoenix B) |
 | Summit | `DescentBox_v5/v9/v12` | The droppable walls; never take damage | Data |
 | Abyss | `RespawningWallPlate_2` (120 HP) | A Heaven vent door (the closer one) | Confirmed (323cb5b5 R2 2:27 Omen A) |
 | Abyss | `RespawningWallPlate2` (120 HP) | Catwalk vent door | Confirmed (323cb5b5 R2 2:32 Omen A, from inside the vent) |
