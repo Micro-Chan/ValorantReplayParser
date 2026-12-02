@@ -4,6 +4,7 @@ using Replay.Models.Net;
 using Replay.Models.Unreal;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.AbilitySystem;
+using Replay.Valorant.Combat;
 using Replay.Valorant.Descriptors;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Rounds;
@@ -40,6 +41,7 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
     private readonly ValorantActorDirectory _actors;
     private readonly Dictionary<(uint Target, int Id), ActiveEffect> _active = [];
     private readonly HashSet<uint> _deadCharacters = [];
+    private readonly Dictionary<uint, int> _respawnNumbers = [];
     private ValorantGameplayEffectEnded? _lastPlantInteractionEnded;
     private readonly Dictionary<uint, FVector?> _orbs = [];
     private readonly List<(uint Orb, float Time, int PacketId)> _closedOrbs = [];
@@ -81,6 +83,9 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
             case ValorantKill kill:
                 _deadCharacters.Add(kill.Victim.ActorNetGuid);
                 break;
+            case RpcReceived { Payload: MulticastSectionLifeChangeParameters life } rpc:
+                OnLifeChange(rpc.ActorNetGuid, life);
+                break;
             case ValorantRoundPhaseChanged phase:
                 if (phase.EndsRound)
                 {
@@ -101,6 +106,22 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
                 ApplyDelta(rpc.ActorNetGuid, rpc.TimeSeconds, rpc.PacketId, delta);
                 break;
         }
+    }
+
+    /// <summary>
+    /// A character comes back to life with a higher respawn number: Sage's Resurrection, Clove's Not Dead Yet (at the
+    /// cast), or a respawn in a custom game. A normal death sends no life change.
+    /// </summary>
+    private void OnLifeChange(uint character, MulticastSectionLifeChangeParameters life)
+    {
+        var known = _respawnNumbers.TryGetValue(character, out var previous);
+        if (!life.AliveOnServer || (known && life.RespawnNumber <= previous))
+        {
+            return;
+        }
+
+        _respawnNumbers[character] = life.RespawnNumber;
+        _deadCharacters.Remove(character);
     }
 
     /// <summary>Ends effects still active when the replay finished.</summary>

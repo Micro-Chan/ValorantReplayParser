@@ -53,6 +53,12 @@ All ~21,000 contexts in the five local matches consume exactly. Instigator is al
 `ShooterCharacter:MulticastNotifyKilledEnemy` (killer, killed, multikill level) duplicates kills; Clove's
 post-death form expiring is a 0-damage self "kill" without it.
 
+`MulticastSectionLifeChange` (`bAliveOnServer`, `RespawnNumber`, per-section `LifeResult`/`DeltaLife`) arrives when a
+character comes back: Sage's Resurrection (as the revive completes), Clove's Not Dead Yet (at the cast) and every
+custom-game respawn raise `RespawnNumber` with `bAliveOnServer` true, health 100. A normal death sends none, and the
+character actor is reused, so this is the only alive-again signal (`AttachedDamageSectionComponent.bAlive` never
+replicates). The effects enricher uses it to clear the dead flag.
+
 ## Clove tablet (not yet in the repo; prototyped)
 
 Subobject `MapTargetingState` on `Ability_Smonk_E_MapTargetSmokeV2` →

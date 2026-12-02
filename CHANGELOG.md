@@ -52,6 +52,12 @@
   `ValorantTeamUpdated`, `ValorantPlayerTeamAssigned` and `ValorantRoundDecided` (round number, winner, side and
   outcome at the moment the game decides the round, ~6 s before `MulticastEndRound`). `timeline` labels teams from the
   game state (kill inference remains the fallback) and prints `ROUND n DECIDED` lines with the running score.
+- Ability lookup for Astra, Breach, Deadlock, Gekko, Harbor, Iso, Killjoy, Miks, Tejo and Viper (class names from
+  13.11 replays), so their casts appear as `ValorantUtilityUsed` and their effects carry the ability. Gekko's
+  character (`AggroBot_PC`) now resolves to Gekko.
+- Effects on a revived or respawned character are no longer marked as landing on a dead target: a
+  `MulticastSectionLifeChange` with a higher `RespawnNumber` clears the dead flag (Sage's Resurrection, Clove's Not
+  Dead Yet, custom-game respawns).
 - Ult points. `ValorantUltPointsChanged` reports each change of a player's `NumUltimatePoints` with its cause: kill,
   death to an opponent, ult orb, spike plant or defuse, ult used, Clove's death point given at the next round start,
   half-time reset, or the overtime reset to ult cost minus 3. `timeline` prints everyone's points at each barrier

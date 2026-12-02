@@ -37,6 +37,12 @@ public static class ValorantAgentNames
         ["Wushu"] = "Jett",
     };
 
+    /// <summary>Other spellings of a codename seen in asset names: Gekko's character is <c>AggroBot_PC</c>.</summary>
+    private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal)
+    {
+        ["AggroBot"] = "Gekko",
+    };
+
     /// <summary>All known codenames and their display names.</summary>
     public static IReadOnlyDictionary<string, string> ByCodename => DisplayNames;
 
@@ -58,7 +64,7 @@ public static class ValorantAgentNames
 
         foreach (var token in path.Split(['/', '.', '_'], StringSplitOptions.RemoveEmptyEntries))
         {
-            if (DisplayNames.TryGetValue(token, out var name))
+            if (DisplayNames.TryGetValue(token, out var name) || Aliases.TryGetValue(token, out name))
             {
                 return name;
             }

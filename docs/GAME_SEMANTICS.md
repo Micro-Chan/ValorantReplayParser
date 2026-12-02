@@ -114,7 +114,7 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | `Buff_DelayDeathUltPointReward` | **Clove only** (499/499): her death gives its ult point late, so she cannot die at max−1 and ult at once |
 | `Buff_Smonk_X_ReactiveRes_PreventTeamWipe` | Clove has her ult ready: her team is not counted as wiped while it can still be used |
 | `Buff_Smonk_X_ReactiveRes_Start` → `_GhostForm` → `Buff_Smonk_C_SpeedStim_NoVisuals` | Not Dead Yet: cast animation → ghost form → 2 s haste to reposition (ends early if X is pressed again) |
-| `Buff_Smonk_X_FightingStateTracker` | Clove back in her body (~0.6 s after ghost form ends) with 10 s to get a kill or damage assist. Ends on success, on death, or at 10.0 s (data, all 11 matches). Clove counts as alive again from here |
+| `Buff_Smonk_X_FightingStateTracker` | Clove back in her body (~0.6 s after ghost form ends) with 10 s to get a kill or damage assist. Ends on success, on death, or at 10.0 s (data, all 11 matches). Clove counts as alive again from here (the server already marks her alive at the cast: `MulticastSectionLifeChange`) |
 | `Buff_Smonk_X_SuccessStateTracker` | Not Dead Yet succeeded; starts the moment the fighting tracker ends |
 | `Buff_Vampire_X_Frenzy` | Empress: faster fire rate and reload, heal on kill, invisible Dismiss |
 | `Buff_Vampire_E_Escaped_InvisAndInvuln` | Dismiss during Empress: invisible and invulnerable |

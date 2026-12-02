@@ -266,6 +266,29 @@ public sealed class ValorantGameplayEffectEventEnricherTests
     }
 
     [Test]
+    public void RevivedOrRespawnedCharacter_IsAliveAgain()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Life(1, Jett, alive: true, respawn: 3));
+        enricher.Emit(Kill(10, Jett));
+        Effects(enricher, 11, Jett, updates: [Effect(1, "Buff_Global_Concuss", instigator: null)]);
+        enricher.Emit(Life(11.5f, Jett, alive: true, respawn: 3)); // re-sent, same life
+        Effects(enricher, 12, Jett, updates: [Effect(2, "Buff_Global_Concuss", instigator: null)]);
+        enricher.Emit(Life(13, Jett, alive: true, respawn: 4)); // Resurrection
+        Effects(enricher, 14, Jett, updates: [Effect(3, "Buff_Global_Concuss", instigator: null)]);
+
+        var deadFlags = sink.Events.OfType<ValorantGameplayEffectStarted>().Select(e => e.Effect.TargetWasDead);
+        Assert.That(deadFlags, Is.EqualTo(new[] { true, true, false }));
+    }
+
+    private static RpcReceived Life(float time, uint character, bool alive, int respawn) =>
+        new(time, 1, character, character + 1, 1, "/Script/ShooterGame.DamageableComponent_ClassNetCache",
+            "MulticastSectionLifeChange", "/Script/ShooterGame.DamageableComponent:MulticastSectionLifeChange", 1,
+            Replay.Models.Descriptors.ExportCategory.Gunplay, 0, 0, true,
+            new Replay.Valorant.Combat.MulticastSectionLifeChangeParameters { AliveOnServer = alive, RespawnNumber = respawn },
+            1, []);
+
+    [Test]
     public void ConfirmedEffect_CarriesItsMeaning()
     {
         var (enricher, sink) = Create();

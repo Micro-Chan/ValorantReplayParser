@@ -23,7 +23,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
   `main` matches upstream.
 - Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, eleven full 13.10 matches (five added
   2026-12-02 for Veto, Skye, KAY/O, Sage, Omen; 6ff3b838 on Abyss) and four 13.11 matches (1bdffde3 Summit, 323cb5b5
-  Abyss, 441b7788 Haven with Killjoy, d34d9146 Bind). The user can no longer open 13.10 replays in the client, so only
+  Abyss, 441b7788 Haven with Killjoy, d34d9146 Bind, 84e3c0a1 Bind with Gekko, and **d7a4a708**: a Breeze custom game
+  with admin cheats where the user's friend `d8c825fd` swapped through Clove, Astra, Breach, Deadlock, Harbor, Iso, Miks,
+  Tejo, Veto and Viper while the user `e13ff3e3` played Cypher, Sage and Yoru; players respawn mid-round and ult points
+  refill, so it is for tagging, not for match statistics). The user can no longer open 13.10 replays in the client, so only
   13.11 matches can be checked against the viewer now. Do not commit
   them. The one the user has verified against the replay viewer is **8940f8ca** (Lotus/`Jam`, 21 rounds, 33:59):
 
@@ -43,9 +46,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Effect meanings | Assist zone, assist grace window, spike plant interaction (see GAME_SEMANTICS) | confirmed by the user |
 | Spike planted | Spike actor spawn ~1 s after a 4.0 s plant hold credits the planter | all 13 plants in 8940f8ca |
 | Combat | `ValorantDamageDealt`, `ValorantKill` with game assist list | user-confirmed kills R1/R2 match exactly |
-| Dead targets | `TargetWasDead` on effects landing on bodies | R4 Raze body in smoke |
+| Dead targets | `TargetWasDead` on effects landing on bodies; cleared by a revive or respawn (`MulticastSectionLifeChange` with a higher `RespawnNumber`) | R4 Raze body in smoke; Sage Resurrection and custom-game respawns in d7a4a708 |
 | CLI | `timeline` command | used for all checks above |
-| Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 15 agents; effects carry `Ability` | names/keys await the user's check (Hush from the user) |
+| Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 30 agents (Astra, Breach, Deadlock, Gekko, Harbor, Iso, Killjoy, Miks, Tejo, Viper added from 13.11); effects carry `Ability` | names/keys await the user's check (Hush from the user; new agents listed in EFFECT_TAGGING) |
 | Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 4,438 uses in 10 matches, all owned, 0 diagnostics |
 | Defuse | `Interaction` effect kind; timeline labels defuse holds (half saved / full) | user confirmed rules + R12 defuse |
 | Ult orbs | `ValorantUltOrbTaken` = 2.0 s interact hold + orb actor closing | 153 in 10 matches; 1 unmatched 2.0 s hold (fddf5e34 R2) |
@@ -68,11 +71,13 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
    (shots, effect `SourceObject`). Investigate before relying on them.
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
-8. **Effect tagging**: docs/EFFECT_TAGGING.md lists the 139 unconfirmed effects grouped by replay (8 replays, the
-   minimum that covers them all; rows in replay-time order) so the user checks one replay at a time. Regenerate it
-   the same way if new replays add effects (the `worklist.py` regex must read the `label [Name]` timeline format).
-   Answers go into GAME_SEMANTICS and the `ValorantEffects` catalog. Replays 1–2 of 8 are done (72 effects in the
-   catalog); replays 3–8 are on an old patch and cannot be watched any more, so those effects wait for new replays.
+8. **Effect tagging, round 2**: docs/EFFECT_TAGGING.md lists the 111 effects still unconfirmed in the six watchable
+   13.11 replays (77 in the custom game d7a4a708, 23 in 84e3c0a1, the rest in four more), plus a table of ability
+   names for the ten agents added in 13.11, and the 27 13.10-only effects that wait for a future replay. Round 1
+   (replays 2d6adab6 and 23658ed5, 72 effects) is in the catalog. Built from `timeline --all` output of each replay:
+   aggregate every `+ effect` line, drop confirmed names (`ValorantEffects`) and assist categories, give each effect
+   to the custom game if it shows there, else 84e3c0a1, else the replay where it is most common. Answers go into
+   GAME_SEMANTICS and the `ValorantEffects` catalog.
    Still open: Seeker `_Pack_SpeedBoost`, Omen `Skydome_Enemy` = minimap hidden?, Sova bolt charge level.
 9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
 10. **Map objects**: Haven, Abyss, Bind and Summit named (GAME_SEMANTICS "Map objects"); Lotus and Sunset objects

@@ -59,7 +59,7 @@ public sealed record ValorantAbilityObject(string ClassName, ValorantAbility Abi
 
 /// <summary>
 /// Maps ability classes and the actors abilities spawn to the agent, key and in-game name. Covers the agents seen in
-/// 13.10 replays; see docs/GAME_SEMANTICS.md for which entries the user has confirmed.
+/// 13.10 and 13.11 replays; see docs/GAME_SEMANTICS.md for which entries the user has confirmed.
 /// </summary>
 public static class ValorantAbilities
 {
@@ -340,6 +340,159 @@ public static class ValorantAbilities
         yoru.Cast(Q, "Projectile_Stealth_Q_BounceFlash");
         yoru.Cast(E, "Pawn_Stealth_E_TeleporterMoving_FakeTP", "tether sent");
         yoru.Part(E, "Pawn_Stealth_E_TeleporterStationary_FakeTP", "tether placed");
+
+        // Agents first seen in 13.11 (custom game d7a4a708, Gekko from 84e3c0a1, Killjoy from 441b7788). Keys follow
+        // the in-game binds, which do not always match the asset slot (Viper's Snake Bite is Q_AcidGrenade).
+        var astra = new AgentKit(map, "Rift", "Gravity Well", "Nova Pulse", "Nebula", "Astral Form / Cosmic Divide");
+        astra.Equippable(C, "Ability_Rift_4_BlackHole", "Ability_Rift_4_BlackHole_WorldTargeting");
+        astra.Equippable(Q, "Ability_Rift_Q_FlashBurst", "Ability_Rift_Q_FlashBurst_WorldTargeting");
+        astra.Equippable(E, "Ability_Rift_E_TransformRift_Smoke", "Ability_Rift_E_TransformRift_Smoke_WorldTargeting");
+        astra.Equippable(X, "Ability_Rift_X_PlaceMarkers_WorldTargeting_GlobalWall", "Ability_Rift_X_WorldTargetingStart",
+            "Ability_Rift_X_WorldTargeting_Unpossess", "Ability_Rift_X_WorldTargeting_EquipSlotOnSpawnedCharacter_Melee",
+            "Ability_Rift_X_WorldTargeting_EquipSlotOnSpawnedCharacter_Secondary", "Ability_Rift_Passive_RiftCharges");
+        astra.Cast(X, "GameObject_Rift_X_Markers", "star placed");
+        astra.Cast(C, "GameObject_Rift_4_BlackHole");
+        astra.Cast(Q, "GameObject_Rift_Q_FlashBurst");
+        astra.Cast(E, "GameObject_Rift_E_SmokeZone", "smoke");
+        astra.Cast(E, "GameObject_Rift_E_SmokeZone_Fake", "Dissipate (fake smoke)");
+        astra.Cast(X, "GameObject_Rift_X_GlobalWall", "Cosmic Divide wall");
+
+        var breach = new AgentKit(map, "Breach", "Aftershock", "Flashpoint", "Fault Line", "Rolling Thunder");
+        breach.Equippable(C, "Ability_Breach_4_FusionBlast");
+        breach.Equippable(Q, "Ability_Breach_Q_Flash");
+        breach.Equippable(E, "Ability_Breach_E_Fissure");
+        breach.Equippable(X, "Ability_Breach_X_Shockwave");
+        breach.Cast(C, "Projectile_Breach_4_FusionBlast");
+        breach.Area(C, "GameObject_Breach_4_FusionBlast");
+        breach.Cast(Q, "Projectile_Breach_Q_ThroughWalls_Flash");
+        breach.Cast(E, "GameObject_Breach_E_SweetSpotFissure");
+        breach.Cast(X, "GameObject_Breach_X_Shockwave");
+
+        var deadlock = new AgentKit(map, "Cable", "GravNet", "Sonic Sensor", "Barrier Mesh", "Annihilation");
+        deadlock.Equippable(C, "Ability_Cable_4_NetToss");
+        deadlock.Equippable(Q, "Ability_Cable_Q_SoundSensor");
+        deadlock.Equippable(E, "Ability_Cable_E_CableJam");
+        deadlock.Equippable(X, "Ability_Cable_X_FishingHook");
+        deadlock.Cast(C, "Projectile_Cable_4_NetToss");
+        deadlock.Area(C, "Patch_Cable_4_NetToss");
+        deadlock.Part(C, "GameObject_Cable_4_RemovableNet", "net on a player");
+        deadlock.Cast(Q, "GameObject_StealthingTrap_SoundSensor", "sensor placed");
+        deadlock.Area(Q, "GameObject_SoundSensor_SweetSpotFissure", "sensor triggered");
+        deadlock.Cast(E, "Projectile_CableJam_InAir");
+        deadlock.Part(E, "GameObject_CableJamRoot");
+        deadlock.Part(E, "GameObject_CableJam_CableDeployer_Precomputed");
+        deadlock.Part(E, "GameObject_MotherNode");
+        deadlock.Part(E, "GameObject_Spline");
+        deadlock.Cast(X, "Actor_FishingHook");
+        deadlock.Part(X, "GameObject_FishingHook_BouncingTrajectoryWarning");
+        deadlock.Part(X, "GameObject_FishingHook_EndOfTrajectoryWarning");
+        deadlock.Area(X, "GameObject_FishingHook_CageSphere", "cocoon");
+
+        var gekko = new AgentKit(map, "Aggrobot", "Mosh Pit", "Wingman", "Dizzy", "Thrash", passive: "Reclaim");
+        gekko.Equippable(C, "Ability_Aggrobot_C_ExplodeyPatch");
+        gekko.Equippable(Q, "Ability_Q_Aggrobot_SeekerNade");
+        gekko.Equippable(E, "Ability_E_Aggrobot_DiscTurret");
+        gekko.Equippable(X, "Ability_Aggrobot_X_RollyExplosion", "Ability_Pawn_Aggrobot_RollyExplodey");
+        gekko.Equippable(P, "Ability_AggroBot_Passive");
+        gekko.Cast(C, "Projectile_Aggrobot_C_ExplodeyPatch");
+        gekko.Area(C, "Patch_Aggrobot_C_ExplodeyPatch");
+        gekko.Cast(Q, "Pawn_Aggrobot_SeekerNade");
+        gekko.Cast(E, "Projectile_E_Aggrobot_OrbSpawner");
+        gekko.Part(E, "Projectile_E_Aggrobot_DiscTurret_PowerWave", "plasma blast");
+        gekko.Part(E, "Projectile_Aggrobot_Zamboni_Rocket");
+        gekko.Cast(X, "Pawn_Aggrobot_RollyPolly");
+        gekko.Part(C, "GameObject_Aggrobot_Reclaim_Orb_ExplodeyPatch", "globule to reclaim");
+        gekko.Part(Q, "GameObject_Aggrobot_Reclaim_Orb_SeekerNade", "globule to reclaim");
+        gekko.Part(Q, "GameObject_Aggrobot_Reclaim_Orb_SeekerNadePlantSuccessful", "globule to reclaim after a plant");
+        gekko.Part(E, "GameObject_Aggrobot_Reclaim_Orb_Turret", "globule to reclaim");
+        gekko.Part(X, "GameObject_Aggrobot_X_Reclaim_Orb", "globule to reclaim");
+
+        var harbor = new AgentKit(map, "Mage", "Storm Surge", "High Tide", "Cove", "Reckoning");
+        harbor.Equippable(C, "Ability_Mage_4_SplashGrenade");
+        harbor.Equippable(Q, "Ability_Mage_Q_Wall");
+        harbor.Equippable(E, "Ability_Mage_E_WorldSmoke");
+        harbor.Equippable(X, "Ability_Mage_X_Wave");
+        harbor.Cast(C, "Projectile_Mage_4_SplashGrenade");
+        harbor.Area(C, "GameObject_Mage_4_SplashGrenade");
+        harbor.Cast(Q, "Projectile_Mage_Q_Wall");
+        harbor.Area(Q, "GameObject_Mage_Q_WallManager", "wall");
+        harbor.Cast(E, "Projectile_Mage_E_WorldSmoke");
+        harbor.Area(E, "GameObject_Mage_E_WorldSmoke", "smoke");
+        harbor.Cast(X, "GameObject_Mage_X_TidalWave");
+        harbor.Part(X, "GameObject_Mage_X_TidalWave_Chunk");
+
+        var iso = new AgentKit(map, "Sequoia", "Contingency", "Undercut", "Double Tap", "Kill Contract");
+        iso.Equippable(C, "Ability_Sequoia_4_Wave");
+        iso.Equippable(Q, "Ability_Sequoia_Q_FragileMissilePrototypeEquipped");
+        iso.Equippable(E, "Ability_Sequoia_E_WreckingBall", "Ability_Sequoia_Passive");
+        iso.Equippable(X, "Ability_X_Sequoia_ArenaLineCapture", "Equippable_Sequoia_X_ArenaTeleport");
+        iso.Cast(C, "GameObject_Sequoia_4_MovingCover");
+        iso.Cast(Q, "Projectile_Sequoia_Q_FragileMissile");
+        iso.Part(Q, "GameObject_Sequoia_Q_FragileMissile_TrajectoryWarning");
+        iso.Cast(E, "GameObject_Sequoia_E_Shield", "shield up");
+        iso.Part(E, "GameObject_Sequoia_E_Orb", "orb to shoot for the shield");
+        iso.Cast(X, "GameObject_Sequoia_X_LineCapture");
+        iso.Part(X, "Actor_Sequoia_X_StandardArena");
+        iso.Part(X, "ChildActor_GEN_VARIABLE_GameObject_Sequoia_X_ArenaCover_C_CAT");
+        iso.Part(X, "Cover2_GEN_VARIABLE_GameObject_Sequoia_X_ArenaCover_C_CAT");
+        iso.Part(X, "Cover3_GEN_VARIABLE_GameObject_Sequoia_X_ArenaCover_C_CAT");
+
+        var killjoy = new AgentKit(map, "Killjoy", "Nanoswarm", "Alarmbot", "Turret", "Lockdown");
+        killjoy.Equippable(C, "Ability_Killjoy_4_RemoteBees_MultiDetonate");
+        killjoy.Equippable(Q, "Ability_Killjoy_Q_Alarmbot");
+        killjoy.Equippable(E, "Ability_Killjoy_E_Turret", "Ability_Killjoy_E_TurretAttack");
+        killjoy.Equippable(X, "Ability_Killjoy_X_Bomb");
+        killjoy.Cast(C, "Projectile_Killjoy_4_RemoteBees_MultiDetonate");
+        killjoy.Area(C, "GameObject_Killjoy_4_BeeSwarm_Damage", "swarm active");
+        killjoy.Cast(Q, "Pawn_Killjoy_Q_StealthAlarmbot");
+        killjoy.Cast(E, "Pawn_Killjoy_E_Turret");
+        killjoy.Cast(X, "GameObject_Killjoy_X_Bomb");
+
+        // Miks: names and keys from the asset classes until the user confirms them.
+        var miks = new AgentKit(map, "Iris", "Harmonize", "Thumper", "Smoke", "Sonic Wave");
+        miks.Equippable(C, "Ability_Iris_Harmonize");
+        miks.Equippable(Q, "Ability_Iris_Thumper");
+        miks.Equippable(E, "Ability_Iris_E_MT_Smoke_Production");
+        miks.Equippable(X, "Ability_Iris_X_SonicWave");
+        miks.Cast(Q, "Projectile_Thumper_Concuss", "concuss shot");
+        miks.Area(Q, "GameObject_Thumper_Concuss");
+        miks.Part(Q, "GameObject_Thumper_ConcussPulse", "pulse");
+        miks.Cast(Q, "Projectile_Thumper_Heal", "heal shot");
+        miks.Area(Q, "GameObject_Thumper_Heal");
+        miks.Cast(E, "GameObject_Iris_E_Smoke", "smoke");
+        miks.Cast(X, "GameObject_Iris_X_SonicWave");
+
+        var tejo = new AgentKit(map, "Cashew", "Stealth Drone", "Special Delivery", "Guided Salvo", "Armageddon");
+        tejo.Equippable(C, "Ability_Cashew_4_Spider_LockOn", "Ability_Cashew_4_Spider_Abilities_SelfDestruct");
+        tejo.Equippable(Q, "Ability_Cashew_Q_ShellShockGrenade");
+        tejo.Equippable(E, "Ability_Cashew_E_Airstrike");
+        tejo.Equippable(X, "Ability_Cashew_X_Airstrike");
+        tejo.Cast(C, "Pawn_Cashew_4_Spider_LockOn");
+        tejo.Area(C, "GameObject_Cashew_4_SonarPing", "drone pulse");
+        tejo.Cast(Q, "Projectile_Cashew_Q_ShellShockGrenade");
+        tejo.Part(Q, "Projectile_Cashew_Q_ShellShockGrenade_Bounce", "bounced");
+        tejo.Area(Q, "GameObject_Cashew_Q_ShellShockGrenade");
+        tejo.Cast(E, "AIPawn_Cashew_E_SeekingTargetMissile", "missile");
+        tejo.Part(E, "GameObject_Cashew_E_MapMissileMarker", "target marked");
+        tejo.Part(E, "GameObject_Cashew_E_MapMissileMarker_SecondRocket", "second target marked");
+        tejo.Part(E, "GameObject_Cashew_E_AirStrikeMortar");
+        tejo.Area(E, "GameObject_Cashew_E_Explosion");
+        tejo.Cast(X, "GameObject_Cashew_X_SegmentManager");
+        tejo.Part(X, "GameObject_Cashew_X_Segment");
+
+        var viper = new AgentKit(map, "Pandemic", "Snake Bite", "Poison Cloud", "Toxic Screen", "Viper's Pit", passive: "Fuel");
+        viper.Equippable(C, "Ability_Pandemic_Q_AcidGrenade");
+        viper.Equippable(Q, "Ability_Pandemic_4_SmokeGrenade");
+        viper.Equippable(E, "Ability_Pandemic_E_SmokeScreen");
+        viper.Equippable(X, "Ability_Pandemic_X_SmokeSite_New");
+        viper.Equippable(P, "Ability_Pandemic_Passive");
+        viper.Cast(C, "Projectile_Pandemic_Q_AcidGrenade");
+        viper.Area(C, "Patch_Pandemic_AcidMolotov_NewMolotov");
+        viper.Cast(Q, "Projectile_Pandemic_4_SmokeGrenade");
+        viper.Area(Q, "GameObject_Pandemic_4_SmokeZone", "cloud");
+        viper.Cast(E, "Projectile_Pandemic_E_SmokeScreen_NoCollision");
+        viper.Area(E, "GameObject_Pandemic_E_SmokeScreenManager", "wall");
+        viper.Cast(X, "Patch_Pandemic_X_Circular");
 
         return map;
     }
