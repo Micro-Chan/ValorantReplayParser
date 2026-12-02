@@ -53,9 +53,9 @@
   `timeline` reports defuse holds by the defending team after a plant as released, half saved (3.5 s) or full defuse.
 - `timeline` names abilities instead of assets, prints a `USE` line for every utility use, and shows the replay time
   (as on the in-game replay viewer's readout) on every line.
-- `ValorantEffects`: confirmed meanings of 42 buffs/debuffs (category such as Stun, Slow, Nearsight, Reveal, Heal,
-  AbilityState, Internal, plus a short label), exposed as `ValorantGameplayEffect.Info`. `timeline` prints the label
-  next to the asset name and hides effects tagged Internal unless `--all` is given.
+- `ValorantEffects`: confirmed meanings of 72 buffs/debuffs (a category such as Stun, Slow, Nearsight, Reveal, Heal,
+  DamageOverTime, AbilityState or Internal, plus a short label), exposed as `ValorantGameplayEffect.Info`. `timeline`
+  prints the label next to the asset name and hides effects tagged Internal unless `--all` is given.
 - `ValorantRoundPhaseChanged` precedes each round-boundary RPC, so consumers no longer match RPC names.
 - `ActorOwnerReferences.Read` is the one way to read an actor's Owner, Instigator and CreatedByCharacter, and
   `ValorantActorOwnerObserved` precedes each export that names one.

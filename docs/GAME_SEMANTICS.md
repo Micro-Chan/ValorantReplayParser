@@ -89,7 +89,7 @@ Object meanings worth knowing (Data unless stated):
 | Many ~0.1 s plant taps in a row (R18 Hush) | Spam-tapping for fun/trolling after the round is decided; no tactical meaning | Confirmed |
 | `Buff_InteractionFreeze` | Interact key held (`ValorantGameplayEffectKind.Interaction`). After a plant, by the defending team = defusing (8940f8ca R12 Cypher A taps 19:40, 19:41, full defuse from 19:45) | Confirmed (defuse) |
 | `Buff_InteractionFreeze` of 2.0 s | Taking an ult orb (`ValorantUltOrbTaken`): every 2.0 s hold ends within 0.3 s of an `UltPointOrb` actor closing (44/44 in 3 matches); orbs nobody takes close at round end | Confirmed (2 s = orb pickup time in game) |
-| `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon. Probably heal block | Data only |
+| `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon: heal block after taking damage (ends early on death) | Confirmed (replay 2) |
 | `Buff_BountyHunter_E_LoSReveal` + `Buff_Global_MapRevealed` + `Buff_BountyHunter_E_LeaveTrail` | Fade Haunt reveal + trail (trail ends early when the target dies) | Confirmed (R1 Raze) |
 | `Buff_BountyHunter_4_NearSight` | Fade Prowler nearsight | Confirmed (R1) |
 | `Buff_Smonk_4_TempHealth`, `Buff_Smonk_C_Haste`, `Buff_Overheal_*` via `Ability_Smonk_BFArmor_Reactive` | Clove Pick-Me-Up: temp health 9 s, haste 3 s | Confirmed (R2, R3) |
@@ -110,7 +110,7 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | `Buff_Global_BlockUsables` | Hush Flow: the sub-second forced pull; she can cast Flashbulb/Displacement again while still flying |
 | `Buff_Overheal_Overhealing` / `_Sustain` | Overheal being applied / held at its maximum (normally 50, less if damaged while applying or if Devour first healed health) before draining |
 | `Buff_Overheal_Healing` | Reyna Devour/Empress heal: health first up to 100, the rest becomes overheal |
-| `Buff_TeleportSickness` | Just used a Bind teleporter (16/17 mid-round with a teleporter source). One at spike detonation is unexplained (open) |
+| `Buff_TeleportSickness` | Just used a Bind teleporter (17/17, all with a teleporter source; 2d6adab6 R2 3:16 Reyna A teleported as the spike went off) |
 | `Buff_DelayDeathUltPointReward` | **Clove only** (499/499): her death gives its ult point late, so she cannot die at max−1 and ult at once |
 | `Buff_Smonk_X_ReactiveRes_PreventTeamWipe` | Clove has her ult ready: her team is not counted as wiped while it can still be used |
 | `Buff_Smonk_X_ReactiveRes_Start` → `_GhostForm` → `Buff_Smonk_C_SpeedStim_NoVisuals` | Not Dead Yet: cast animation → ghost form → 2 s haste to reposition (ends early if X is pressed again) |
@@ -131,6 +131,37 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | Seekers: `_Pack_Invisible` | Seeker hidden while far from its target |
 | Seekers: `_MovementSlow`, `_DashSlow`, `_Pack_Nearsight` | Seeker hit: slowed 5 s, shorter dashes 1 s, nearsighted 3 s |
 | `Buff_Guide_X_Pack_SpeedBoost` | Unknown; probably a speed boost when Seekers are cast (not in the catalog) |
+
+### Confirmed in the effect worklist, replay 2 (23658ed5, Haven)
+
+| Effect | Meaning |
+|---|---|
+| `CanPickupBombBuff` | Attackers may pick up the spike (defenders cannot) |
+| `Buff_HealsFromAllyFlames` | Phoenix only heals from his own fire; on him all round |
+| `Buff_Phoenix_4_/Q_HealingFire_Production` | Phoenix healing in his own Hot Hands / Blaze: 8 s, up to ~50 HP, no overheal |
+| `Buff_Phoenix_4_/Q_FireDamage_NewMolotov` | Burning in Hot Hands / Blaze (category `DamageOverTime`) |
+| `Buff_Phoenix_X_Death_Production`, `_SelfRes_Production`, `Buff_PreventFiring` | Phoenix died during Run It Back: forced animation returning him to the marker, cannot fire |
+| `Buff_Hunter_BoltParent_BoltCharge` | Sova charging a Recon/Shock Bolt: one per dart (387 charges vs 373 bolts; the extra are cancelled), ends as it fires. The hold time probably reflects the 0/1/2 charge level (unverified) |
+| `Buff_Hunter_E_DroneTurnRate` | Owl Drone turn rate |
+| `Buff_Hunter_E_Drone_MinimapBlind` | 0.1 s as control passes to the drone; does **not** hide the minimap |
+| `Buff_Hunter_E_LockedOn` | Tagged by the Owl Drone dart (revealed 3 s) |
+| `Buff_Hunter_X_Ability_LaserMultiCharge_Equipped` / `_LaserCharge` / `Buff_Hunter_Ult_Revealed` | Hunter's Fury equipped / charging a blast / hit and revealed |
+| `Buff_Global_CriticalDanger_Infinite` | Danger warning on screen: standing in an ult's path (Sova ult hits allies and enemies alike; Brimstone ult too) |
+| `Buff_Global_MapRevealed` | Revealed on the enemy minimap |
+| `Buff_Deadeye_E_PreventMovementAndUsing` | Chamber Rendezvous teleport |
+| `Debuff_Deadeye_SuppressionSlow` | Chamber Trademark slow; also on bodies of players killed by Tour de Force |
+| `Debuff_Disabled_OwnerDead` | Utility disabled because its owner died: Cypher cameras (58) and Veto Interceptor (2); never trips |
+| `Buff_Wraith_Q_NearsightMissile_Nearsight` | Nearsighted by Omen Paranoia |
+| `Buff_Wraith_E_ShortTeleport_Start` | Omen Shrouded Step teleport |
+| `Buff_Global_UsingMap` | Map-targeting an ability (Omen From the Shadows); likely the same for Clove/Brimstone tablets |
+| `Buff_Wraith_X_GlobalTeleport_ArrivingOrDeparting` / `_CancelForm` | From the Shadows: location chosen and teleport begun / shade form that can be cancelled |
+| `Buff_Wraith_X_GlobalTeleport_Skydome_Ally` | From the Shadows cue for allies (sound only; no screen effect) |
+| `Buff_Wraith_X_GlobalTeleport_Skydome_Enemy` | From the Shadows warning for enemies, 6 s; probably also the minimap obscuring (like Fade ult). Unverified |
+| `JumpLandSlowGameplayBuff` | Brief slow after taking fall damage |
+| `Buff_Paprika_X_BigLevitate` | Suspended by Hush Suspension |
+
+Replays 3–8 of the worklist were recorded on an older patch and can no longer be watched; their effects stay open
+until they come up again in new replays.
 
 ## Game rules the user has stated
 

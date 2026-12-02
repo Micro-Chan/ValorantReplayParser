@@ -9,6 +9,9 @@ public sealed class ValorantEffectsTests
     [TestCase("Buff_Guide_X_Pack_Nearsight", ValorantEffectCategory.Nearsight)]
     [TestCase("Buff_Smonk_X_FightingStateTracker", ValorantEffectCategory.AbilityState)]
     [TestCase("Buff_DelayDeathUltPointReward", ValorantEffectCategory.Internal)]
+    [TestCase("Buff_Phoenix_Q_FireDamage_NewMolotov", ValorantEffectCategory.DamageOverTime)]
+    [TestCase("Buff_Hunter_E_LockedOn", ValorantEffectCategory.Reveal)]
+    [TestCase("Debuff_GrievousWounds", ValorantEffectCategory.Internal)]
     public void Find_ReturnsTheCategory(string effectName, ValorantEffectCategory category) =>
         Assert.That(ValorantEffects.Find(effectName)!.Category, Is.EqualTo(category));
 

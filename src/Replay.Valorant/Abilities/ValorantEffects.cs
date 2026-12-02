@@ -24,6 +24,9 @@ public enum ValorantEffectCategory
     /// <summary>Faster movement.</summary>
     Haste,
 
+    /// <summary>Taking damage over time (burning in a molly).</summary>
+    DamageOverTime,
+
     /// <summary>An ability is active on its owner (Empress, Not Dead Yet, looking through a camera).</summary>
     AbilityState,
 
@@ -59,7 +62,7 @@ public static class ValorantEffects
         const ValorantEffectCategory Stun = ValorantEffectCategory.Stun, Slow = ValorantEffectCategory.Slow,
             Nearsight = ValorantEffectCategory.Nearsight, Reveal = ValorantEffectCategory.Reveal,
             Heal = ValorantEffectCategory.Heal, Overheal = ValorantEffectCategory.Overheal,
-            Haste = ValorantEffectCategory.Haste, Ability = ValorantEffectCategory.AbilityState,
+            Haste = ValorantEffectCategory.Haste, Burn = ValorantEffectCategory.DamageOverTime, Ability = ValorantEffectCategory.AbilityState,
             Status = ValorantEffectCategory.Status, Internal = ValorantEffectCategory.Internal;
 
         // Shared
@@ -73,6 +76,17 @@ public static class ValorantEffects
         yield return E("Buff_Overheal_Sustain", Overheal, "overheal held before draining");
         yield return E("Buff_Overheal_Healing", Heal, "healing over time");
         yield return E("Buff_TeleportSickness", Status, "just used a map teleporter");
+        yield return E("Buff_Global_UsingMap", Ability, "targeting on the map");
+        yield return E("Buff_Global_CriticalDanger_Infinite", Status, "danger warning: in an ult's path");
+        yield return E("Buff_PreventFiring", Internal, "cannot fire");
+        yield return E("Debuff_Disabled_OwnerDead", Status, "utility disabled: owner died");
+        yield return E("Debuff_GrievousWounds", Internal, "just took damage (heal block)");
+        yield return E("CanPickupBombBuff", Internal, "can pick up the spike");
+        yield return E("JumpLandSlowGameplayBuff", Slow, "landing slow after fall damage");
+
+        // Chamber
+        yield return E("Buff_Deadeye_E_PreventMovementAndUsing", Ability, "Rendezvous teleport");
+        yield return E("Debuff_Deadeye_SuppressionSlow", Slow, "slowed by Trademark / Tour de Force");
 
         // Clove
         yield return E("Buff_Smonk_4_TempHealth", Overheal, "Pick-Me-Up temporary health");
@@ -94,6 +108,26 @@ public static class ValorantEffects
         yield return E("Buff_BountyHunter_E_LeaveTrail", Reveal, "leaving a Fade trail");
         yield return E("Buff_BountyHunter_4_NearSight", Nearsight, "nearsighted by a Prowler");
 
+        // Hush
+        yield return E("Buff_Paprika_X_BigLevitate", Stun, "suspended by Suspension");
+
+        // Omen
+        yield return E("Buff_Wraith_Q_NearsightMissile_Nearsight", Nearsight, "nearsighted by Paranoia");
+        yield return E("Buff_Wraith_E_ShortTeleport_Start", Ability, "Shrouded Step teleport");
+        yield return E("Buff_Wraith_X_GlobalTeleport_ArrivingOrDeparting", Ability, "From the Shadows teleporting");
+        yield return E("Buff_Wraith_X_GlobalTeleport_CancelForm", Ability, "From the Shadows shade form (cancellable)");
+        yield return E("Buff_Wraith_X_GlobalTeleport_Skydome_Ally", Status, "From the Shadows cue (ally)");
+        yield return E("Buff_Wraith_X_GlobalTeleport_Skydome_Enemy", Status, "From the Shadows warning (enemy; probably minimap hidden)");
+
+        // Phoenix
+        yield return E("Buff_HealsFromAllyFlames", Internal, "Phoenix: healed by his own fire");
+        yield return E("Buff_Phoenix_4_HealingFire_Production", Heal, "Phoenix healing in Hot Hands");
+        yield return E("Buff_Phoenix_Q_HealingFire_Production", Heal, "Phoenix healing in Blaze");
+        yield return E("Buff_Phoenix_4_FireDamage_NewMolotov", Burn, "burning in Hot Hands");
+        yield return E("Buff_Phoenix_Q_FireDamage_NewMolotov", Burn, "burning in Blaze");
+        yield return E("Buff_Phoenix_X_Death_Production", Ability, "Run It Back: died");
+        yield return E("Buff_Phoenix_X_SelfRes_Production", Ability, "Run It Back: returning to the marker");
+
         // Raze
         yield return E("Buff_Clay_E_IncreasedTagging", Internal, "Boom Bot slowed more by bullets");
         yield return E("Buff_Clay_E_Expired", Status, "Boom Bot timed out");
@@ -102,6 +136,15 @@ public static class ValorantEffects
         yield return E("Buff_Vampire_4_NearsightAOE_NearSight_Infinite", Nearsight, "nearsighted by Leer");
         yield return E("Buff_Vampire_X_Frenzy", Ability, "Empress active");
         yield return E("Buff_Vampire_E_Escaped_InvisAndInvuln", Ability, "Dismiss during Empress: invisible and invulnerable");
+
+        // Sova
+        yield return E("Buff_Hunter_BoltParent_BoltCharge", Ability, "charging a bolt");
+        yield return E("Buff_Hunter_E_DroneTurnRate", Internal, "Owl Drone turn rate");
+        yield return E("Buff_Hunter_E_Drone_MinimapBlind", Internal, "Owl Drone control handover");
+        yield return E("Buff_Hunter_E_LockedOn", Reveal, "tagged by an Owl Drone dart");
+        yield return E("Buff_Hunter_X_Ability_LaserMultiCharge_Equipped", Ability, "Hunter's Fury equipped");
+        yield return E("Buff_Hunter_X_Ability_LaserCharge", Ability, "Hunter's Fury charging a blast");
+        yield return E("Buff_Hunter_Ult_Revealed", Reveal, "revealed by Hunter's Fury");
 
         // Skye
         yield return E("CanSeeHealthBuff", Status, "Skye holds Regrowth (sees ally health)");

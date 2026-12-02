@@ -26,15 +26,8 @@ internal sealed class TimelineRunner
     /// <summary>Spike timer in seconds after a plant.</summary>
     private const float SpikeSeconds = 45;
 
-    /// <summary>Per-hit effects hidden unless --all is given (as are effects tagged Internal).</summary>
-    private static readonly HashSet<string> NoisyEffects = new(StringComparer.Ordinal)
-    {
-        "Debuff_GrievousWounds",        // heal block on every damage instance; damage is listed instead with --all
-        "CanPickupBombBuff",
-    };
-
-    private static bool IsNoisy(ValorantGameplayEffect effect) =>
-        NoisyEffects.Contains(effect.EffectName) || effect.Info?.Category == ValorantEffectCategory.Internal;
+    /// <summary>Effects tagged Internal (per-hit heal block, utility actor properties) are hidden unless --all is given.</summary>
+    private static bool IsNoisy(ValorantGameplayEffect effect) => effect.Info?.Category == ValorantEffectCategory.Internal;
 
     public int Run(TimelineOptions options)
     {
