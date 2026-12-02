@@ -168,7 +168,7 @@ until they come up again in new replays.
 Subobjects of each `BombPlayerState`: `BasicCombatStatsComponent` (`AggregateKills`, `AggregateDeaths`,
 `AggregateAssists`) and `PlayerScoreComponent` (`Score`; ACS = score ÷ rounds) → `ValorantScoreboardUpdated`.
 Checked against the parser's own kill events: **150/150 player lines match** in all 15 local matches once the game's
-rules below are applied.
+rules below are applied. ACS confirmed by the user against the end screen (441b7788: Hush 280, Killjoy 148).
 
 - **Spike detonation deaths do not count as deaths.** They arrive as a self-kill with no kill credit at `spike 0:00.0`
   (timeline: `KILL  spike detonation killed X`).
@@ -176,6 +176,28 @@ rules below are applied.
 - **Kill credit** (`ValorantKill.KillCreditPlayerStateNetGuid`) can name an enemy for a self-inflicted death after
   enemy damage; the scoreboard gives that enemy the kill (6ff3b838 R8 Chamber B → Sova A, R13 Clove B → Clove A).
 - Kills by a player's utility (Skye's Trailblazer dog) count for the player.
+
+## Ult points
+
+`BombPlayerState.NumUltimatePoints` is the game's own count (already decoded). Every change in 14 matches was matched
+to a cause (d7a4a708 left out: points refill to full repeatedly, not a normal match):
+
+| Cause | Count | Status |
+|---|---|---|
+| Kill (to the credited player) | 2004 | User rule, data agrees |
+| Death credited to an opponent | 1699 | User rule, data agrees |
+| Ult orb taken | 229 | Data |
+| Spike planted / defused (+1 to the planter / defuser) | 165 / 49 | Data; not yet confirmed by the user |
+| Self-inflicted death with no enemy credit (fall, own utility, spike) | 0 points | User rule, data agrees |
+| Kill while the killer's ult is active (Sova Hunter's Fury, Raze Showstopper) | 0 points (16/16) | Data; not yet confirmed |
+| Clove's death | +1 at the **next round's start**, not at death (`Buff_DelayDeathUltPointReward`) | Data |
+| Ult used | points → 0 | Data |
+| Half-time (round 13 start) | everyone → 0 | Data |
+| Each overtime round start | everyone set to ult cost − 3 (cost 7 → 4, cost 8 → 5), up or down | Data (23658ed5) |
+
+**Open:** the user said Clove gains nothing for the rest of the round after her ult. The data disagrees: after Not
+Dead Yet, her kills give points (19 cases) and a second death gives its point at the next round's start (441b7788 R8:
+Clove A ults at 11:14, kills Sova B at 11:18 → 1, dies to Killjoy B at 11:18 → starts R9 at 12:12 with 2).
 
 ## Map objects
 
