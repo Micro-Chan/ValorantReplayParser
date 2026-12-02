@@ -4,8 +4,6 @@
 
 ### Added
 
-- Payload transform for `++Ares-Core+release-china-13.09`.
-- Payload transform for `++Ares-Core+release-13.10`.
 - Character buffs and debuffs. Each character's `AbilitiesAndBuffsComponent` subobject now resolves to
   `AresAbilitySystemComponent`, and its `ActiveGameplayEffects` FastArray decodes to `ActiveGameplayEffectsDelta`
   (`ReplicationId`, `Definition`/`EffectName` such as `Buff_Sarge_E_SpeedStim`, `Duration`, `Period`, `StackCount`,
@@ -36,10 +34,6 @@
 - CLI `timeline <replay> [--output file] [--all]`: a round-by-round match timeline with round/spike clock, kills and
   assists, plants and plant-key outcomes, utility destroyed, and buffs/debuffs with who caused them. Teams are inferred
   from kills and labelled A (started on defence) / B (started on attack, first planter).
-- Combat reports decode on 13.10, which added `DamageIcon` after `DamageType` in every combat interaction and moved
-  every later handle. `CombatInteractionUpdate.DamageIcon` exposes the new object reference.
-- Damage and temporary-death RPCs select the 13.10 damage-response layout, including `DamageIcon` and shifted
-  life-change, point-damage, assist, and death fields. Earlier releases retain their existing layouts.
 - Ability tagging. `ValorantAbilities` (Replay.Valorant.Abilities) maps ability classes and the actors abilities spawn
   to agent, in-game key and ability name (`ValorantAbility`, e.g. Razorvine (C)) and a role (`Equippable`, `Cast`,
   `Area`, `Part`), for the 20 agents seen in 13.10 replays. Asset slot letters are not the in-game key for every agent
@@ -56,6 +50,25 @@
 - `ValorantEffects`: confirmed meanings of 72 buffs/debuffs (a category such as Stun, Slow, Nearsight, Reveal, Heal,
   DamageOverTime, AbilityState or Internal, plus a short label), exposed as `ValorantGameplayEffect.Info`. `timeline`
   prints the label next to the asset name and hides effects tagged Internal unless `--all` is given.
+
+### Fixed
+
+- Clove revived by Not Dead Yet is alive again: effects after `Buff_Smonk_X_FightingStateTracker` no longer set
+  `TargetWasDead`.
+
+## 0.1.0-alpha.3
+
+Changes since the published `0.1.0-alpha.2` package. This is an experimental .NET 10 release with public API changes.
+
+### Added
+
+- Payload transform for `++Ares-Core+release-china-13.09`.
+- Payload transform for `++Ares-Core+release-13.10`.
+- Payload transform for `++Ares-Core+release-13.11`, recovered from a 13.11 replay by known plaintext.
+- Combat reports decode on 13.10, which added `DamageIcon` after `DamageType` in every combat interaction and moved
+  every later handle. `CombatInteractionUpdate.DamageIcon` exposes the new object reference.
+- Damage and temporary-death RPCs select the 13.10 damage-response layout, including `DamageIcon` and shifted
+  life-change, point-damage, assist, and death fields. Earlier releases retain their existing layouts.
 - `ValorantRoundPhaseChanged` precedes each round-boundary RPC, so consumers no longer match RPC names.
 - `ActorOwnerReferences.Read` is the one way to read an actor's Owner, Instigator and CreatedByCharacter, and
   `ValorantActorOwnerObserved` precedes each export that names one.
@@ -80,8 +93,6 @@
 
 ### Fixed
 
-- Clove revived by Not Dead Yet is alive again: effects after `Buff_Smonk_X_FightingStateTracker` no longer set
-  `TargetWasDead`.
 - Damage and temporary-death RPCs before 12.10 decode: `FNetworkedDamageResponseData` had no
   `KillCreditPlayerState`, so every later handle sits one lower. 12.10 and 12.11 are unverified.
 - RoundResults uses the 12.11 handle layout from 12.09, where 12.09 and 12.10 replays already send it.
