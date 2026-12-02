@@ -10,7 +10,10 @@ public enum ValorantRoundPhase
     /// <summary><c>ClientBuyPhaseEnd</c>: the round goes live.</summary>
     RoundLive,
 
-    /// <summary><c>MulticastEndRound</c>: the round is decided.</summary>
+    /// <summary>
+    /// <c>MulticastEndRound</c>: the round transition, ~6–7 s after the round was decided
+    /// (<see cref="ValorantRoundDecided"/>).
+    /// </summary>
     RoundEnded,
 }
 

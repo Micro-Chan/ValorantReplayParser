@@ -9,6 +9,7 @@ using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.GameState;
 using Replay.Valorant.Maps;
 
 namespace CliReader.Timeline;
@@ -57,8 +58,11 @@ internal sealed class TimelineRunner
 
     internal static string Render(ValorantReplayReadResult result, IReadOnlyList<ReplayEvent> events, bool includeAll)
     {
-        var teams = TeamSplit.FromKills(events.OfType<ValorantKill>())
-            .LabelAttackersAsB(events.OfType<ValorantSpikePlanted>().FirstOrDefault()?.Planter?.Subject);
+        var teams = TeamSplit.FromGame(events) ??
+                    TeamSplit.FromKills(events.OfType<ValorantKill>())
+                        .LabelAttackersAsB(events.OfType<ValorantSpikePlanted>().FirstOrDefault()?.Planter?.Subject);
+        var decidedByGame = events.OfType<ValorantRoundDecided>().Any();
+        var score = new Dictionary<char, int> { ['A'] = 0, ['B'] = 0 };
         var output = new StringBuilder();
         var metadata = result.Metadata;
         var level = metadata.ReplayHeader.LevelNamesAndTimes.Select(entry => entry.LevelName).FirstOrDefault();
@@ -66,8 +70,9 @@ internal sealed class TimelineRunner
             $"Map {string.Join(",", metadata.ReplayHeader.LevelNamesAndTimes.Select(entry => entry.LevelName))}   " +
             $"length {TimeSpan.FromMilliseconds(metadata.ReplayInfo.LengthInMs):hh\\:mm\\:ss}   " +
             $"version {metadata.ReplayVersion.Branch}   diagnostics {result.TotalDiagnosticCount}   ({ValorantMapObjects.MapName(level)})");
-        output.AppendLine(CultureInfo.InvariantCulture,
-            $"Teams inferred from kills ({teams.Agreeing} kills fit, {teams.Contradicting} contradict). A started on defence, B on attack (from the first spike plant):");
+        output.AppendLine(teams.FromGameState
+            ? "Teams from the game's team states. A started on defence, B on attack:"
+            : FormattableString.Invariant($"Teams inferred from kills ({teams.Agreeing} kills fit, {teams.Contradicting} contradict). A started on defence, B on attack (from the first spike plant):"));
         foreach (var team in new[] { 'A', 'B' })
         {
             output.AppendLine(CultureInfo.InvariantCulture,
@@ -151,8 +156,9 @@ internal sealed class TimelineRunner
                                 $"----- barriers drop (replay {Format(phase.TimeSeconds)}) -----");
                             break;
                         case ValorantRoundPhase.RoundEnded:
-                            output.AppendLine(CultureInfo.InvariantCulture,
-                                $"----- round transition (replay {Format(phase.TimeSeconds)}; the deciding moment is ~6-7 s earlier) -----");
+                            output.AppendLine(decidedByGame
+                                ? $"----- round transition (replay {Format(phase.TimeSeconds)}) -----"
+                                : $"----- round transition (replay {Format(phase.TimeSeconds)}; the deciding moment is ~6-7 s earlier) -----");
                             break;
                     }
 
@@ -167,7 +173,22 @@ internal sealed class TimelineRunner
                         $"[{Clock(kill.TimeSeconds)}] KILL  {Who(kill.Killer)} killed {Who(kill.Victim)}{Region(kill.FinalHit.Region)}{assists}");
                     break;
 
-                case ValorantMapObjectBroken broken:
+                case ValorantRoundDecided decided:
+                    var winner = decided.WinningTeamNetGuid is { } winningTeam && teams.TeamLetters.TryGetValue(winningTeam, out var letter)
+                        ? letter
+                        : (char?)null;
+                    if (winner is { } won)
+                    {
+                        score[won]++;
+                    }
+
+                    output.AppendLine(
+                        $"[{Clock(decided.TimeSeconds)}] ROUND {decided.RoundNumber} DECIDED: " +
+                        $"{(winner is { } w ? $"Team {w}" : decided.WinningTeamName ?? "?")} ({Side(decided.WinningRole)}) wins by {Outcome(decided.Outcome)}" +
+                        $"   score A {score['A']} : {score['B']} B");
+                    break;
+
+                                case ValorantMapObjectBroken broken:
                     var effect = ValorantMapObjects.Find(level, broken.MapObject.ClassName)?.WhenBroken is { } dropped
                         ? $": {dropped}"
                         : "";
@@ -300,7 +321,25 @@ internal sealed class TimelineRunner
         }
     }
 
-    private static string Describe(ValorantGameplayEffect effect) => effect.Kind switch
+    private static string Side(AresTeamRole? role) => role switch
+    {
+        AresTeamRole.Attacker => "attack",
+        AresTeamRole.Defender => "defence",
+        _ => "?",
+    };
+
+    private static string Outcome(AresRoundOutcome? outcome) => outcome switch
+    {
+        AresRoundOutcome.Elimination => "elimination",
+        AresRoundOutcome.Defuse => "defuse",
+        AresRoundOutcome.Detonate => "detonation",
+        AresRoundOutcome.TimeExpired => "time running out",
+        AresRoundOutcome.Surrendered => "surrender",
+        { } other => other.ToString(),
+        null => "?",
+    };
+
+        private static string Describe(ValorantGameplayEffect effect) => effect.Kind switch
     {
         ValorantGameplayEffectKind.AssistEligible => $"assist-eligible [{effect.AssistCategory}]",
         ValorantGameplayEffectKind.AssistGraceWindow => $"assist grace window [{effect.AssistCategory}]",
@@ -366,6 +405,49 @@ internal sealed class TimelineRunner
 /// <summary>Splits players into two teams from who killed whom (kills are almost always between enemies).</summary>
 internal sealed record TeamSplit(IReadOnlyDictionary<string, (char Team, string Agent)> Players, int Agreeing, int Contradicting)
 {
+    /// <summary>True when the teams come from the game's team states rather than from kills.</summary>
+    public bool FromGameState { get; init; }
+
+    /// <summary>Team actor to letter, when known from the game state.</summary>
+    public IReadOnlyDictionary<uint, char> TeamLetters { get; init; } = new Dictionary<uint, char>();
+
+    /// <summary>
+    /// Teams from <see cref="ValorantPlayerTeamAssigned"/> and each team's starting side: A started on defence, B on
+    /// attack. Null when the replay has no team states.
+    /// </summary>
+    public static TeamSplit? FromGame(IReadOnlyList<ReplayEvent> events)
+    {
+        var letters = new Dictionary<uint, char>();
+        foreach (var team in events.OfType<ValorantTeamUpdated>().Select(update => update.Team))
+        {
+            if (team.InitialRole is AresTeamRole.Defender or AresTeamRole.Attacker)
+            {
+                letters[team.TeamNetGuid] = team.InitialRole == AresTeamRole.Defender ? 'A' : 'B';
+            }
+        }
+
+        var agents = new Dictionary<string, string>();
+        foreach (var actor in events.OfType<ValorantDamageDealt>().SelectMany(hit => new[] { hit.Attacker, hit.Victim }))
+        {
+            if (actor is { IsPlayerCharacter: true, Subject: { } subject, Agent: { } agent } &&
+                !(actor.ClassName?.Contains("PostDeath", StringComparison.Ordinal) ?? false))
+            {
+                agents[subject] = agent;
+            }
+        }
+
+        var players = new Dictionary<string, (char Team, string Agent)>();
+        foreach (var assigned in events.OfType<ValorantPlayerTeamAssigned>())
+        {
+            if (assigned.Subject is { } subject && letters.TryGetValue(assigned.TeamNetGuid, out var letter))
+            {
+                players[subject] = (letter, agents.GetValueOrDefault(subject, "?"));
+            }
+        }
+
+        return players.Count == 0 ? null : new TeamSplit(players, 0, 0) { FromGameState = true, TeamLetters = letters };
+    }
+
     /// <summary>Swaps labels so the first planter's team (first-half attackers) is B and the other team is A.</summary>
     public TeamSplit LabelAttackersAsB(string? firstPlanterSubject)
     {

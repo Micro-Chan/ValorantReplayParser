@@ -84,6 +84,16 @@ The tablet ability actor persists across rounds within a half (new actors after 
 `TimedBomb` actor spawns ~1 s after a completed plant at the plant location; lifetime 45 s = detonation.
 Plant key hold = `BombInteractionBuff` on the planter.
 
+## Teams and round results
+
+- `/Script/ShooterGame.BaseTeamState` export table (13.11): `TeamPlayerStates` (×2: array + element),
+  `TeamComponent`, `InitialRole`, `TeamRole`, `Wins`, `Points`, `LoadoutValue`, `AverageLoadoutValue`,
+  `TeamExclusiveTeamInfo`. `InitialRole`/`TeamRole` are `EAresTeamRole` sent in **3 bits** (`EnumRemainingBits`;
+  `EnumByte` runs off the end). The rest are int32. `BombPlayerState.AssignedTeamState` (handle 26 in 13.11) is an
+  object reference to the team actor.
+- `BombGameState.RoundResults` (already decoded upstream) carries winner name, winning role and outcome per round;
+  each update re-sends changed entries, so dedupe by round number.
+
 ## Techniques that worked
 
 - **Scratch console project** (outside the repo) with a `ProjectReference` to `src/Replay.Valorant.Events`: run the

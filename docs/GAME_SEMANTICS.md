@@ -213,6 +213,15 @@ breaking hit is the one whose health removed is capped below the damage dealt (`
 | `ClientResetRound` | Buy phase starts | Data |
 | `ClientBuyPhaseEnd` | Barriers drop; clock = 1:40 − (t − this) | Confirmed (clock matched the viewer) |
 | `MulticastEndRound` | Round transition, **~6–7 s after** the round was decided | Confirmed (R3: kill 4:30, signal 4:36) |
+| `BombGameState.RoundResults` entry | **The round is decided** (`ValorantRoundDecided`): arrives within ~0.5 s of the winning kill / defuse / detonation, with winner name (Blue/Red), winning side and outcome | Data (441b7788: R1 last kill 1:29 → 1:29.8, R2 defuse 2:57 → 2:57.7, R3 last kill 4:21 → 4:21.5) |
+| Surrender | Every remaining round is recorded at once as won by surrender (13.01 fixture clips) | Data |
+
+## Teams
+
+`BombPlayerState.AssignedTeamState` → `BaseTeamState` actor (`InitialRole`, `TeamRole`, `Wins`, `Points`,
+`LoadoutValue`, `AverageLoadoutValue`). Timeline letters: **A = started on defence, B = started on attack**. The game's
+teams match the old kill inference in all 15 local matches. Round winners map to a team through the winning side and
+each team's current `TeamRole` (sides swap after round 12 and in overtime).
 
 ## Combat data
 

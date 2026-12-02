@@ -19,6 +19,9 @@ public sealed class BombPlayerStateDescriptor : ExportGroupDescriptor<BombPlayer
     public string? Subject { get; set; }
     public NetObjectReference SpectatedPlayer { get; set; }
     public NetObjectReference PlayerInfo { get; set; }
+
+    /// <summary>The player's team (<see cref="BaseTeamStateDescriptor"/> actor).</summary>
+    public NetObjectReference AssignedTeamState { get; set; }
     public NetObjectReference SpawnedCharacter { get; set; }
     public NetObjectReference PossessedCharacter { get; set; }
     public bool UltimateActive { get; set; }
@@ -41,6 +44,7 @@ public sealed class BombPlayerStateDescriptor : ExportGroupDescriptor<BombPlayer
         AddProperty(x => x.Subject, ExportCategory.GameState | ExportCategory.Inventory | ExportCategory.Economy).FString();
         AddProperty(x => x.SpectatedPlayer, ExportCategory.GameState).ObjectNetGuid();
         AddProperty(x => x.PlayerInfo, ExportCategory.GameState | ExportCategory.Economy).ObjectNetGuid();
+        AddProperty(x => x.AssignedTeamState, ExportCategory.GameState).ObjectNetGuid();
         AddProperty(x => x.SpawnedCharacter, ExportCategory.GameState | ExportCategory.Gunplay | ExportCategory.Inventory).ObjectNetGuid();
         AddProperty(x => x.PossessedCharacter, ExportCategory.GameState | ExportCategory.Gunplay | ExportCategory.Inventory).ObjectNetGuid();
         AddProperty("bUltimateActive", x => x.UltimateActive, ExportCategory.GameState).Bool();

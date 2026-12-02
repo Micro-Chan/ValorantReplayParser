@@ -59,10 +59,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 2. **Assist type values** (`ValorantKillAssist.AssistType`): seen 1 (with damage assists) and 10 (Fade Haunt reveal).
    Map the rest against kills the user can verify. The user's rule: damage assist = ≥50 damage, or 10–49 if the victim
    dies within 3 s.
-3. **Round-deciding moment.** `MulticastEndRound` arrives ~6–7 s after the round is decided (confirmed R3: winning
-   kill 4:30, signal 4:36). Derive the real moment from the last kill / plant / defuse / detonation.
-4. **Teams** are only inferred from kills (CLI). Proper source: `BombPlayerState.AssignedTeamState` →
-   `/Script/ShooterGame.BaseTeamState` (`TeamRole`, `InitialRole`, `Wins`, `TeamPlayerStates`) — not decoded yet.
+3. ~~Round-deciding moment~~ — done: `ValorantRoundDecided` from `BombGameState.RoundResults` (GAME_SEMANTICS).
+4. ~~Teams~~ — done: `BaseTeamState` decoded; `ValorantTeamUpdated`, `ValorantPlayerTeamAssigned`. Open: 23658ed5
+   (Haven) ends 15–15 after round 30 and the replay stops in round 31's buy phase (draw vote?).
 5. **`Debuff_GrievousWounds`** appears on every damage instance (2 s, instigator = shooter, source = weapon). Probably a
    heal block after damage — **not confirmed by the user**.
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
@@ -85,7 +84,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 1. **Tag abilities with the user** — lookup and `ValorantUtilityUsed` done; settle open questions 7–9, then name
    ability-specific effects (`Buff_Nox_X_Jammed` = Steel Garden disarm, ...) with a `ValorantGameplayEffectKind` where it
    helps the coach. Abilities with no spawn (Updraft, Lightspeed) need the charge-count signal.
-2. Decode teams properly (open question 4) and add a round-result event at the real deciding moment (3).
+2. ~~Decode teams properly and add a round-result event at the real deciding moment~~ — done.
 3. Decode Clove's tablet (`MapTargetingState` subobject → `StateComponent_RangeLimited_MultiMapTargeting_C`, RPCs in
    REVERSE_ENGINEERING_NOTES). Coachable: e.g. R12 Clove B opened the tablet three times without placing before smoking.
    Brimstone/others likely share the component.

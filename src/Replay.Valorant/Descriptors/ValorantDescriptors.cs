@@ -203,6 +203,7 @@ public static class ValorantDescriptors
         catalog.Add(new BombGameStateDescriptor());
         catalog.Add(new TimedBombDescriptor());
         catalog.Add(new BombPlayerStateDescriptor());
+        catalog.Add(new BaseTeamStateDescriptor());
         catalog.Add(new ChildDamageSectionComponentDescriptor());
         catalog.Add(new ChildRegionDamageSectionComponentDescriptor());
         catalog.Add(new EquippableStateMachineComponentDescriptor());
