@@ -15,6 +15,8 @@ entry to Confirmed without the user.
   Phoenix `4_Molotov` = Hot Hands (E), `Q_FireballWall` = Blaze (C), `E_FlareCurve` = Curveball (Q); Sova
   `E_DeployDrone` = Owl Drone (C), `4_BoltExplosive` = Shock Bolt (Q), `Q_RevealBolt` = Recon Bolt (E). Keys come from
   `ValorantAbilities`, never from the asset name.
+- Map codenames (`/Game/Maps/<Name>`), confirmed by the user: Duality = Bind, Infinity = Abyss, Jam = Lotus,
+  Juliett = Sunset, Plummet = Summit (newest map), Rook = Corrode, Triad = Haven.
 - `*_PC` = an agent body. `Smonk_PostDeath_PC` = Clove's post-death form.
 
 ## Abilities (`Replay.Valorant/Abilities/ValorantAbilities.cs`)
@@ -68,7 +70,7 @@ Object meanings worth knowing (Data unless stated):
 | `GameObject_Nox_WallTrap` → `GameObject_Nox_Wall` | Shear placed (often in buy) → wall raised | Data |
 | `Projectile_Nox_BarbedWire` → `GameObject_Nox_BarbedWire` → `Patch_Nox_BarbedWire` | Razorvine thrown → nest waiting → vines activated. Destroyed before activation = no patch (8940f8ca R2 2:39, 2:42 shot by Hush A) | Data (behaviour Confirmed) |
 | `GameObject_Nox_StealthingTrap_Flash_2` | Arc Rose. Placed in the buy phase → appears at barrier drop. Gone = destroyed (8940f8ca R3 3:25, destroyed while flashing) | Confirmed (R3) |
-| `GameObject_Guide_4_Heal_AOE` | Skye Regrowth left click (the heal), also in the buy phase where it does not heal (2d6adab6 R3 3:29 Skye B; R19 26:35 Skye A) | Data (user's reading) |
+| `GameObject_Guide_4_Heal_AOE` | Skye Regrowth left click (the heal). It also spawns in the buy phase, where Regrowth cannot be used and nothing happens (2d6adab6 R3 3:29 Skye B; R19 26:35 Skye A) | Confirmed |
 | `GameObject_Vampire_Q_Heal_HealPool_High` | Reyna soul orb after a kill | Data |
 | `GameObject_Vampire_Q_Heal_HealPool_AutoActivate` | Orb from a kill during Empress (8940f8ca R12 19:27, R17 27:19) | Data |
 | `Path_BountyHunter_Trail` | Trail left by an enemy revealed by Fade | Data |
@@ -81,7 +83,7 @@ Object meanings worth knowing (Data unless stated):
 | `Buff_AssistTail_<Category>` | Grace window after leaving the utility; kills still credit the owner. Smoke = 2.0 s (158/158) | Confirmed |
 | Assist effects end when the utility expires too ("left" = left or it ran out) | | Data (R4 smoke end) |
 | Assist effects also land on teammates of the caster (e.g. Hush in her own Clove's smoke) | | Data |
-| `Buff_Assist_Heal` on an ally healed by Skye Regrowth: the ally's kill credits Skye (2d6adab6 R19 26:36 heal, 26:38 Clove A kill, Skye A assist via Regrowth) | | Data |
+| `Buff_Assist_Heal` on an ally healed by Skye Regrowth: the ally's kill credits Skye (2d6adab6 R19 26:36 heal, 26:38 Clove A kill, Skye A assist via Regrowth) | | Confirmed |
 | Assist effects land on non-player actors (Prowler, Boom Bot); Prowler kills never give assists | | Confirmed |
 | `BombInteractionBuff` | Holding the spike plant key. 4.0 s = full plant. Shorter = released by the player, or cut off by the round transition | Confirmed |
 | Many ~0.1 s plant taps in a row (R18 Hush) | Spam-tapping for fun/trolling after the round is decided; no tactical meaning | Confirmed |
@@ -101,7 +103,8 @@ Object meanings worth knowing (Data unless stated):
 - Clove Pick-Me-Up becomes usable for a window after Clove gets a kill **or an assist** (damage assists count).
 - Friendly damage from utility is reduced by a ratio (measure it from damage events rather than assume ~30%).
 - Most abilities cannot be used during the buy phase. Clove can open her tablet in the buy phase but cannot confirm.
-- Taking an ult orb is a 2 s interact hold.
+- Taking an ult orb is a 2 s interact hold. Releasing just before it completes leaves a ~2.0 s hold with no orb taken
+  (fddf5e34 R2 2:28: Vyse B let go to shoot), so an orb pickup needs the orb actor to close, not just the hold length.
 - Round clock: 1:40 from barrier drop; spike timer 0:45 after plant. Plant takes 4 s.
 - Defuse has two stages: holding 3.5 s saves 50%; from then on 3.5 s more finishes it (7 s from zero). Taps can be any
   length; releasing the key draws the weapon after a short delay.

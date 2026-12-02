@@ -20,8 +20,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
   - then: documentation (this folder)
 - Branch `feat/ability-tags` (off the branch above): ability lookup, `ValorantUtilityUsed`, timeline ability names and
   replay time column.
-- Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, ten full 13.10 matches (five added
-  2026-12-02 for Veto, Skye, KAY/O, Sage, Omen). Do not commit
+- Local test matches: `C:\Users\user\AppData\Local\VALORANT\Saved\Demos\*.vrf`, eleven full 13.10 matches (five added
+  2026-12-02 for Veto, Skye, KAY/O, Sage, Omen; 6ff3b838 on Abyss). Do not commit
   them. The one the user has verified against the replay viewer is **8940f8ca** (Lotus/`Jam`, 21 rounds, 33:59):
 
   | Team A (started on defence) | Team B (started on attack) |
@@ -65,8 +65,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
    (shots, effect `SourceObject`). Investigate before relying on them.
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
-8. **Effect tagging**: docs/EFFECT_TAGGING.md lists all 146 effects with a guess and a moment each; the user is going
-   through it (and the Regrowth checks at its top). Move answers into GAME_SEMANTICS and code
+8. **Effect tagging**: docs/EFFECT_TAGGING.md lists the 139 unconfirmed effects grouped by replay (8 replays, the
+   minimum that covers them all; rows in replay-time order) so the user checks one replay at a time. Regenerate it
+   the same way if new replays add effects. Move answers into GAME_SEMANTICS and code
    (`ValorantGameplayEffectKind` where the coach needs a meaning).
 9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
 10. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
