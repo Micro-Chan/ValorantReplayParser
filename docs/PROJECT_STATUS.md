@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-12-02. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+Last updated: 2026-12-03. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
 
@@ -106,6 +106,22 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    Timeline kill lines show both players' movement. To build on it: recoil per shot, crosshair placement vs enemy
    head height, flick/reaction time, counter-strafing at the shot. The user has not checked kill-line movement in the
    viewer yet.
+
+## Still missing (measured 2026-12-03)
+
+Undecoded on 13.11 (84e3c0a1; class-net-cache blocks whose RPCs decode are not counted): **1.1% of export-group bits,
+13% of updates**; RPCs all decode except `Comp_BombEvents_C.BombPlantCancelRPC`. Largest undecoded groups: `Usable`
+(plant/defuse progress), `FiniteSpeedMovement`, weapon property groups (`AssaultRifle_AK_C`, `BasePistol_C`: ammo,
+reload state), `Comp_AbilityStatisticsReplicator`, `MapTargetingState` (tablets), `CalloutRegionTracker` (map callout
+area per player), `VisionComponent`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
+`PlayerMatchStatsComponent`, RNG and equip-transition bookkeeping.
+
+Decoded on the wire but with no gameplay event yet: economy (`MoneyManagementComponent`, `PurchasedItemComponent`,
+`AresTeamEconomy`, round credits), health and shield (`AresAttributeSet`), ability charges (needed for Updraft,
+Lightspeed and other abilities that spawn nothing), weapon in hand (equippable state), ammo from shots.
+
+The JSON `export` writes none of this fork's events (kills, damage, effects, utility, ult points, teams, scoreboard,
+`ValorantPlayerMovement`); only `timeline` shows them.
 
 ## Skipped-data picture (before this work: 13.9% of export-group updates, 2.6% of bits)
 
