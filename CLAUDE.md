@@ -64,7 +64,8 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
 5. `Replay.Valorant` — descriptors (`Descriptors/ValorantDescriptors.CreateCatalog()` is the root registry; agents use
    codenames, see `ValorantAgentNames`) and typed models (Combat, Economy, Inventory, Movement, AbilitySystem, ...).
    `AbilitySystem/` decodes buffs/debuffs (`ActiveGameplayEffectsDecoder`).
-6. `Replay.Valorant.Events` — `ValorantEventEnricher` chains enrichers that turn native events into gameplay events.
+6. `Replay.Valorant.Events` — `ValorantEventEnricher` chains enrichers (movement first:
+   `Movement/ValorantPlayerMovementEventEnricher` turns each 128 Hz move into view angles and keys) that turn native events into gameplay events.
    `ValorantActorDirectory` resolves any actor to `ValorantActorRef` (agent, player state, PUUID; utility → owner).
    `Rounds/ValorantTeamEventEnricher` (teams, player teams, round decided) feeds
    `Combat/ValorantCombatEventEnricher` (damage, kills, assists), which feeds `Effects/ValorantGameplayEffectEventEnricher`

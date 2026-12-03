@@ -12,12 +12,17 @@ public sealed class ComponentDataStream
     private const int MaxMoveCount = 16;
     private const int MaxPayloadBytes = 8192;
 
+    private readonly List<MovementMove> _moves = [];
+
     public bool HasMovementSection { get; private set; }
     public bool HasValidMovementMagic { get; private set; }
     public string? MovementParseError { get; private set; }
     public int MoveCount { get; private set; }
     public bool HasLatestMove { get; private set; }
     public MovementMove LatestMove { get; private set; }
+
+    /// <summary>Every move in the stream, oldest first; <see cref="LatestMove"/> is the last.</summary>
+    public IReadOnlyList<MovementMove> Moves => _moves;
     public int PayloadByteCount { get; private set; }
     public byte UnusedBitCount { get; private set; }
     public ushort InputEndBit { get; private set; }
@@ -134,6 +139,7 @@ public sealed class ComponentDataStream
             }
 
             MoveCount++;
+            _moves.Add(move);
             LatestMove = move;
             HasLatestMove = true;
 

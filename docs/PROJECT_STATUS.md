@@ -44,6 +44,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Effect source | Effect context: Instigator, EffectCauser, SourceObject, unknown flag | all ~21,000 contexts in 5 matches decode exactly |
 | Effect events | Started/Refreshed/Ended with target + instigator resolved to agent/PUUID; non-player targets resolve to owner | user cross-checked 8940f8ca R1–R4 |
 | Effect meanings | Assist zone, assist grace window, spike plant interaction (see GAME_SEMANTICS) | confirmed by the user |
+| Aim and movement | `ValorantPlayerMovement` every tick: view yaw/pitch, WASD keys, walk, crouch, crouch progress | yaw vs 3,346 shots median 0.02°; key directions fall on 8 WASD octants; walk speed 405; 100% of moves resolved |
 | Spike planted | Spike actor spawn ~1 s after a 4.0 s plant hold credits the planter | all 13 plants in 8940f8ca |
 | Combat | `ValorantDamageDealt`, `ValorantKill` with game assist list | user-confirmed kills R1/R2 match exactly |
 | Dead targets | `TargetWasDead` on effects landing on bodies; cleared by a revive or respawn (`MulticastSectionLifeChange` with a higher `RespawnNumber`) | R4 Raze body in smoke; Sage Resurrection and custom-game respawns in d7a4a708 |
@@ -100,8 +101,11 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it
    from hold length), economy per player. Ult points done.
-5. Aim/mechanics: movement already carries per-move `Yaw`/`Pitch`; shots carry rotation/attack vector. Validate against
-   the viewer before building on it.
+5. Aim/mechanics: **parsed** — `ValorantPlayerMovement` per 128 Hz tick: view yaw/pitch, WASD keys, walk, crouch,
+   position, velocity (REVERSE_ENGINEERING_NOTES "Movement"; yaw checked against every shot, pitch gap = recoil).
+   Timeline kill lines show both players' movement. To build on it: recoil per shot, crosshair placement vs enemy
+   head height, flick/reaction time, counter-strafing at the shot. The user has not checked kill-line movement in the
+   viewer yet.
 
 ## Skipped-data picture (before this work: 13.9% of export-group updates, 2.6% of bits)
 

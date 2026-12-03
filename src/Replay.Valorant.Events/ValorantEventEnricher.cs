@@ -41,7 +41,8 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(combat), _netGuidCache), _netGuidCache));
         _nearsights = new ValorantNearsightEventEnricher(_walls, _netGuidCache);
         _flashes = new ValorantFlashEventEnricher(_nearsights, _netGuidCache);
-        _events = new ValorantMovementEventEnricher(new ValorantShotEventEnricher(_flashes, _netGuidCache));
+        _events = new ValorantMovementEventEnricher(new ValorantPlayerMovementEventEnricher(
+            new ValorantShotEventEnricher(_flashes, _netGuidCache), _netGuidCache));
     }
 
     public void Emit(ReplayEvent replayEvent)

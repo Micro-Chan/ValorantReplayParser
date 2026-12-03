@@ -112,6 +112,34 @@ Plant key hold = `BombInteractionBuff` on the planter.
 - `BombGameState.RoundResults` (already decoded upstream) carries winner name, winning role and outcome per round;
   each update re-sends changed entries, so dedupe by round number.
 
+## Movement (`ReplaysClientReceiveRemoteCharacterUpdatesSingleArrayNoAutonomous`)
+
+The remote-character RPC carries, per character, a component stream of up to 16 moves (upstream decoder,
+`ComponentDataStream`). Meanings found on 84e3c0a1 (2.43 M moves) and checked on 441b7788 and 2d6adab6 (13.10):
+
+- One move per server tick (128 Hz); `Timestamp` is a per-character move counter (+1 per move), not a clock. 99% of
+  updates hold one move; bursts of up to 16 come after gaps. Batched moves are timed back from the update by their
+  counter; arrival jitter can put that up to 0.1 s before a move that arrived alone, so times are clamped per character.
+- `Yaw`/`Pitch` (16-bit each, ×360/65536) are the **view** (control rotation). Yaw: world yaw, 0 = +X, clockwise from
+  above. Pitch: positive up, stored 0–360 (355 = 5° down). Against all 3,346 shots, shot yaw − view yaw: median 0.02°,
+  88% within 1°. Shot pitch − view pitch grows with `BurstShotNumber` (0.4° shot 1, 0.8° shot 2, 2.0° shot 3, 3.0°,
+  4.1°, 5.1°, 6.3°, ~6.7° from shot 7): the shot rotation includes recoil, the view does not.
+- `RotationInput` (the decoder's name) is the **movement input**: a world-space vector of length 0.5 while a key is held,
+  0 otherwise. Relative to the view yaw it falls only on 0°, ±45°, ±90°, ±135°, 180° = W, W+D/W+A, D/A, S+D/S+A, S
+  (+90° = right, since yaw grows clockwise).
+- Header byte 1 (decoder: `RotationYawMultiplier`) is **input flags**: `0x10` walk (moving speed p90 405 vs 675
+  running), `0x02` crouch (position drops ~0.6/tick on entering, rises on leaving; combined p90 274). Seen values only
+  0, 2, 16, 18.
+- The optional byte is **crouch progress**: present while crouched or transitioning, ramps ~22 per tick 0→255 into the
+  crouch and back down standing up; position Z follows it. Absent = standing.
+- `Velocity.Z` is non-zero only in the air (jump: +476 falling to −707 before landing).
+- Still unknown: `Flag48` (97.5% set), header bytes 2–3 (`MovementState` always 0, `UnusedByte`), variant 0 moves
+  (none in 13.10/13.11 replays), `InputStateComponent` / `PlayerDiscrepancyDetectionComponent` (headers only in
+  replays: no fire/ability input bits).
+
+`ValorantPlayerMovementEventEnricher` turns every move into `ValorantPlayerMovement` (player resolved, view angles,
+keys, walk, crouch). It resolves 100% of moves to the 10 players in normal matches.
+
 ## Techniques that worked
 
 - **Scratch console project** (outside the repo) with a `ProjectReference` to `src/Replay.Valorant.Events`: run the

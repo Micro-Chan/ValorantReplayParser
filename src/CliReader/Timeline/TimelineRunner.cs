@@ -8,6 +8,7 @@ using Replay.Valorant.Events;
 using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Effects;
+using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.GameState;
 using Replay.Valorant.Maps;
@@ -86,6 +87,7 @@ internal sealed class TimelineRunner
         output.AppendLine("Clock: round timer from barrier drop (1:40); after a plant, 'spike m:ss' counts down 0:45. Last column: replay time.");
 
         var ultPoints = new Dictionary<uint, int>();
+        var lastMovement = new Dictionary<uint, ValorantPlayerMovement>();
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -170,6 +172,10 @@ internal sealed class TimelineRunner
 
                     break;
 
+                case ValorantPlayerMovement movement:
+                    lastMovement[movement.Player.ActorNetGuid] = movement;
+                    break;
+
                 case ValorantKill kill:
                     var assists = kill.Assists.Count == 0
                         ? ""
@@ -190,6 +196,15 @@ internal sealed class TimelineRunner
                     var region = detonation ? "" : Region(kill.FinalHit.Region);
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(kill.TimeSeconds)}] KILL  {killer} killed {Who(kill.Victim)}{region}{assists}{credited}");
+                    if (!detonation && kill.Killer?.PlayerCharacterNetGuid is { } killerCharacter &&
+                        killerCharacter != kill.Victim.ActorNetGuid &&
+                        lastMovement.TryGetValue(killerCharacter, out var killerMove) &&
+                        lastMovement.TryGetValue(kill.Victim.ActorNetGuid, out var victimMove))
+                    {
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"      movement  {Owner(kill.Killer)}: {Motion(killerMove)}   {Owner(kill.Victim)}: {Motion(victimMove)}");
+                    }
+
                     break;
 
                 case ValorantRoundDecided decided:
@@ -404,6 +419,40 @@ internal sealed class TimelineRunner
             players.Where(p => p.Player.Team == team).Select(p => $"{p.Player.Agent} {p.Points}"))));
         output.AppendLine(CultureInfo.InvariantCulture, $"      ult points  {line}");
     }
+
+    /// <summary>A player's movement on their last tick, e.g. <c>moving 540 (W+D), crouched</c> or <c>still</c>.</summary>
+    private static string Motion(ValorantPlayerMovement move)
+    {
+        var velocity = move.Velocity;
+        var speed = velocity is { } v ? Math.Sqrt(v.X * v.X + v.Y * v.Y) : 0;
+        var text = speed < 10 ? "still" : string.Create(CultureInfo.InvariantCulture, $"moving {speed:0}");
+        if (move.Keys != ValorantMovementKeys.None)
+        {
+            text += $" ({Keys(move.Keys)})";
+        }
+
+        if (velocity is { Z: not 0 })
+        {
+            text += ", in the air";
+        }
+
+        if (move.IsCrouching)
+        {
+            text += ", crouched";
+        }
+        else if (move.IsWalking)
+        {
+            text += ", walking";
+        }
+
+        return text;
+    }
+
+    private static string Keys(ValorantMovementKeys keys) => string.Join("+", new[]
+    {
+        (ValorantMovementKeys.Forward, "W"), (ValorantMovementKeys.Left, "A"), (ValorantMovementKeys.Back, "S"),
+        (ValorantMovementKeys.Right, "D"),
+    }.Where(key => keys.HasFlag(key.Item1)).Select(key => key.Item2));
 
     private static string UltCause(ValorantUltPointCause cause) => cause switch
     {

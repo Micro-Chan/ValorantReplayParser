@@ -66,6 +66,10 @@
   Harmonize, which spawns no actor, is reported from its buff. Casts whose actor never names an owner (Bassquake,
   Reckoning, KAY/O's NULL/cmd) take the caster from the cast's own effect, so `ValorantUtilityUsed` names the
   player.
+- Aim and movement: `ValorantPlayerMovement` for every move (128 Hz) with the player resolved, view yaw and pitch
+  (no recoil), movement keys (W/A/S/D from the input direction), walk and crouch flags and crouch progress.
+  `ComponentDataStream.Moves` exposes every decoded move, not only the latest. The timeline adds each kill's
+  killer and victim movement (speed, keys, crouched, walking, in the air).
 - Ult points. `ValorantUltPointsChanged` reports each change of a player's `NumUltimatePoints` with its cause: kill,
   death to an opponent, ult orb, spike plant or defuse, ult used, Clove's death point given at the next round start,
   half-time reset, or the overtime reset to ult cost minus 3. `timeline` prints everyone's points at each barrier
