@@ -17,6 +17,7 @@ public sealed class ValorantEffectsTests
     [TestCase("Debuff_Suppression", ValorantEffectCategory.Suppressed)]
     [TestCase("Buff_Iris_X_SonicWave_Deafen", ValorantEffectCategory.Deafened)]
     [TestCase("Buff_InCageGhost", ValorantEffectCategory.Displaced)]
+    [TestCase("Buff_Aggrobot_GoopFlash", ValorantEffectCategory.Blinded)]
     public void Find_ReturnsTheCategory(string effectName, ValorantEffectCategory category) =>
         Assert.That(ValorantEffects.Find(effectName)!.Category, Is.EqualTo(category));
 

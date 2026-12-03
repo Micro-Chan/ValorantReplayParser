@@ -50,6 +50,9 @@ public enum ValorantEffectCategory
 
     /// <summary>Moved or held against their will (Gravity Well pull, Annihilation cocoon).</summary>
     Displaced,
+
+    /// <summary>Blinded by a flash that is an effect rather than a flash event (Dizzy).</summary>
+    Blinded,
 }
 
 /// <summary>The meaning of one gameplay effect, as confirmed with the user (see docs/GAME_SEMANTICS.md).</summary>
@@ -81,7 +84,7 @@ public static class ValorantEffects
             Status = ValorantEffectCategory.Status, Internal = ValorantEffectCategory.Internal,
             Decay = ValorantEffectCategory.Decay, Vulnerable = ValorantEffectCategory.Vulnerable,
             Suppressed = ValorantEffectCategory.Suppressed, Deafened = ValorantEffectCategory.Deafened,
-            Displaced = ValorantEffectCategory.Displaced;
+            Displaced = ValorantEffectCategory.Displaced, Blinded = ValorantEffectCategory.Blinded;
 
         // Shared
         yield return E("Buff_Global_Concuss", Stun, "concussed");
@@ -107,10 +110,13 @@ public static class ValorantEffects
         yield return E("Buff_Global_SmokeNearsight", Nearsight, "nearsighted inside a smoke");
         yield return E("Buff_Global_Stim", Ability, "combat stim (faster fire rate)");
         yield return E("Debuff_Suppression", Suppressed, "suppressed");
-        yield return E("Buff_RemoveObject", Status, "removing utility stuck on them");
+        yield return E("Buff_RemoveObject", Status, "removing utility stuck on them (GravNet, Spycam dart)");
         yield return E("Buff_PreventUsing", Internal, "cannot use abilities or items (end of a teleport)");
         yield return E("Buff_Resurrect_OneFrameDurationInvincible", Internal, "one-frame invincibility on a revive");
         yield return E("BombInteractionBlockEquipping", Internal, "cannot pick up or plant the spike");
+        yield return E("Buff_Global_BlockAscenderAndSpikeUse", Internal, "dashing: cannot use ropes or the spike");
+        yield return E("Buff_PlasmaArmor_Regening", Status, "Regen Shield regenerating");
+        yield return E("Buff_MG_FiringRate", Internal, "machine gun fire rate ramping up");
 
         // Astra
         yield return E("Buff_Rift_HasEquippedTargetingForm", Internal, "Astra targeting in Astral Form");
@@ -144,6 +150,7 @@ public static class ValorantEffects
         // Cypher
         yield return E("Buff_GumShoe_4_Chained", Slow, "tethered by a Trapwire");
         yield return E("Buff_Gumshoe_TripWire_Zapped", Slow, "Trapwire zap: slowed and revealed");
+        yield return E("Buff_Gumshoe_RecentlyRevealed", Reveal, "tagged by the Spycam dart: revealed in pulses");
 
         // Deadlock
         yield return E("Buff_Cable_4_Netted", Slow, "caught by GravNet: crouched, slowed, jump reduced until removed");
@@ -158,6 +165,23 @@ public static class ValorantEffects
         yield return E("Buff_BountyHunter_E_LoSReveal", Reveal, "revealed by Haunt");
         yield return E("Buff_BountyHunter_E_LeaveTrail", Reveal, "leaving a Fade trail");
         yield return E("Buff_BountyHunter_4_NearSight", Nearsight, "nearsighted by a Prowler");
+        yield return E("Buff_BountyHunter_4_IncreasedTagging", Internal, "Prowler slowed more by bullets");
+        yield return E("Buff_BountyHunter_4_Wolf_SpeedBoostUntrailed", Internal, "Prowler speeding up on seeing an enemy");
+        yield return E("Buff_BountyHunter_Q_Paranoia_TetherGrenade", Displaced, "held by Seize (deafened)");
+        yield return E("Buff_BountyHunter_Q_Decay", Decay, "decayed by Seize");
+        yield return E("Buff_BountyHunter_Deafen", Deafened, "deafened by Nightfall");
+        yield return E("Buff_BountyHunter_X_Decay", Decay, "decayed by Nightfall");
+        yield return E("Buff_BountyHunter_X_LeaveTrail", Reveal, "leaving a Nightfall trail");
+
+        // Gekko
+        yield return E("Buff_Aggrobot_GoopFlash", Blinded, "blinded by Dizzy");
+        yield return E("Buff_Aggrobot_AssistTail_Blind", Internal, "Dizzy blind assist window");
+        yield return E("Buff_Aggrobot_SeekerActive", Internal, "Wingman sent out");
+        yield return E("Buff_Aggrobot_Patch_Damage", Burn, "burning in Mosh Pit");
+        yield return E("Buff_Aggrobot_X_Shark_Deploy", Ability, "deploying Thrash");
+        yield return E("Buff_RollyPolly", Internal, "Thrash being controlled");
+        yield return E("Buff_RollyPolly_SharkDive", Internal, "Thrash lunging");
+        yield return E("Buff_Aggrobot_X_RollyDetain", Displaced, "detained by Thrash");
 
         // Harbor
         yield return E("Buff_Mage_4_SplashGrenade_Nearsight", Nearsight, "nearsighted by Storm Surge");
@@ -175,6 +199,10 @@ public static class ValorantEffects
         yield return E("Buff_Sequoia_Q_Fragile", Vulnerable, "vulnerable from Undercut");
         yield return E("Buff_Sequoia_X_TeleportToArena", Ability, "pulled into the Kill Contract arena");
         yield return E("Buff_Sequoia_X_PersistentArenaBuff", Status, "inside the Kill Contract arena");
+
+        // Jett
+        yield return E("SmokeBombCastingBuff", Ability, "guiding a smoke (Cloudburst, Suspension)");
+        yield return E("Buff_Wushu_4_SmokeNearsight", Nearsight, "nearsighted inside Cloudburst");
 
         // Miks
         yield return E("Buff_Iris_X_SonicWave_Cast", Ability, "casting Bassquake");
@@ -279,5 +307,7 @@ public static class ValorantEffects
         yield return E("Buff_Stealth_FullCloak", Ability, "Dimensional Drift: fully invisible");
         yield return E("Buff_Stealth_Invulnerable", Ability, "Dimensional Drift: cannot be shot");
         yield return E("Buff_Stealth_X_BlockEquip", Internal, "Dimensional Drift: cannot equip weapons");
+        yield return E("Buff_Stealth_E_Teleport_Start", Ability, "Gatecrash teleport");
+        yield return E("Buff_Stealth_E_Expired", Internal, "Gatecrash tether expired");
     }
 }

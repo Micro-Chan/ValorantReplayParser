@@ -156,33 +156,35 @@ Answers are in GAME_SEMANTICS.md and the catalog. The ability table above is don
 | 28:44 | R20 1:19.9 | `Buff_Thorne_X_ResurrectingPlayer_Invulnerability_Production` | on Viper (friend), by Sage (you) via Resurrection (X) | Invulnerable right after being resurrected | 1× in 1 replay(s); on agent ×1; from Resurrection (X) ×1 | 2.0 s (declares 2 s) | Correct|
 | 28:44 | R20 1:19.9 | `Buff_Thorne_X_ResurrectingPlayer_Production` | on Viper (friend), by Sage (you) via Resurrection (X) | Being resurrected | 1× in 1 replay(s); on agent ×1; from Resurrection (X) ×1 | 3.3 s (declares 3.3 s) | Correct|
 
-## Replay 2 of 6: 84e3c0a1 (Bind), 23 effects
+## Replay 2 of 6: 84e3c0a1 (Bind), 23 effects — done
+
+Answers are in GAME_SEMANTICS.md and the catalog.
 
 | Replay time | Round / clock | Effect | Look at | Guess | Seen | Lasts | Answer |
 |---|---|---|---|---|---|---|---|
 | 0:48 | R1 1:36.9 | `Buff_Gumshoe_RecentlyRevealed` | on Chamber A, by Cypher B via Spycam (E) | Tagged by the Spycam dart: revealed in pulses | 18× in 4 replay(s); on agent ×18; from Spycam (E) ×17 | 2.0 s (declares 2 s) | Correct|
-| 0:50 | R1 1:34.8 | `Buff_Stealth_E_Teleport_Start` | on Yoru A, by Yoru A via Gatecrash (E) | Gatecrash teleport starting | 19× in 2 replay(s); on agent ×19; from Gatecrash (E) ×19 | 0.5 s | |
-| 0:56 | R1 1:28.9 | `Buff_BountyHunter_4_IncreasedTagging` | on Fade A's Prowler (C), by Fade A via Prowler (C) | On the Prowler: slowed more by bullets | 88× in 2 replay(s); on utility ×88; from Prowler (C) ×88 | while the actor lives | |
-| 0:58 | R1 1:26.3 | `Buff_Global_BlockAscenderAndSpikeUse` | on Jett B, by Jett B via Tailwind (E) | During a dash (Jett Tailwind, Waylay Lightspeed, ...): cannot use ropes or the spike | 109× in 5 replay(s); on agent ×109; from Tailwind (E) ×109 | 0.5 s | |
-| 2:01 | R2 1:30.0 | `Buff_BountyHunter_4_Wolf_SpeedBoostUntrailed` | on Fade A's Prowler (C), by Fade A via Prowler (C) | Prowler's speed without a trail | 37× in 2 replay(s); on utility ×37; from Prowler (C) ×37 | 0.3 s | |
-| 2:03 | R2 1:28.3 | `Buff_Aggrobot_GoopFlash` | on Fade A, by Gekko B via Dizzy (E) | Blinded by Dizzy's plasma | 8× in 1 replay(s); on agent ×8; from Dizzy (E) ×8 | 2.0 s (declares 2 s) | |
-| 2:05 | R2 1:26.3 | `Buff_Aggrobot_AssistTail_Blind` | on Fade A, by Gekko B via Dizzy (E) | Dizzy blind assist window after the blind | 7× in 1 replay(s); on agent ×7; from Dizzy (E) ×7 | 2.6 s (declares 3 s) | |
-| 4:00 | R3 1:25.0 | `SmokeBombCastingBuff` | on Jett B, by Jett B via Cloudburst (C) | Guiding a smoke/projectile while holding the key (Cloudburst, Suspension) | 97× in 5 replay(s); on agent ×97; from Cloudburst (C) ×88, Suspension (X) ×9 | 0.3 s | |
-| 4:01 | R3 1:24.4 | `Buff_Wushu_4_SmokeNearsight` | on Jett B, by Jett B via Cloudburst (C) | Inside Cloudburst: vision blocked | 66× in 5 replay(s); on agent ×59, dead body ×4, utility ×3; from Cloudburst (C) ×66 | 0.9 s | |
-| 4:05 | R3 1:19.7 | `Buff_Stealth_E_Expired` | on Yoru A's Gatecrash (E) tether placed, by Yoru A via Gatecrash (E) | Gatecrash tether expired | 33× in 2 replay(s); on utility ×33; from Gatecrash (E) ×33 | while the actor lives | |
-| 4:06 | R3 1:19.2 | `Buff_BountyHunter_Q_Decay` | on Gekko B, by Fade A via Seize (Q) | Seize decay | 10× in 2 replay(s); on agent ×10; from Seize (Q) ×10 | 2.9 s | |
-| 4:06 | R3 1:19.2 | `Buff_BountyHunter_Q_Paranoia_TetherGrenade` | on Gekko B, by Fade A via Seize (Q) | Held by Seize (cannot leave, deafened) | 10× in 2 replay(s); on agent ×10; from Seize (Q) ×10 | 2.9 s (declares 5.2 s) | |
-| 7:31 | R5 1:04.9 | `Buff_Aggrobot_SeekerActive` | on Gekko B's Wingman (Q), by Gekko B via Wingman (Q) | On Wingman: active (seeking / carrying out a command) | 8× in 1 replay(s); on utility ×8; from Wingman (Q) ×8 | while the actor lives | |
-| 7:44 | R5 0:51.9 | `Buff_Aggrobot_Patch_Damage` | on Fade A, by Gekko B via Mosh Pit (C) | Standing in Mosh Pit: taking damage | 7× in 1 replay(s); on agent ×6, utility ×1; from Mosh Pit (C) ×7 | 0.5 s | |
-| 10:38 | R7 1:23.0 | `Buff_BountyHunter_Deafen` | on Cypher B, by Fade A via Nightfall (X) | Nightfall deafen | 11× in 2 replay(s); on agent ×11; from Nightfall (X) ×11 | 8.0 s (declares 8 s) | |
-| 10:38 | R7 1:23.0 | `Buff_BountyHunter_X_Decay` | on Cypher B, by Fade A via Nightfall (X) | Nightfall decay | 11× in 2 replay(s); on agent ×11; from Nightfall (X) ×11 | 8.0 s (declares 8 s) | |
-| 10:38 | R7 1:23.0 | `Buff_BountyHunter_X_LeaveTrail` | on Cypher B, by Fade A via Nightfall (X) | Nightfall trail | 11× in 2 replay(s); on agent ×11; from Nightfall (X) ×11 | 8.0 s (declares 8 s) | |
-| 10:40 | R7 1:21.0 | `Buff_PlasmaArmor_Regening` | on Gekko B, by Gekko B | Regen Shield armor regenerating | 63× in 5 replay(s); on agent ×63 | 1.2 s | |
-| 11:59 | R8 1:21.0 | `Buff_Aggrobot_X_Shark_Deploy` | on Gekko B, by Gekko B via Thrash (X) | Gekko deploying Thrash (taking control) | 2× in 1 replay(s); on agent ×2; from Thrash (X) ×2 | 0.6 s | |
-| 11:59 | R8 1:20.4 | `Buff_RollyPolly` | on Gekko B's Thrash (X) | On Thrash: being controlled | 2× in 1 replay(s); on utility ×2 | while the actor lives | |
-| 12:03 | R8 1:16.7 | `Buff_Aggrobot_X_RollyDetain` | on Fade A, by Gekko B via Thrash (X) | Caught by Thrash: detained | 2× in 1 replay(s); on agent ×2; from Thrash (X) ×2 | 4.2 s (declares 6 s) | |
-| 12:03 | R8 1:16.9 | `Buff_RollyPolly_SharkDive` | on Gekko B's Thrash (X), by Gekko B via Thrash (X) | Thrash lunging | 4× in 1 replay(s); on utility ×4; from Thrash (X) ×2 | 0.2 s | |
-| 31:45 | R21 spike 0:23.9 | `Buff_MG_FiringRate` | on Gekko B, by Gekko B | Machine gun (Ares/Odin) fire rate ramping up while firing | 26× in 3 replay(s); on agent ×26 | 1.0 s | |
+| 0:50 | R1 1:34.8 | `Buff_Stealth_E_Teleport_Start` | on Yoru A, by Yoru A via Gatecrash (E) | Gatecrash teleport starting | 19× in 2 replay(s); on agent ×19; from Gatecrash (E) ×19 | 0.5 s | Correct|
+| 0:56 | R1 1:28.9 | `Buff_BountyHunter_4_IncreasedTagging` | on Fade A's Prowler (C), by Fade A via Prowler (C) | On the Prowler: slowed more by bullets | 88× in 2 replay(s); on utility ×88; from Prowler (C) ×88 | while the actor lives | Correct|
+| 0:58 | R1 1:26.3 | `Buff_Global_BlockAscenderAndSpikeUse` | on Jett B, by Jett B via Tailwind (E) | During a dash (Jett Tailwind, Waylay Lightspeed, ...): cannot use ropes or the spike | 109× in 5 replay(s); on agent ×109; from Tailwind (E) ×109 | 0.5 s | Correct|
+| 2:01 | R2 1:30.0 | `Buff_BountyHunter_4_Wolf_SpeedBoostUntrailed` | on Fade A's Prowler (C), by Fade A via Prowler (C) | Prowler's speed without a trail | 37× in 2 replay(s); on utility ×37; from Prowler (C) ×37 | 0.3 s | speedboost from seeing an enemy, not from following a trail|
+| 2:03 | R2 1:28.3 | `Buff_Aggrobot_GoopFlash` | on Fade A, by Gekko B via Dizzy (E) | Blinded by Dizzy's plasma | 8× in 1 replay(s); on agent ×8; from Dizzy (E) ×8 | 2.0 s (declares 2 s) | Correct|
+| 2:05 | R2 1:26.3 | `Buff_Aggrobot_AssistTail_Blind` | on Fade A, by Gekko B via Dizzy (E) | Dizzy blind assist window after the blind | 7× in 1 replay(s); on agent ×7; from Dizzy (E) ×7 | 2.6 s (declares 3 s) | Correct|
+| 4:00 | R3 1:25.0 | `SmokeBombCastingBuff` | on Jett B, by Jett B via Cloudburst (C) | Guiding a smoke/projectile while holding the key (Cloudburst, Suspension) | 97× in 5 replay(s); on agent ×97; from Cloudburst (C) ×88, Suspension (X) ×9 | 0.3 s |Correct |
+| 4:01 | R3 1:24.4 | `Buff_Wushu_4_SmokeNearsight` | on Jett B, by Jett B via Cloudburst (C) | Inside Cloudburst: vision blocked | 66× in 5 replay(s); on agent ×59, dead body ×4, utility ×3; from Cloudburst (C) ×66 | 0.9 s | Correct|
+| 4:05 | R3 1:19.7 | `Buff_Stealth_E_Expired` | on Yoru A's Gatecrash (E) tether placed, by Yoru A via Gatecrash (E) | Gatecrash tether expired | 33× in 2 replay(s); on utility ×33; from Gatecrash (E) ×33 | while the actor lives | Correct|
+| 4:06 | R3 1:19.2 | `Buff_BountyHunter_Q_Decay` | on Gekko B, by Fade A via Seize (Q) | Seize decay | 10× in 2 replay(s); on agent ×10; from Seize (Q) ×10 | 2.9 s | Correct|
+| 4:06 | R3 1:19.2 | `Buff_BountyHunter_Q_Paranoia_TetherGrenade` | on Gekko B, by Fade A via Seize (Q) | Held by Seize (cannot leave, deafened) | 10× in 2 replay(s); on agent ×10; from Seize (Q) ×10 | 2.9 s (declares 5.2 s) | Correct|
+| 7:31 | R5 1:04.9 | `Buff_Aggrobot_SeekerActive` | on Gekko B's Wingman (Q), by Gekko B via Wingman (Q) | On Wingman: active (seeking / carrying out a command) | 8× in 1 replay(s); on utility ×8; from Wingman (Q) ×8 | while the actor lives | Thrown forward. No clue if this also applied when Wingman is rightclicked to plant spike or defuse spike.|
+| 7:44 | R5 0:51.9 | `Buff_Aggrobot_Patch_Damage` | on Fade A, by Gekko B via Mosh Pit (C) | Standing in Mosh Pit: taking damage | 7× in 1 replay(s); on agent ×6, utility ×1; from Mosh Pit (C) ×7 | 0.5 s | Correct|
+| 10:38 | R7 1:23.0 | `Buff_BountyHunter_Deafen` | on Cypher B, by Fade A via Nightfall (X) | Nightfall deafen | 11× in 2 replay(s); on agent ×11; from Nightfall (X) ×11 | 8.0 s (declares 8 s) | Correctaa|
+| 10:38 | R7 1:23.0 | `Buff_BountyHunter_X_Decay` | on Cypher B, by Fade A via Nightfall (X) | Nightfall decay | 11× in 2 replay(s); on agent ×11; from Nightfall (X) ×11 | 8.0 s (declares 8 s) | Correct|
+| 10:38 | R7 1:23.0 | `Buff_BountyHunter_X_LeaveTrail` | on Cypher B, by Fade A via Nightfall (X) | Nightfall trail | 11× in 2 replay(s); on agent ×11; from Nightfall (X) ×11 | 8.0 s (declares 8 s) | Correct|
+| 10:40 | R7 1:21.0 | `Buff_PlasmaArmor_Regening` | on Gekko B, by Gekko B | Regen Shield armor regenerating | 63× in 5 replay(s); on agent ×63 | 1.2 s | Correct|
+| 11:59 | R8 1:21.0 | `Buff_Aggrobot_X_Shark_Deploy` | on Gekko B, by Gekko B via Thrash (X) | Gekko deploying Thrash (taking control) | 2× in 1 replay(s); on agent ×2; from Thrash (X) ×2 | 0.6 s | Correct|
+| 11:59 | R8 1:20.4 | `Buff_RollyPolly` | on Gekko B's Thrash (X) | On Thrash: being controlled | 2× in 1 replay(s); on utility ×2 | while the actor lives | Correct|
+| 12:03 | R8 1:16.7 | `Buff_Aggrobot_X_RollyDetain` | on Fade A, by Gekko B via Thrash (X) | Caught by Thrash: detained | 2× in 1 replay(s); on agent ×2; from Thrash (X) ×2 | 4.2 s (declares 6 s) | Correct|
+| 12:03 | R8 1:16.9 | `Buff_RollyPolly_SharkDive` | on Gekko B's Thrash (X), by Gekko B via Thrash (X) | Thrash lunging | 4× in 1 replay(s); on utility ×4; from Thrash (X) ×2 | 0.2 s | Correct|
+| 31:45 | R21 spike 0:23.9 | `Buff_MG_FiringRate` | on Gekko B, by Gekko B | Machine gun (Ares/Odin) fire rate ramping up while firing | 26× in 3 replay(s); on agent ×26 | 1.0 s | Correct|
 
 ## Replay 3 of 6: 441b7788 (Haven), 5 effects
 

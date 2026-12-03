@@ -185,7 +185,7 @@ Mesh really was used once.
 | `Buff_Global_SitewideUlt_Cast` | Casting Rolling Thunder / Reckoning |
 | `Buff_Breach_X_Knockup` | Rolling Thunder: knocked up and stunned |
 | `Buff_Cable_4_Netted` | Caught by GravNet: forced crouch, much slower, jump reduced, until removed |
-| `Buff_RemoveObject` | Removing something stuck on you: GravNet here (in normal matches it follows Spycam dart tags; see open question) |
+| `Buff_RemoveObject` | Removing something stuck on you: a GravNet net, or an enemy pulling out Cypher's Spycam dart (confirmed: 1bdffde3 R15 22:42 Hush A after the user's dart) |
 | `Buff_Cable_Q_Concuss_VO_Trigger` | Sonic Sensor tripped; the concuss itself is `Buff_Global_Concuss` (starts together), so this is probably the voice-line trigger |
 | `Buff_InCageGhost` (+ `_Blinded`, `_Hide1P`, `_Invis`) | Annihilation cocoon: pulled along the line, cannot see, body hidden. Also catches Yoru's Fakeout clone |
 | `Buff_InCageGhost_PreventEquippableDrops` | Cocooned players drop nothing: no guns, **no spike** |
@@ -193,7 +193,7 @@ Mesh really was used once.
 | `Buff_Stealth_Cloaked` → `_FullCloak` / `_Invulnerable`, `_X_BlockEquip`, `BombInteractionBlockEquipping` | Dimensional Drift: unseen; after 1 s with the mask on, fully invisible and cannot be shot; no weapons, no spike |
 | `Buff_PreventUsing` | End lag after Gatecrash or Dimensional Drift: no abilities or items |
 | `Buff_Stealth_Beacon` / `_BeaconCloak` | On the Gatecrash tether / tether hidden |
-| Harbor `Buff_Mage_4_SplashGrenade_Nearsight`, `Debuff_Mage_Slow`, `Debuff_Mage_Q_Slow`, `_Slow_Child_Infinite`, `Buff_Mage_X_NearsightStrike` | Storm Surge nearsight + slow; High Tide crossing slow; in Harbor's water; hit by a Reckoning strike |
+| Harbor `Buff_Mage_4_SplashGrenade_Nearsight`, `Debuff_Mage_Slow`, `Debuff_Mage_Q_Slow`, `_Slow_Child_Infinite`, `Buff_Mage_X_NearsightStrike` | Storm Surge nearsight + slow; High Tide crossing slow; in Harbor's water; hit by a Reckoning strike: nearsighted (confirmed, not a stun) |
 | Iso `Buff_Sequoia_E_WreckingBall` / `_E_Invulnerability` | Double Tap active / shield up |
 | Iso `Buff_Sequoia_Q_Fragile` + `Debuff_Suppression` | Undercut: vulnerable and suppressed |
 | Iso `Buff_Sequoia_X_TeleportToArena` / `_PersistentArenaBuff` | Pulled into / inside the Kill Contract arena |
@@ -214,6 +214,25 @@ Mesh really was used once.
 | Viper `Buff_Pandemic_Q_AcidDamage`, `_Acid_Fragile`, `_Acid_Fragile_Tail` | Snake Bite: damage, vulnerable, vulnerable for 2 s after leaving |
 | Viper `Buff_Pandemic_Decay` | Decay in Viper's gas (Toxic Screen, Poison Cloud) |
 | Viper `Buff_Pandemic_X_Casting_Fast`, `_X_Nearsight_Vision`, `_X_Smokesite_MinimapVisionDisable` | Casting Viper's Pit; Viper's own vision in her pit; enemy minimap disabled inside it |
+
+### Confirmed in the effect worklist round 2, replay 2 (84e3c0a1, Bind)
+
+| Effect | Meaning |
+|---|---|
+| `Buff_Gumshoe_RecentlyRevealed` | Tagged by Cypher's Spycam dart: revealed in pulses |
+| `Buff_Stealth_E_Teleport_Start` / `Buff_Stealth_E_Expired` | Yoru Gatecrash teleport / tether expired |
+| `Buff_Global_BlockAscenderAndSpikeUse` | During a dash (Jett Tailwind): no ropes, no spike |
+| `SmokeBombCastingBuff` / `Buff_Wushu_4_SmokeNearsight` | Guiding a smoke while holding the key (Cloudburst, Suspension) / nearsighted inside Cloudburst |
+| `Buff_BountyHunter_4_IncreasedTagging` | Prowler slowed more by bullets |
+| `Buff_BountyHunter_4_Wolf_SpeedBoostUntrailed` | Prowler speeds up on **seeing an enemy**, not from following a trail |
+| `Buff_BountyHunter_Q_Paranoia_TetherGrenade` + `_Q_Decay` | Held by Seize (deafened) and decayed |
+| `Buff_BountyHunter_Deafen`, `_X_Decay`, `_X_LeaveTrail` | Nightfall: deafened, decayed, leaving a trail (8 s) |
+| `Buff_Aggrobot_GoopFlash` / `_AssistTail_Blind` | Blinded by Dizzy (category `Blinded`) / assist window after it |
+| `Buff_Aggrobot_SeekerActive` | Wingman thrown forward. Unknown whether it also applies when Wingman is sent to plant or defuse |
+| `Buff_Aggrobot_Patch_Damage` | Burning in Mosh Pit |
+| `Buff_Aggrobot_X_Shark_Deploy`, `Buff_RollyPolly`, `Buff_RollyPolly_SharkDive`, `Buff_Aggrobot_X_RollyDetain` | Thrash: Gekko deploying it, being controlled, lunging, target detained |
+| `Buff_PlasmaArmor_Regening` | Regen Shield regenerating |
+| `Buff_MG_FiringRate` | Machine gun (Ares/Odin) fire rate ramping up while firing |
 
 Replays 3–8 of the worklist were recorded on an older patch and can no longer be watched; their effects stay open
 until they come up again in new replays.
