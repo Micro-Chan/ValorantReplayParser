@@ -104,7 +104,7 @@ public static class ValorantEffects
         yield return E("Debuff_GrievousWounds", Internal, "just took damage (heal block)");
         yield return E("CanPickupBombBuff", Internal, "can pick up the spike");
         yield return E("JumpLandSlowGameplayBuff", Slow, "landing slow after fall damage");
-        yield return E("Buff_Global_Danger_Infinite", Status, "danger warning: inside an ability's area (Gravity Well pull)");
+        yield return E("Buff_Global_Danger_Infinite", Status, "danger warning: inside an ability's area");
         yield return E("Buff_Global_SitewideUlt_Cast", Ability, "casting a sitewide ult (Rolling Thunder, Reckoning)");
         yield return E("Buff_Global_NoSelfDamage", Internal, "utility cannot damage its owner");
         yield return E("Buff_Global_SmokeNearsight", Nearsight, "nearsighted inside a smoke");
@@ -176,7 +176,7 @@ public static class ValorantEffects
         // Gekko
         yield return E("Buff_Aggrobot_GoopFlash", Blinded, "blinded by Dizzy");
         yield return E("Buff_Aggrobot_AssistTail_Blind", Internal, "Dizzy blind assist window");
-        yield return E("Buff_Aggrobot_SeekerActive", Internal, "Wingman sent out");
+        yield return E("Buff_Aggrobot_SeekerActive", Internal, "Wingman thrown forward (not on plant or defuse sends)");
         yield return E("Buff_Aggrobot_Patch_Damage", Burn, "burning in Mosh Pit");
         yield return E("Buff_Aggrobot_X_Shark_Deploy", Ability, "deploying Thrash");
         yield return E("Buff_RollyPolly", Internal, "Thrash being controlled");

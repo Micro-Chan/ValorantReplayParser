@@ -228,7 +228,7 @@ Mesh really was used once.
 | `Buff_BountyHunter_Q_Paranoia_TetherGrenade` + `_Q_Decay` | Held by Seize (deafened) and decayed |
 | `Buff_BountyHunter_Deafen`, `_X_Decay`, `_X_LeaveTrail` | Nightfall: deafened, decayed, leaving a trail (8 s) |
 | `Buff_Aggrobot_GoopFlash` / `_AssistTail_Blind` | Blinded by Dizzy (category `Blinded`) / assist window after it |
-| `Buff_Aggrobot_SeekerActive` | Wingman thrown forward. Unknown whether it also applies when Wingman is sent to plant or defuse |
+| `Buff_Aggrobot_SeekerActive` | Wingman thrown forward. **Not** on a Wingman sent to plant: in 84e3c0a1 all 8 thrown Wingmen have it and none of the 5 sent to plant (10:35, 12:14, 13:48, 15:19, 18:13, each followed by `SPIKE PLANTED by Gekko B's Wingman`); the user confirmed the 12:14 send. A Wingman use without it is a plant (or defuse) send |
 | `Buff_Aggrobot_Patch_Damage` | Burning in Mosh Pit |
 | `Buff_Aggrobot_X_Shark_Deploy`, `Buff_RollyPolly`, `Buff_RollyPolly_SharkDive`, `Buff_Aggrobot_X_RollyDetain` | Thrash: Gekko deploying it, being controlled, lunging, target detained |
 | `Buff_PlasmaArmor_Regening` | Regen Shield regenerating |
