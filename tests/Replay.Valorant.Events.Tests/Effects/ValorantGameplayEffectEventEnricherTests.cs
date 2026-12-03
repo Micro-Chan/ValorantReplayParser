@@ -22,6 +22,17 @@ public sealed class ValorantGameplayEffectEventEnricherTests
     private const uint FadePlayerState = 667;
     private const uint Prowler = 5000;
 
+    [TestCase("Buff_Assist_Smoke", ValorantGameplayEffectKind.AssistEligible, "Smoke")]
+    [TestCase("Buff_AssistTail_Blind", ValorantGameplayEffectKind.AssistGraceWindow, "Blind")]
+    [TestCase("Buff_Aggrobot_GoopFlash", ValorantGameplayEffectKind.AssistEligible, "Blind")]
+    [TestCase("Buff_Aggrobot_AssistTail_Blind", ValorantGameplayEffectKind.AssistGraceWindow, "Blind")]
+    [TestCase("Buff_Global_Concuss", ValorantGameplayEffectKind.Other, null)]
+    public void Classify_KnowsAgentNamedAssistMarkers(string effectName, ValorantGameplayEffectKind kind, string? category)
+    {
+        Assert.That(ValorantGameplayEffectEventEnricher.Classify(effectName, out var assistCategory), Is.EqualTo(kind));
+        Assert.That(assistCategory, Is.EqualTo(category));
+    }
+
     [Test]
     public void SmokeAssist_StartsRefreshesAndEndsWithPlayersResolved()
     {

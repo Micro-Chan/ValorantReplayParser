@@ -51,7 +51,7 @@ public enum ValorantEffectCategory
     /// <summary>Moved or held against their will (Gravity Well pull, Annihilation cocoon).</summary>
     Displaced,
 
-    /// <summary>Blinded by a flash that is an effect rather than a flash event (Dizzy).</summary>
+    /// <summary>Blinded (Dizzy). The effect is the game's assist marker for the blind, like <c>Buff_Assist_Blind</c>.</summary>
     Blinded,
 }
 

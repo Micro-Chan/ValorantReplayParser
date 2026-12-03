@@ -60,7 +60,8 @@
   Dead Yet, custom-game respawns).
 - 100 more confirmed effect meanings in `ValorantEffects` (custom-game tagging: Astra, Breach, Deadlock, Harbor,
   Iso, Miks, Sage, Tejo, Veto, Viper, Yoru, Clove; Bind match: Gekko, Fade, Jett, Cypher) and the categories
-  `Decay`, `Vulnerable`, `Suppressed`, `Deafened`, `Displaced` and `Blinded`.
+  `Decay`, `Vulnerable`, `Suppressed`, `Deafened`, `Displaced` and `Blinded`. Agent-named assist markers (Gekko's
+  Dizzy, Miks's Waveform and Bassquake) classify as `AssistEligible` / `AssistGraceWindow`.
 - Miks's abilities use their game names and keys: M-Pulse (C), Harmonize (Q), Waveform (E), Bassquake (X).
   Harmonize, which spawns no actor, is reported from its buff. Casts whose actor never names an owner (Bassquake,
   Reckoning, KAY/O's NULL/cmd) take the caster from the cast's own effect, so `ValorantUtilityUsed` names the

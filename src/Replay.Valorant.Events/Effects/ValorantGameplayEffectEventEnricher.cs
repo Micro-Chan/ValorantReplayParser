@@ -293,9 +293,29 @@ internal sealed class ValorantGameplayEffectEventEnricher : IReplayEventSink
             interactionSeconds));
     }
 
+    /// <summary>
+    /// Assist markers named after the agent instead of <c>Buff_Assist_*</c> / <c>Buff_AssistTail_*</c>. Dizzy's blind
+    /// follows the same eligible (2 s) → grace window (3 s) pattern as Hush's Flashbulb on Gekko does with
+    /// <c>Buff_Assist_BlindLong</c> → <c>Buff_AssistTail_Blind</c> (84e3c0a1 R2 2:03–2:05).
+    /// </summary>
+    private static readonly Dictionary<string, (ValorantGameplayEffectKind Kind, string Category)> AgentAssistMarkers =
+        new(StringComparer.Ordinal)
+        {
+            ["Buff_Aggrobot_GoopFlash"] = (ValorantGameplayEffectKind.AssistEligible, "Blind"),
+            ["Buff_Aggrobot_AssistTail_Blind"] = (ValorantGameplayEffectKind.AssistGraceWindow, "Blind"),
+            ["Buff_Iris_E_Assist_Smoke"] = (ValorantGameplayEffectKind.AssistEligible, "Smoke"),
+            ["Buff_Iris_X_SonicWave_Deafen_AssistTail"] = (ValorantGameplayEffectKind.AssistGraceWindow, "Deafen"),
+        };
+
     internal static ValorantGameplayEffectKind Classify(string effectName, out string? assistCategory)
     {
         assistCategory = null;
+        if (AgentAssistMarkers.TryGetValue(effectName, out var marker))
+        {
+            assistCategory = marker.Category;
+            return marker.Kind;
+        }
+
         if (effectName.StartsWith(AssistTailPrefix, StringComparison.Ordinal))
         {
             assistCategory = effectName[AssistTailPrefix.Length..];
