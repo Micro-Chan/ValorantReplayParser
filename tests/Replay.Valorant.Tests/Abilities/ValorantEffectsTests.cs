@@ -12,6 +12,11 @@ public sealed class ValorantEffectsTests
     [TestCase("Buff_Phoenix_Q_FireDamage_NewMolotov", ValorantEffectCategory.DamageOverTime)]
     [TestCase("Buff_Hunter_E_LockedOn", ValorantEffectCategory.Reveal)]
     [TestCase("Debuff_GrievousWounds", ValorantEffectCategory.Internal)]
+    [TestCase("Buff_Pandemic_Decay", ValorantEffectCategory.Decay)]
+    [TestCase("Buff_Sequoia_Q_Fragile", ValorantEffectCategory.Vulnerable)]
+    [TestCase("Debuff_Suppression", ValorantEffectCategory.Suppressed)]
+    [TestCase("Buff_Iris_X_SonicWave_Deafen", ValorantEffectCategory.Deafened)]
+    [TestCase("Buff_InCageGhost", ValorantEffectCategory.Displaced)]
     public void Find_ReturnsTheCategory(string effectName, ValorantEffectCategory category) =>
         Assert.That(ValorantEffects.Find(effectName)!.Category, Is.EqualTo(category));
 

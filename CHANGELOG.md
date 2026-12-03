@@ -58,6 +58,13 @@
 - Effects on a revived or respawned character are no longer marked as landing on a dead target: a
   `MulticastSectionLifeChange` with a higher `RespawnNumber` clears the dead flag (Sage's Resurrection, Clove's Not
   Dead Yet, custom-game respawns).
+- 77 more confirmed effect meanings in `ValorantEffects` (custom-game tagging: Astra, Breach, Deadlock, Harbor,
+  Iso, Miks, Sage, Tejo, Veto, Viper, Yoru, Clove) and the categories `Decay`, `Vulnerable`, `Suppressed`,
+  `Deafened` and `Displaced`.
+- Miks's abilities use their game names and keys: M-Pulse (C), Harmonize (Q), Waveform (E), Bassquake (X).
+  Harmonize, which spawns no actor, is reported from its buff. Casts whose actor never names an owner (Bassquake,
+  Reckoning, KAY/O's NULL/cmd) take the caster from the cast's own effect, so `ValorantUtilityUsed` names the
+  player.
 - Ult points. `ValorantUltPointsChanged` reports each change of a player's `NumUltimatePoints` with its cause: kill,
   death to an opponent, ult orb, spike plant or defuse, ult used, Clove's death point given at the next round start,
   half-time reset, or the overtime reset to ult cost minus 3. `timeline` prints everyone's points at each barrier

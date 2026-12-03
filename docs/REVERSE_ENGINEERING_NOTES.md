@@ -59,6 +59,13 @@ custom-game respawn raise `RespawnNumber` with `bAliveOnServer` true, health 100
 character actor is reused, so this is the only alive-again signal (`AttachedDamageSectionComponent.bAlive` never
 replicates). The effects enricher uses it to clear the dead flag.
 
+Some cast actors never replicate an owner (`GameObject_Iris_X_SonicWave`, `GameObject_Mage_X_TidalWave`, KAY/O's
+NULL/cmd): no `ValorantActorOwnerObserved` ever arrives for them. The caster's own cast buff
+(`Buff_Iris_X_SonicWave_Cast`, `Buff_Global_SitewideUlt_Cast`) starts within 0.2 s with the caster as instigator,
+and KAY/O's NULL/cmd effects 1.1–1.3 s after, so `ValorantUtilityEventEnricher` takes the caster from the first
+effect of the same ability within 1.5 s. Miks's Harmonize spawns no actor at all; its use is the start of
+`Buff_Iris_Harmonize_Empower` (one use per instigator within 0.5 s: an ally cast starts it on both).
+
 ## Clove tablet (not yet in the repo; prototyped)
 
 Subobject `MapTargetingState` on `Ability_Smonk_E_MapTargetSmokeV2` →

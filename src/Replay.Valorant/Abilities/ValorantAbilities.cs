@@ -354,7 +354,7 @@ public static class ValorantAbilities
         astra.Cast(C, "GameObject_Rift_4_BlackHole");
         astra.Cast(Q, "GameObject_Rift_Q_FlashBurst");
         astra.Cast(E, "GameObject_Rift_E_SmokeZone", "smoke");
-        astra.Cast(E, "GameObject_Rift_E_SmokeZone_Fake", "Dissipate (fake smoke)");
+        astra.Cast(E, "GameObject_Rift_E_SmokeZone_Fake", "Dissipate: star recalled with F, fake smoke");
         astra.Cast(X, "GameObject_Rift_X_GlobalWall", "Cosmic Divide wall");
 
         var breach = new AgentKit(map, "Breach", "Aftershock", "Flashpoint", "Fault Line", "Rolling Thunder");
@@ -448,17 +448,18 @@ public static class ValorantAbilities
         killjoy.Cast(E, "Pawn_Killjoy_E_Turret");
         killjoy.Cast(X, "GameObject_Killjoy_X_Bomb");
 
-        // Miks: names and keys from the asset classes until the user confirms them.
-        var miks = new AgentKit(map, "Iris", "Harmonize", "Thumper", "Smoke", "Sonic Wave");
-        miks.Equippable(C, "Ability_Iris_Harmonize");
-        miks.Equippable(Q, "Ability_Iris_Thumper");
+        // Miks: M-Pulse throws a bot that pulses three times, concussing (default) or healing (right click swaps); both
+        // modes hit allies and enemies. Harmonize spawns no actor: its use comes from the buff it gives Miks.
+        var miks = new AgentKit(map, "Iris", "M-Pulse", "Harmonize", "Waveform", "Bassquake");
+        miks.Equippable(C, "Ability_Iris_Thumper");
+        miks.Equippable(Q, "Ability_Iris_Harmonize");
         miks.Equippable(E, "Ability_Iris_E_MT_Smoke_Production");
         miks.Equippable(X, "Ability_Iris_X_SonicWave");
-        miks.Cast(Q, "Projectile_Thumper_Concuss", "concuss shot");
-        miks.Area(Q, "GameObject_Thumper_Concuss");
-        miks.Part(Q, "GameObject_Thumper_ConcussPulse", "pulse");
-        miks.Cast(Q, "Projectile_Thumper_Heal", "heal shot");
-        miks.Area(Q, "GameObject_Thumper_Heal");
+        miks.Cast(C, "Projectile_Thumper_Concuss", "concuss mode");
+        miks.Area(C, "GameObject_Thumper_Concuss");
+        miks.Part(C, "GameObject_Thumper_ConcussPulse", "pulse");
+        miks.Cast(C, "Projectile_Thumper_Heal", "heal mode");
+        miks.Area(C, "GameObject_Thumper_Heal");
         miks.Cast(E, "GameObject_Iris_E_Smoke", "smoke");
         miks.Cast(X, "GameObject_Iris_X_SonicWave");
 

@@ -48,8 +48,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Combat | `ValorantDamageDealt`, `ValorantKill` with game assist list | user-confirmed kills R1/R2 match exactly |
 | Dead targets | `TargetWasDead` on effects landing on bodies; cleared by a revive or respawn (`MulticastSectionLifeChange` with a higher `RespawnNumber`) | R4 Raze body in smoke; Sage Resurrection and custom-game respawns in d7a4a708 |
 | CLI | `timeline` command | used for all checks above |
-| Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 30 agents (Astra, Breach, Deadlock, Gekko, Harbor, Iso, Killjoy, Miks, Tejo, Viper added from 13.11); effects carry `Ability` | names/keys await the user's check (Hush from the user; new agents listed in EFFECT_TAGGING) |
-| Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet | 4,438 uses in 10 matches, all owned, 0 diagnostics |
+| Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 30 agents (Astra, Breach, Deadlock, Gekko, Harbor, Iso, Killjoy, Miks, Tejo, Viper added from 13.11); effects carry `Ability` | the 40 new-agent abilities confirmed by the user (Miks renamed: M-Pulse C, Harmonize Q, Waveform E, Bassquake X); older agents' names still to check |
+| Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet; owner-less casts (Bassquake, Reckoning, NULL/cmd) take the caster from the ability's first effect within 1.5 s; Harmonize from its buff | 4,438 uses in 10 matches, all owned, 0 diagnostics |
 | Defuse | `Interaction` effect kind; timeline labels defuse holds (half saved / full) | user confirmed rules + R12 defuse |
 | Ult orbs | `ValorantUltOrbTaken` = 2.0 s interact hold + orb actor closing | 153 in 10 matches; 1 unmatched 2.0 s hold (fddf5e34 R2) |
 | Ult points | `ValorantUltPointsChanged` from `NumUltimatePoints` with a cause; timeline prints points at each barrier drop | every change in 16 matches has a cause (0 unknown); rules confirmed by the user |
@@ -77,7 +77,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    (replays 2d6adab6 and 23658ed5, 72 effects) is in the catalog. Built from `timeline --all` output of each replay:
    aggregate every `+ effect` line, drop confirmed names (`ValorantEffects`) and assist categories, give each effect
    to the custom game if it shows there, else 84e3c0a1, else the replay where it is most common. Answers go into
-   GAME_SEMANTICS and the `ValorantEffects` catalog.
+   GAME_SEMANTICS and the `ValorantEffects` catalog. **Replay 1 (d7a4a708, 77 effects) and the ability table are
+   done** (149 effects in the catalog); replays 2–6 (34 effects) wait for the user. A use line without a team letter
+   means the caster did not resolve; the round-2 worklist script missed such lines, so check for them.
    Still open: Seeker `_Pack_SpeedBoost`, Omen `Skydome_Enemy` = minimap hidden?, Sova bolt charge level.
 9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
 10. **Map objects**: Haven, Abyss, Bind and Summit named (GAME_SEMANTICS "Map objects"); Lotus and Sunset objects

@@ -160,6 +160,61 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | `JumpLandSlowGameplayBuff` | Brief slow after taking fall damage |
 | `Buff_Paprika_X_BigLevitate` | Suspended by Hush Suspension |
 
+### Confirmed in the effect worklist round 2, replay 1 (d7a4a708, Breeze custom game)
+
+The user's friend swapped agents with admin cheats while the user played Cypher, Sage and Yoru. Labels and categories
+are in `ValorantEffects`; new categories `Decay`, `Vulnerable`, `Suppressed`, `Deafened`, `Displaced`.
+
+**Ability names (all 40 checked).** As in `ValorantAbilities`, except Miks: **C M-Pulse** (equip, throw a bot that
+pulses three times; concuss mode by default, right click swaps to heal mode; both modes hit allies and enemies, so it
+can heal enemies), **Q Harmonize** (on Miks, or on an ally, which buffs the ally *and* Miks: haste and combat stim),
+**E Waveform** (smoke), **X Bassquake** (equip, left click: a cone in front of Miks; after the cast Miks claps and
+everyone in the cone, allies too, is pushed away from Miks in the direction he looks, slowed and deafened). Astra's
+fake smoke is **Dissipate**: recalling a star with F leaves a fake smoke; E makes a real Nebula. Deadlock's Barrier
+Mesh really was used once.
+
+| Effect | Meaning |
+|---|---|
+| `Buff_Smonk_Q_Decay` | Clove Meddle decay |
+| `Buff_Smonk_PostDeathAttributes`, `Buff_Smonk_X_ReactiveRes_InDeathCastWindow`, `Buff_Resurrect_OneFrameDurationInvincible` | Clove's dead form / window to cast Not Dead Yet after dying / one-frame invincibility on a revive. Irrelevant: Clove is untouchable for almost all of her ult until she leaves ghost form |
+| `Buff_Global_Danger_Infinite` | Danger warning while inside Astra's Gravity Well pull area; ends when the well ends or the player escapes the pull (also seen from Nightfall, GravNet, Sonic Sensor; unchecked) |
+| `Debuff_Rift_4_Blackhole_JumpReduction` | Gravity Well pull: jump reduced so you cannot just jump out |
+| `Buff_Rift_4_Blackhole_Fragile` | Gravity Well end: everyone inside is vulnerable |
+| `Buff_Rift_HasEquippedTargetingForm`, `Buff_Rift_X_InvisAndIntangible`, `_WorldTargeting_BlockJumpAndCrouch` | Astral Form bookkeeping: the astral form cannot be seen or shot; irrelevant |
+| `Buff_Breach_E_Fissure_Charging` | Charging Fault Line |
+| `Buff_Global_SitewideUlt_Cast` | Casting Rolling Thunder / Reckoning |
+| `Buff_Breach_X_Knockup` | Rolling Thunder: knocked up and stunned |
+| `Buff_Cable_4_Netted` | Caught by GravNet: forced crouch, much slower, jump reduced, until removed |
+| `Buff_RemoveObject` | Removing something stuck on you: GravNet here (in normal matches it follows Spycam dart tags; see open question) |
+| `Buff_Cable_Q_Concuss_VO_Trigger` | Sonic Sensor tripped; the concuss itself is `Buff_Global_Concuss` (starts together), so this is probably the voice-line trigger |
+| `Buff_InCageGhost` (+ `_Blinded`, `_Hide1P`, `_Invis`) | Annihilation cocoon: pulled along the line, cannot see, body hidden. Also catches Yoru's Fakeout clone |
+| `Buff_InCageGhost_PreventEquippableDrops` | Cocooned players drop nothing: no guns, **no spike** |
+| `Buff_Stealth_4_DecoyBuffs` | On the Fakeout clone as it is placed; meaning unknown, irrelevant |
+| `Buff_Stealth_Cloaked` → `_FullCloak` / `_Invulnerable`, `_X_BlockEquip`, `BombInteractionBlockEquipping` | Dimensional Drift: unseen; after 1 s with the mask on, fully invisible and cannot be shot; no weapons, no spike |
+| `Buff_PreventUsing` | End lag after Gatecrash or Dimensional Drift: no abilities or items |
+| `Buff_Stealth_Beacon` / `_BeaconCloak` | On the Gatecrash tether / tether hidden |
+| Harbor `Buff_Mage_4_SplashGrenade_Nearsight`, `Debuff_Mage_Slow`, `Debuff_Mage_Q_Slow`, `_Slow_Child_Infinite`, `Buff_Mage_X_NearsightStrike` | Storm Surge nearsight + slow; High Tide crossing slow; in Harbor's water; hit by a Reckoning strike |
+| Iso `Buff_Sequoia_E_WreckingBall` / `_E_Invulnerability` | Double Tap active / shield up |
+| Iso `Buff_Sequoia_Q_Fragile` + `Debuff_Suppression` | Undercut: vulnerable and suppressed |
+| Iso `Buff_Sequoia_X_TeleportToArena` / `_PersistentArenaBuff` | Pulled into / inside the Kill Contract arena |
+| Miks `Buff_Iris_X_SonicWave_Cast`, `_Deafen`, `_Slow`, `_Deafen_AssistTail` | Bassquake cast; deafened and slowed 8 s; assist window (unchecked: assists need a third player) |
+| Miks `Buff_Thumper_HealOverTime` | Healed by M-Pulse in heal mode |
+| Miks `Buff_Iris_Harmonize_Empower` | Harmonize: haste and combat stim |
+| Miks `Buff_Iris_E_Assist_Smoke` | Inside Waveform |
+| Sage `Buff_Thorne_Q_SelfHeal_v2` / `_AllyHeal_v2`, `Debuff_Thorne_SlowField` | Healing Orb on herself / an ally; Slow Orb |
+| Sage `Buff_Thorne_X_ResurrectingPlayer_Production` / `_Invulnerability_Production` | Being resurrected / invulnerable 2 s after |
+| Tejo `Buff_Cashew_4_Spider_*`, `Buff_Spider_DroneLock`, `Buff_Global_NoSelfDamage` | Stealth Drone deploy, forming, hidden, fast, locked while pulsing, cannot hurt Tejo |
+| Tejo `Buff_Cashew_Q_Spider_MovementDelay` | Tejo's end lag as control returns from the drone (destroyed or pulsed) |
+| Tejo `Buff_Cashew_4_Suppression` | Stealth Drone pulse: suppressed and revealed |
+| Veto `Buff_Pine_Q_Deafen` / `_Q_Decay` | Chokehold: deafened and decayed |
+| Veto `Buff_Pine_4_Immobile` | Crosscut teleport |
+| Veto `Buff_Pine_Radeater_HadUtilDestroyed` | Interceptor destroyed this player's utility |
+| Veto `Buff_Global_Stim`, `Buff_Pine_X_SelfBuff_Immunity`, `_SelfBuffHoTVers` | Evolution: combat stim, immune to utility, healing over time |
+| Viper `Buff_Global_SmokeNearsight` + `Buff_Pandemic_Nearsight` | Nearsighted inside Poison Cloud |
+| Viper `Buff_Pandemic_Q_AcidDamage`, `_Acid_Fragile`, `_Acid_Fragile_Tail` | Snake Bite: damage, vulnerable, vulnerable for 2 s after leaving |
+| Viper `Buff_Pandemic_Decay` | Decay in Viper's gas (Toxic Screen, Poison Cloud) |
+| Viper `Buff_Pandemic_X_Casting_Fast`, `_X_Nearsight_Vision`, `_X_Smokesite_MinimapVisionDisable` | Casting Viper's Pit; Viper's own vision in her pit; enemy minimap disabled inside it |
+
 Replays 3–8 of the worklist were recorded on an older patch and can no longer be watched; their effects stay open
 until they come up again in new replays.
 

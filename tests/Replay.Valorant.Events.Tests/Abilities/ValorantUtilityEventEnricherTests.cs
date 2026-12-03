@@ -5,6 +5,7 @@ using Replay.Models.Net;
 using Replay.Models.Unreal;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.Events.Abilities;
+using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.GameState;
 
@@ -62,6 +63,61 @@ public sealed class ValorantUtilityEventEnricherTests
         enricher.Complete();
 
         Assert.That(sink.Events.OfType<ValorantUtilityUsed>(), Is.Empty);
+    }
+
+    [Test]
+    public void CastWithNoOwner_TakesTheCasterFromTheCastEffect()
+    {
+        // Bassquake never names an owner; the cast buff on Miks starts in the same moment.
+        var (enricher, sink) = Create();
+        var bassquake = ValorantAbilities.Find("GameObject_Iris_X_SonicWave")!;
+        enricher.Emit(Spawn(100f, 50, 7000, "Default__GameObject_Iris_X_SonicWave_C"));
+        enricher.Emit(Spawn(100.1f, 51, 6000, "Default__AssaultRifle_AK_C"));
+        Assert.That(sink.Events.OfType<ValorantUtilityUsed>(), Is.Empty, "waits for the caster");
+        enricher.Emit(EffectStarted(100.2f, 52, "Buff_Iris_X_SonicWave_Cast", bassquake));
+        enricher.Emit(Spawn(103f, 53, 7001, "Default__GameObject_Iris_X_SonicWave_C"));
+        enricher.Emit(Spawn(103.1f, 54, 6001, "Default__AssaultRifle_AK_C"));
+        enricher.Emit(Spawn(105f, 55, 6002, "Default__AssaultRifle_AK_C"));
+
+        var used = sink.Events.OfType<ValorantUtilityUsed>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(used, Has.Count.EqualTo(2));
+            Assert.That(used[0].TimeSeconds, Is.EqualTo(100f));
+            Assert.That(used[0].Ability.Name, Is.EqualTo("Bassquake"));
+            Assert.That(used[0].Utility.ActorNetGuid, Is.EqualTo(7000u));
+            Assert.That(used[0].Utility.Subject, Is.EqualTo("vyse-puuid"));
+            Assert.That(used[0].Utility.PlayerCharacterNetGuid, Is.EqualTo(Vyse));
+            Assert.That(used[1].Utility.Subject, Is.Null, "no cast effect within 1.5 s: emitted without an owner");
+        });
+    }
+
+    [Test]
+    public void HarmonizeBuff_IsOneUsePerCast()
+    {
+        // Cast on an ally, Miks and the ally get the buff in the same moment; cast alone, only Miks does.
+        var (enricher, sink) = Create();
+        var harmonize = ValorantAbilities.Find("Ability_Iris_Harmonize")!;
+        enricher.Emit(EffectStarted(200f, 60, "Buff_Iris_Harmonize_Empower", harmonize));
+        enricher.Emit(EffectStarted(200f, 60, "Buff_Iris_Harmonize_Empower", harmonize));
+        enricher.Emit(EffectStarted(220f, 70, "Buff_Iris_Harmonize_Empower", harmonize));
+        enricher.Complete();
+
+        var used = sink.Events.OfType<ValorantUtilityUsed>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(used.Select(u => u.TimeSeconds), Is.EqualTo(new[] { 200f, 220f }));
+            Assert.That(used[0].Ability, Is.EqualTo(new ValorantAbility("Miks", ValorantAbilitySlot.Q, "Harmonize")));
+            Assert.That(used[0].Utility.Subject, Is.EqualTo("vyse-puuid"));
+        });
+    }
+
+    private static ValorantGameplayEffectStarted EffectStarted(float time, int packet, string effectName, ValorantAbility ability)
+    {
+        var caster = new ValorantActorRef(Vyse, "Nox_PC", "Vyse", true, Vyse, VysePlayerState, "vyse-puuid");
+        var effect = new ValorantGameplayEffect(1, effectName, ValorantGameplayEffectKind.Other, null, caster, caster, null, null,
+            null, null, null, time, false, ability);
+        return new ValorantGameplayEffectStarted(time, packet, effect);
     }
 
     private static (ValorantUtilityEventEnricher Enricher, CapturingSink Sink) Create()
