@@ -117,6 +117,9 @@ public static class ValorantEffects
         yield return E("Buff_Global_BlockAscenderAndSpikeUse", Internal, "dashing: cannot use ropes or the spike");
         yield return E("Buff_PlasmaArmor_Regening", Status, "Regen Shield regenerating");
         yield return E("Buff_MG_FiringRate", Internal, "machine gun fire rate ramping up");
+        yield return E("BuffSilentDrop", Internal, "landing silently (slid down a drop slide)");
+        yield return E("Buff_Emote_ActiveEmote", Internal, "weapon-skin finisher emote");
+        yield return E("Debuff_RopeAscender", Status, "on a rope");
 
         // Astra
         yield return E("Buff_Rift_HasEquippedTargetingForm", Internal, "Astra targeting in Astral Form");
@@ -172,6 +175,7 @@ public static class ValorantEffects
         yield return E("Buff_BountyHunter_Deafen", Deafened, "deafened by Nightfall");
         yield return E("Buff_BountyHunter_X_Decay", Decay, "decayed by Nightfall");
         yield return E("Buff_BountyHunter_X_LeaveTrail", Reveal, "leaving a Nightfall trail");
+        yield return E("Buff_BountyHunter_4_Wolf_SpeedBoost", Internal, "Prowler running faster along a trail");
 
         // Gekko
         yield return E("Buff_Aggrobot_GoopFlash", Blinded, "blinded by Dizzy");
@@ -203,6 +207,13 @@ public static class ValorantEffects
         // Jett
         yield return E("SmokeBombCastingBuff", Ability, "guiding a smoke (Cloudburst, Suspension)");
         yield return E("Buff_Wushu_4_SmokeNearsight", Nearsight, "nearsighted inside Cloudburst");
+
+        // Killjoy
+        yield return E("Buff_Killjoy_Q_Alarmbot_Stealth", Internal, "Alarmbot hidden until an enemy comes close");
+        yield return E("Debuff_Disabled_Range", Status, "Killjoy utility disabled: she is out of range");
+        yield return E("Buff_Killjoy_E_Turret_TookDamageRecently", Slow, "shot by the Turret: slowed");
+        yield return E("Buff_Killjoy_X_Cast", Ability, "placing Lockdown (0.6 s animation)");
+        yield return E("Buff_Killjoy_4_BeeDamage", Burn, "burning in Nanoswarm");
 
         // Miks
         yield return E("Buff_Iris_X_SonicWave_Cast", Ability, "casting Bassquake");
@@ -238,6 +249,7 @@ public static class ValorantEffects
         yield return E("Buff_Vampire_4_NearsightAOE_NearSight_Infinite", Nearsight, "nearsighted by Leer");
         yield return E("Buff_Vampire_X_Frenzy", Ability, "Empress active");
         yield return E("Buff_Vampire_E_Escaped_InvisAndInvuln", Ability, "Dismiss during Empress: invisible and invulnerable");
+        yield return E("Buff_Vampire_E_Escaped_InvulnOnly", Ability, "Dismiss: invulnerable");
 
         // Sage
         yield return E("Buff_Thorne_Q_SelfHeal_v2", Heal, "Sage healing herself");
@@ -268,6 +280,7 @@ public static class ValorantEffects
         yield return E("Buff_Guide_X_MovementSlow", Slow, "Seeker hit: slowed");
         yield return E("Buff_Guide_X_DashSlow", Slow, "Seeker hit: shorter dashes");
         yield return E("Buff_Guide_X_Pack_Nearsight", Nearsight, "Seeker hit: nearsighted");
+        yield return E("Buff_Guide_X_Pack_SpeedBoost", Internal, "Seeker speeding up on seeing an enemy");
 
         // Tejo
         yield return E("Buff_Cashew_4_Spider_Deploy", Ability, "deploying the Stealth Drone");

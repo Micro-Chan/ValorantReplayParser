@@ -186,36 +186,36 @@ Answers are in GAME_SEMANTICS.md and the catalog.
 | 12:03 | R8 1:16.9 | `Buff_RollyPolly_SharkDive` | on Gekko B's Thrash (X), by Gekko B via Thrash (X) | Thrash lunging | 4× in 1 replay(s); on utility ×4; from Thrash (X) ×2 | 0.2 s | Correct|
 | 31:45 | R21 spike 0:23.9 | `Buff_MG_FiringRate` | on Gekko B, by Gekko B | Machine gun (Ares/Odin) fire rate ramping up while firing | 26× in 3 replay(s); on agent ×26 | 1.0 s | Correct|
 
-## Replay 3 of 6: 441b7788 (Haven), 5 effects
+## Replay 3 of 6: 441b7788 (Haven), 5 effects — done
 
 | Replay time | Round / clock | Effect | Look at | Guess | Seen | Lasts | Answer |
 |---|---|---|---|---|---|---|---|
-| 1:05 | R1 1:19.6 | `Buff_Killjoy_Q_Alarmbot_Stealth` | on Killjoy B's Alarmbot (Q), by Killjoy B via Alarmbot (Q) | Alarmbot hidden until an enemy comes close | 19× in 1 replay(s); on utility ×19; from Alarmbot (Q) ×19 | 20.6 s | |
-| 1:19 | R1 1:05.1 | `Debuff_Disabled_Range` | on Killjoy B's Turret (E), by Killjoy B | Killjoy's utility disabled: she is out of range | 14× in 1 replay(s); on utility ×14 | 3.4 s | |
-| 12:58 | R9 1:23.6 | `Buff_Killjoy_E_Turret_TookDamageRecently` | on Hush A, by Killjoy B via Turret (E) | Shot by the Turret: slowed / tagged | 2× in 1 replay(s); on agent ×2; from Turret (E) ×2 | 1.9 s (declares 2 s) | |
-| 13:35 | R9 spike 0:40.9 | `Buff_Killjoy_X_Cast` | on Killjoy B, by Killjoy B via Lockdown (X) | Killjoy placing Lockdown | 1× in 1 replay(s); on agent ×1; from Lockdown (X) ×1 | 0.6 s (declares 0.6 s) | |
-| 16:18 | R11 spike 0:43.1 | `Buff_Killjoy_4_BeeDamage` | on Sova A's Owl Drone (C), by Killjoy B via Nanoswarm (C) | Standing in Nanoswarm: taking damage | 4× in 1 replay(s); on agent ×3, utility ×1; from Nanoswarm (C) ×4 | 0.2 s | |
+| 1:05 | R1 1:19.6 | `Buff_Killjoy_Q_Alarmbot_Stealth` | on Killjoy B's Alarmbot (Q), by Killjoy B via Alarmbot (Q) | Alarmbot hidden until an enemy comes close | 19× in 1 replay(s); on utility ×19; from Alarmbot (Q) ×19 | 20.6 s | Correct|
+| 1:19 | R1 1:05.1 | `Debuff_Disabled_Range` | on Killjoy B's Turret (E), by Killjoy B | Killjoy's utility disabled: she is out of range | 14× in 1 replay(s); on utility ×14 | 3.4 s | Correct|
+| 12:58 | R9 1:23.6 | `Buff_Killjoy_E_Turret_TookDamageRecently` | on Hush A, by Killjoy B via Turret (E) | Shot by the Turret: slowed / tagged | 2× in 1 replay(s); on agent ×2; from Turret (E) ×2 | 1.9 s (declares 2 s) | Correct|
+| 13:35 | R9 spike 0:40.9 | `Buff_Killjoy_X_Cast` | on Killjoy B, by Killjoy B via Lockdown (X) | Killjoy placing Lockdown | 1× in 1 replay(s); on agent ×1; from Lockdown (X) ×1 | 0.6 s (declares 0.6 s) | Correct, marks the ult animation 0.6s|
+| 16:18 | R11 spike 0:43.1 | `Buff_Killjoy_4_BeeDamage` | on Sova A's Owl Drone (C), by Killjoy B via Nanoswarm (C) | Standing in Nanoswarm: taking damage | 4× in 1 replay(s); on agent ×3, utility ×1; from Nanoswarm (C) ×4 | 0.2 s | Correct|
 
-## Replay 4 of 6: 1bdffde3 (Summit), 3 effects
-
-| Replay time | Round / clock | Effect | Look at | Guess | Seen | Lasts | Answer |
-|---|---|---|---|---|---|---|---|
-| 6:20 | R4 1:16.5 | `Buff_Vampire_E_Escaped_InvulnOnly` | on Reyna B, by Reyna B via Dismiss (E) | Dismiss: invulnerable only | 5× in 3 replay(s); on agent ×5; from Dismiss (E) ×5 | 1.4 s | |
-| 8:52 | R6 spike 0:38.1 | `BuffSilentDrop` | on Hush A | Dropped from a height silently (walk-key drop), 0.5 s | 4× in 1 replay(s); on agent ×4 | 0.5 s (declares 0.5 s) | |
-| 9:50 | R7 1:29.1 | `Buff_BountyHunter_4_Wolf_SpeedBoost` | on Fade B's Prowler (C), by Fade B via Prowler (C) | Prowler running faster along a trail | 3× in 1 replay(s); on utility ×3; from Prowler (C) ×3 | 1.1 s | |
-
-## Replay 5 of 6: d34d9146 (Bind), 2 effects
+## Replay 4 of 6: 1bdffde3 (Summit), 3 effects — done
 
 | Replay time | Round / clock | Effect | Look at | Guess | Seen | Lasts | Answer |
 |---|---|---|---|---|---|---|---|
-| 9:22 | R7 1:29.8 | `Buff_Guide_X_Pack_SpeedBoost` | on Skye B's Seekers (X) seeker, by Skye B via Seekers (X) | On a Seeker: speed | 5× in 1 replay(s); on utility ×5; from Seekers (X) ×5 | 1.2 s | |
-| 14:14 | R9 spike 0:11.5 | `Buff_Emote_ActiveEmote` | on Skye B, by Skye B | Playing an emote/spray-like animation (5 s declared) | 3× in 1 replay(s); on agent ×3 | 0.1 s (declares 5 s) | |
+| 6:20 | R4 1:16.5 | `Buff_Vampire_E_Escaped_InvulnOnly` | on Reyna B, by Reyna B via Dismiss (E) | Dismiss: invulnerable only | 5× in 3 replay(s); on agent ×5; from Dismiss (E) ×5 | 1.4 s | Correct|
+| 8:52 | R6 spike 0:38.1 | `BuffSilentDrop` | on Hush A | Dropped from a height silently (walk-key drop), 0.5 s | 4× in 1 replay(s); on agent ×4 | 0.5 s (declares 0.5 s) | Hush slid along Drop slide on summit B site, so she lands silently since she stuck to the slide.|
+| 9:50 | R7 1:29.1 | `Buff_BountyHunter_4_Wolf_SpeedBoost` | on Fade B's Prowler (C), by Fade B via Prowler (C) | Prowler running faster along a trail | 3× in 1 replay(s); on utility ×3; from Prowler (C) ×3 | 1.1 s | Correct|
 
-## Replay 6 of 6: 323cb5b5 (Abyss), 1 effects
+## Replay 5 of 6: d34d9146 (Bind), 2 effects — done
 
 | Replay time | Round / clock | Effect | Look at | Guess | Seen | Lasts | Answer |
 |---|---|---|---|---|---|---|---|
-| 0:04 | R1 buy | `Debuff_RopeAscender` | on Sova B via BP_RopeAscender6 | On a rope/ascender | 122× in 2 replay(s); on agent ×122; from BP_RopeAscender4 ×50, BP_RopeAscender6 ×41 | 0.6 s | |
+| 9:22 | R7 1:29.8 | `Buff_Guide_X_Pack_SpeedBoost` | on Skye B's Seekers (X) seeker, by Skye B via Seekers (X) | On a Seeker: speed | 5× in 1 replay(s); on utility ×5; from Seekers (X) ×5 | 1.2 s | Speedboost applied to a seeker as it has gained line of sight to an enemy|
+| 14:14 | R9 spike 0:11.5 | `Buff_Emote_ActiveEmote` | on Skye B, by Skye B | Playing an emote/spray-like animation (5 s declared) | 3× in 1 replay(s); on agent ×3 | 0.1 s (declares 5 s) | irrelevant, emote linked to a weapon skin's finisher effect|
+
+## Replay 6 of 6: 323cb5b5 (Abyss), 1 effects — done
+
+| Replay time | Round / clock | Effect | Look at | Guess | Seen | Lasts | Answer |
+|---|---|---|---|---|---|---|---|
+| 0:04 | R1 buy | `Debuff_RopeAscender` | on Sova B via BP_RopeAscender6 | On a rope/ascender | 122× in 2 replay(s); on agent ×122; from BP_RopeAscender4 ×50, BP_RopeAscender6 ×41 | 0.6 s | Correct|
 
 ## Waiting for a future replay
 

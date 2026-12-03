@@ -77,10 +77,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    (replays 2d6adab6 and 23658ed5, 72 effects) is in the catalog. Built from `timeline --all` output of each replay:
    aggregate every `+ effect` line, drop confirmed names (`ValorantEffects`) and assist categories, give each effect
    to the custom game if it shows there, else 84e3c0a1, else the replay where it is most common. Answers go into
-   GAME_SEMANTICS and the `ValorantEffects` catalog. **Replays 1–2 (d7a4a708, 84e3c0a1; 100 effects) and the ability
-   table are done** (172 effects in the catalog); replays 3–6 (11 effects) wait for the user. A use line without a team letter
+   GAME_SEMANTICS and the `ValorantEffects` catalog. **Round 2 is done** (all six replays, 111 effects, plus the ability
+   table; 183 effects in the catalog). Only the 27 13.10-only effects remain, waiting for a replay that shows them. A use line without a team letter
    means the caster did not resolve; the round-2 worklist script missed such lines, so check for them.
-   Still open: Seeker `_Pack_SpeedBoost`, Omen `Skydome_Enemy` = minimap hidden?, Sova bolt charge level.
+   Still open: Omen `Skydome_Enemy` = minimap hidden?, Sova bolt charge level.
 9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
 10. **Map objects**: Haven, Abyss, Bind and Summit named (GAME_SEMANTICS "Map objects"); Lotus and Sunset objects
     need a 13.11 replay. `MapDoorDescriptor` (door state, `IsAlive`) exists but is not registered and the

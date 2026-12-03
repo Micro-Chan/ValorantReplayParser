@@ -130,7 +130,7 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | Trailblazer: `_MovementDelay` | On Skye for 0.2 s as the dog ends and control returns to her (data) |
 | Seekers: `_Pack_Invisible` | Seeker hidden while far from its target |
 | Seekers: `_MovementSlow`, `_DashSlow`, `_Pack_Nearsight` | Seeker hit: slowed 5 s, shorter dashes 1 s, nearsighted 3 s |
-| `Buff_Guide_X_Pack_SpeedBoost` | Unknown; probably a speed boost when Seekers are cast (not in the catalog) |
+| `Buff_Guide_X_Pack_SpeedBoost` | Seeker speeding up on line of sight to an enemy (confirmed in round 2) |
 
 ### Confirmed in the effect worklist, replay 2 (23658ed5, Haven)
 
@@ -233,6 +233,22 @@ Mesh really was used once.
 | `Buff_Aggrobot_X_Shark_Deploy`, `Buff_RollyPolly`, `Buff_RollyPolly_SharkDive`, `Buff_Aggrobot_X_RollyDetain` | Thrash: Gekko deploying it, being controlled, lunging, target detained |
 | `Buff_PlasmaArmor_Regening` | Regen Shield regenerating |
 | `Buff_MG_FiringRate` | Machine gun (Ares/Odin) fire rate ramping up while firing |
+
+### Confirmed in the effect worklist round 2, replays 3–6 (441b7788, 1bdffde3, d34d9146, 323cb5b5)
+
+| Effect | Meaning |
+|---|---|
+| `Buff_Killjoy_Q_Alarmbot_Stealth` | Alarmbot hidden until an enemy comes close |
+| `Debuff_Disabled_Range` | Killjoy's utility disabled: she is out of range |
+| `Buff_Killjoy_E_Turret_TookDamageRecently` | Shot by the Turret: slowed |
+| `Buff_Killjoy_X_Cast` | Lockdown placing animation, 0.6 s |
+| `Buff_Killjoy_4_BeeDamage` | Burning in Nanoswarm |
+| `Buff_Vampire_E_Escaped_InvulnOnly` | Dismiss outside Empress: invulnerable only |
+| `BuffSilentDrop` | Silent landing: Hush slid down the drop slide on Summit B site and stuck to it (1bdffde3 R6) |
+| `Buff_BountyHunter_4_Wolf_SpeedBoost` | Prowler running faster along a trail (`_SpeedBoostUntrailed` is the boost on seeing an enemy) |
+| `Buff_Guide_X_Pack_SpeedBoost` | Seeker speeding up once it has line of sight to an enemy |
+| `Buff_Emote_ActiveEmote` | Weapon-skin finisher emote; irrelevant |
+| `Debuff_RopeAscender` | On a rope |
 
 Replays 3–8 of the worklist were recorded on an older patch and can no longer be watched; their effects stay open
 until they come up again in new replays.
