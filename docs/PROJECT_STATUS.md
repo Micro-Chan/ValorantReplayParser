@@ -117,7 +117,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    from movement); a clear line while looking elsewhere is kept as `HasLineToKiller` with the angle away. Checked by
    the user in the viewer: 84e3c0a1 R1 1:23.8 (Yoru A kills Jett B) — Yoru looked toward B Elbow (replay: 241°, Jett
    at 240°, Elbow at 246°), Chamber B faced B Short toward Hush/Fade (replay: 103°, Yoru 103° off screen), Gekko B was
-   at B Link (blocked). Not yet: smokes and ability walls, doors/breakable walls by state. Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
+   at B Link (blocked). The user added that a Clove smoke blocked Chamber's line too (Clove A Ruse near B Window,
+   1:32.8): smokes are the next gap to close. Not yet: smokes and ability walls, doors/breakable walls by state. Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
    so nobody can see an enemy the moment they drop).
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`

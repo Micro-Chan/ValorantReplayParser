@@ -387,7 +387,8 @@ so it is not an enemy reveal (meaning unconfirmed). Ordinary line of sight is no
 and when (within 3 s) each of the victim's teammates first saw the killer: the trade chance. "Saw" = a clear line
 **and** the target on screen. A clear line alone is not seeing: in 84e3c0a1 R1 1:23.8 Chamber B had a clear line to
 Yoru but faced B Short, fighting Hush and Fade (user, 2026-12-04), so the line is kept separately with how far away
-they looked. On screen = inside VALORANT's fixed field of view, 103° horizontal on 16:9 (no setting changes it), so
+they looked; a Clove smoke also blocked that line (user), the smoke that Clove A put near B Window at 1:32.8, 9 s
+before, centred ~7.5 m from Chamber and ~0.5 m off the line. So smokes must block sight. On screen = inside VALORANT's fixed field of view, 103° horizontal on 16:9 (no setting changes it), so
 ≈70.5° vertical, around the view yaw/pitch from movement (yaw confirmed by the same kill: Yoru looked toward B Elbow,
 where Jett stood). "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts). Smokes, ability walls,
 and doors and breakable walls by their state are not modelled yet. Buy-phase spawn barriers are left out on purpose:

@@ -24,6 +24,9 @@ sources disagree or say nothing, and say what was found.
 - Reference moments by **round number + in-game clock** (1:40 countdown from barrier drop; spike timer after a plant)
   **and the replay time** (the replay viewer's total-time readout, e.g. 19:43). The `timeline` CLI prints both; its
   replay time matches the viewer.
+- **Say what the parser concluded and why, then ask** (user, 2026-12-04): "the map geometry says Gekko had no line to
+  Yoru, blocked by `Floor_2_Garden`; is that right?", not a bare "Was Gekko unable to see Yoru?". A bare question
+  reads as Claude's belief, and the claim lets the user add context (smokes, where players looked).
 - **Only ask about replays the viewer can still open**: the in-game viewer plays only the current patch's replays
   (13.11 as of 2026-12-04; older local demos are 13.10). Check the timeline header's version before asking.
 - Give a short numbered list of concrete checks: round, clock, who (agent + team letter), what to look for.
