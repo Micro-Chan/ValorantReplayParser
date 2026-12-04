@@ -100,7 +100,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 3b. **Callouts** — done (2026-12-04): `ValorantPlayerRegionChanged` (the game's own callout region per player, named
    from valorant-api.com), `ValorantCallouts.Nearest` for any point; timeline kill lines show both players' places,
    tablet targets their nearest callout. Open: 5 Sunset and 3 Breeze regions unnamed (REVERSE_ENGINEERING_NOTES
-   "Callouts"), waiting for the user's check.
+   "Callouts"), waiting for a
+   Sunset / Breeze match on the current patch for the user to check.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it

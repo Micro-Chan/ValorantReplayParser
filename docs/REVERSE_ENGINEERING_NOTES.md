@@ -122,7 +122,8 @@ one-to-one assignment maximising the vote (Hungarian algorithm). Checked on the 
 match their actor names (Haven `A_Short` = API "A Sewer", `C_Short` = "C Garage"; Bind `B_Lobby` = "B Fountain");
 Corrode's three mid regions came out rotated and were set from their names. Fixed by evidence: Summit `C_9` is
 95% buy-phase time = Attacker Side Spawn (the API's point for it is ~6 km from where players spawn), `C_1` = Mid Top.
-Left unnamed (two readings fit, user to check): Sunset `BP_CalloutRegion3`, `5`, `11`, `15`, `16`; Breeze `9`, `11`, `12`
+Left unnamed (two readings fit; every local Sunset demo is 13.10, which the viewer no longer opens, so the check
+waits for a 13.11+ Sunset match): Sunset `BP_CalloutRegion3`, `5`, `11`, `15`, `16`; Breeze `9`, `11`, `12`
 (only one custom game). The table is generated into `src/Replay.Valorant/Maps/ValorantCalloutData.cs` (scratch scripts:
 fetch the API, dump `region<TAB>x<TAB>y` per sampled move with a probe on `ValorantPlayerRegionChanged` +
 `ValorantPlayerMovement`, vote, assign, write C#).
