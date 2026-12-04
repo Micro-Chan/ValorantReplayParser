@@ -12,13 +12,15 @@ using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Maps;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.Events.Sight;
 using Replay.Valorant.Events.Vision;
 using Replay.Valorant.GameState;
 using Replay.Valorant.Maps;
+using Replay.Valorant.Maps.Geometry;
 
 namespace CliReader.Timeline;
 
-internal sealed record TimelineOptions(string ReplayPath, string? OutputPath, bool IncludeAll);
+internal sealed record TimelineOptions(string ReplayPath, string? OutputPath, bool IncludeAll, string? MapsFolder = null);
 
 /// <summary>
 /// Prints a human-readable, round-by-round match timeline for checking parser output against the replay viewer:
@@ -38,7 +40,8 @@ internal sealed class TimelineRunner
     public int Run(TimelineOptions options)
     {
         var events = new List<ReplayEvent>();
-        var enricher = new ValorantEventEnricher(new CollectingSink(events));
+        var maps = options.MapsFolder is { } folder ? new ValorantMapGeometryLibrary(folder) : null;
+        var enricher = new ValorantEventEnricher(new CollectingSink(events), maps);
         ValorantReplayReadResult result;
         using (var stream = File.OpenRead(options.ReplayPath))
         {
@@ -97,6 +100,7 @@ internal sealed class TimelineRunner
         string Place(uint character, ValorantPlayerMovement move) =>
             calloutByCharacter.GetValueOrDefault(character) ??
             (ValorantCallouts.Nearest(level, move.Position) is { } near ? "~" + near.Name : "?");
+        var sightByKill = events.OfType<ValorantKillSightlines>().ToDictionary(sight => sight.Kill);
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -254,6 +258,11 @@ internal sealed class TimelineRunner
                             $"{Owner(kill.Victim)}: {Place(kill.Victim.ActorNetGuid, victimMove)}, {Motion(victimMove)}");
                     }
 
+                    if (sightByKill.TryGetValue(kill, out var sight))
+                    {
+                        output.AppendLine(CultureInfo.InvariantCulture, $"      sight     {Sight(sight)}");
+                    }
+
                     break;
 
                 case ValorantRoundDecided decided:
@@ -396,6 +405,20 @@ internal sealed class TimelineRunner
         {
             var viewerTeams = viewers.Select(TeamOf).Distinct().ToList();
             return viewerTeams is [{ } only] ? $"{only} ({viewers.Count})" : $"everyone ({viewers.Count})";
+        }
+
+        // Victim's teammates: could they trade (a line on the killer at the kill or within the window)? Then who else
+        // could see the killer or the victim.
+        string Sight(ValorantKillSightlines sight)
+        {
+            var victimTeam = TeamOf(sight.Kill.Victim);
+            var trade = sight.Players.Where(p => TeamOf(p.Player) == victimTeam).Select(p =>
+                Owner(p.Player) + (p.FirstSawKillerAfterSeconds is { } after
+                    ? after <= 0 ? " (had sight)" : string.Create(CultureInfo.InvariantCulture, $" (after {after:0.0}s)")
+                    : p.KillerBlocker is { } blocker ? $" (no sight: {blocker})" : " (no sight)")).ToList();
+            var killerSide = sight.Players.Where(p => TeamOf(p.Player) != victimTeam && p.SeesVictim).Select(p => Owner(p.Player)).ToList();
+            return $"trade ({ValorantKillSightlines.TradeWindowSeconds:0}s): {(trade.Count == 0 ? "nobody alive" : string.Join(", ", trade))}" +
+                   (killerSide.Count == 0 ? "" : $" | victim also in sight of: {string.Join(", ", killerSide)}");
         }
 
         char? TeamOf(ValorantActorRef? actor) =>

@@ -70,10 +70,11 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
    `ValorantActorDirectory` resolves any actor to `ValorantActorRef` (agent, player state, PUUID; utility → owner).
    `Rounds/ValorantTeamEventEnricher` (teams, player teams, round decided) feeds
    `Combat/ValorantCombatEventEnricher` (damage, kills, assists), which feeds `Effects/ValorantGameplayEffectEventEnricher`
-   (buffs/debuffs, spike planted), then `Vision/ValorantVisionEventEnricher` (ability reveals, minimap last-seen markers), then `Abilities/ValorantTabletEventEnricher` (map tablets), then `Abilities/ValorantUtilityEventEnricher` (utility used), then `Rounds/ValorantUltPointEventEnricher` (ult points with a cause), then the consumer.
+   (buffs/debuffs, spike planted), then `Sight/ValorantSightlineEventEnricher` (kill sightlines; needs a `ValorantMapGeometryLibrary`), then `Vision/ValorantVisionEventEnricher` (ability reveals, minimap last-seen markers), then `Abilities/ValorantTabletEventEnricher` (map tablets), then `Abilities/ValorantUtilityEventEnricher` (utility used), then `Rounds/ValorantUltPointEventEnricher` (ult points with a cause), then the consumer.
    `Replay.Valorant/Abilities/ValorantAbilities` is the ability lookup (class → agent, key, name, role).
    `Replay.Valorant/Abilities/ValorantEffects` is the confirmed effect-meaning lookup (`ValorantGameplayEffect.Info`).
    `Replay.Valorant/Maps/ValorantMapObjects` names map objects (panels, switches) and map codenames;
+   `Maps/Geometry` loads locally extracted map geometry (never committed) for raycasts and sightlines;
    `Maps/ValorantCallouts` names callout regions and points (`Maps/ValorantPlayerRegionEventEnricher` emits region changes).
 7. `CliReader` — `log`, `export`, `timeline`.
 

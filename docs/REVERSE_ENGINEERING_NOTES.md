@@ -164,6 +164,26 @@ and timestamps were compared before and after: unchanged. Each map is a persiste
 `_BVPawn` / `_BVProjectile` (blueprint blocking volumes; their cube mesh comes from the class template),
 `_Greybox*`, `_Art_*`, mode variants. valorant-api's Sunset callout points all have a placeholder z = -200.
 
+## Line of sight
+
+`ValorantShot.Location` is the shooter's eye: 76 cm above a standing character's position, 58 cm when crouched (the
+position is the capsule centre; grounded players sit ~90 cm above the floor). Shot `Rotation` includes recoil, so each
+hit gives the real bullet path. The damage report arrives ~0.24 s after its shot; use the victim's position at shot
+time.
+
+Which components block (`ValorantMapComponent`): only sublevels the persistent level streams `AlwaysLoaded` (plus the
+spike-mode one) exist in a round; `Dynamic` ones are other modes, `_Greybox`, `_GreyboxReference`, `_FortCollins`
+(test layouts) and `_SpawnBarrier`. Not blocking: `_BVPawn`/`_BVProjectile` volumes, gameplay helpers by actor class
+(kill/trigger/blocking volumes, `SpawnBarrier*` (buy phase), `SoundBarrier`, spike site outline/volume, POIs, spawners,
+rope thresholds), `*NavMesh_Targeting*` meshes, no-collision meshes in `_Gameplay`. Bullets also skip no-collision
+meshes; sight keeps them (foliage).
+
+Validation (scratch probes, 17 local demos, 9 maps): 2,847 bullet hits (kills excluded: their damage is capped by
+health). The eye-to-victim bullet path is blocked for 11% of hits; of those 63% did reduced damage (wallbangs through
+boxes and thin walls), against 7% of unblocked hits; ~4% of all hits are blocked with full damage (aim-point guesses,
+Summit's dynamic doors). Random pairs of real player spots: 93–94% blocked (Bind, Haven). 720-ray viewsheds drawn on
+the valorant-api minimaps (Bind A/B site, Haven mid) follow the walls.
+
 ## Ability casts
 
 - Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for

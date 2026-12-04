@@ -108,8 +108,13 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    the next idea is sightlines learned from hits (REVERSE_ENGINEERING_NOTES "Vision").
 3d. **Map geometry** — extracted (2026-12-04, 13.11) for all 13 maps to `C:\Users\user\Documents\ValorantMaps`
    (outside the repo; never commit it or anything built from it). Read-only extraction (REVERSE_ENGINEERING_NOTES
-   "Map geometry"). Next: a line-of-sight query on it (blocking volumes + collision), checked against real hits, then a
-   per-kill "who could see whom" event.
+   "Map geometry").
+3e. **Line of sight** — done (2026-12-04): `ValorantMapGeometry` (triangles + BVH raycast, bullet and sight blocker
+   rules), `ValorantSightlines` (eye heights from shots), `ValorantKillSightlines` per kill (who saw the killer and the
+   victim; victim's teammates' trade line within 3 s). Timeline `sight` line under each kill when `--maps` (default
+   `Documents\ValorantMaps`) exists. Checked against ~2,850 real hits and minimap viewsheds (REVERSE_ENGINEERING_NOTES
+   "Line of sight"). Not yet: smokes and ability walls, doors/breakable walls by state, buy-phase barriers; the user
+   has not checked any sight line in the viewer.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it

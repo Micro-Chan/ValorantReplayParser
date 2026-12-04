@@ -1,0 +1,200 @@
+using Replay.Models.Events;
+using Replay.Models.Unreal;
+using Replay.Valorant.Events.Combat;
+using Replay.Valorant.Events.Movement;
+using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.Maps;
+using Replay.Valorant.Maps.Geometry;
+
+namespace Replay.Valorant.Events.Sight;
+
+/// <summary>
+/// Emits <see cref="ValorantKillSightlines"/> for each kill when map geometry is available for the replay's map.
+/// Tracks positions from <see cref="ValorantPlayerMovement"/>, teams from <see cref="ValorantPlayerTeamAssigned"/>
+/// and deaths per round.
+/// </summary>
+internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, ValorantMapGeometryLibrary? maps) : IReplayEventSink
+{
+    /// <summary>A player whose last move is older than this is not counted (left, or no longer replicated).</summary>
+    private const float StaleSeconds = 1f;
+
+    private readonly Dictionary<uint, ValorantPlayerMovement> _moves = [];
+    private readonly Dictionary<uint, uint> _teamByPlayerState = [];
+    private readonly HashSet<uint> _dead = [];
+    private readonly List<Pending> _pending = [];
+    private ValorantMapGeometry? _geometry;
+    private bool _mapResolved;
+
+    public void Emit(ReplayEvent replayEvent)
+    {
+        inner.Emit(replayEvent);
+        if (maps is null)
+        {
+            return;
+        }
+
+        switch (replayEvent)
+        {
+            case NetGuidExported exported when !_mapResolved && IsLevel(exported.Path):
+                _mapResolved = true;
+                _geometry = maps.Get(exported.Path);
+                break;
+            case ValorantPlayerMovement move:
+                _moves[move.Player.ActorNetGuid] = move;
+                Advance(move);
+                break;
+            case ValorantPlayerTeamAssigned team:
+                _teamByPlayerState[team.PlayerStateNetGuid] = team.TeamNetGuid;
+                break;
+            case ValorantRoundPhaseChanged { Phase: ValorantRoundPhase.BuyPhaseStarted }:
+                FlushAll();
+                _dead.Clear();
+                break;
+            case ValorantKill kill when _geometry is not null && kill.Killer is { } killer &&
+                                        killer.ActorNetGuid != kill.Victim.ActorNetGuid && // not self-kills (spike, falls)
+                                        _moves.TryGetValue(killer.ActorNetGuid, out var killerMove) &&
+                                        _moves.TryGetValue(kill.Victim.ActorNetGuid, out var victimMove):
+                _dead.Add(kill.Victim.ActorNetGuid);
+                Start(kill, killerMove, victimMove);
+                break;
+            case ValorantKill kill:
+                _dead.Add(kill.Victim.ActorNetGuid);
+                break;
+        }
+
+        if (_pending.Count > 0 && _pending[0].Kill.TimeSeconds + ValorantKillSightlines.TradeWindowSeconds < replayEvent.TimeSeconds)
+        {
+            FlushDue(replayEvent.TimeSeconds);
+        }
+    }
+
+    /// <summary>Emits kills whose trade window is still open (the replay ended).</summary>
+    public void Complete() => FlushAll();
+
+    private void Start(ValorantKill kill, ValorantPlayerMovement killerMove, ValorantPlayerMovement victimMove)
+    {
+        var victimTeam = TeamOf(kill.Victim);
+        var players = new List<PlayerSight>();
+        foreach (var move in _moves.Values)
+        {
+            var guid = move.Player.ActorNetGuid;
+            if (guid == killerMove.Player.ActorNetGuid || guid == victimMove.Player.ActorNetGuid || _dead.Contains(guid) ||
+                kill.TimeSeconds - move.TimeSeconds > StaleSeconds || IsDeadForm(move.Player))
+            {
+                continue;
+            }
+
+            var seesKiller = ValorantSightlines.Check(_geometry!, move.Position, move.CrouchAmount, killerMove.Position, killerMove.CrouchAmount);
+            var seesVictim = ValorantSightlines.Check(_geometry!, move.Position, move.CrouchAmount, victimMove.Position, victimMove.CrouchAmount);
+            var isVictimTeammate = victimTeam is not null && TeamOf(move.Player) == victimTeam;
+            players.Add(new PlayerSight(move.Player, move.Position, seesKiller.Visible, seesVictim.Visible,
+                isVictimTeammate && seesKiller.Visible ? 0f : null,
+                seesKiller.Visible ? null : MeshName(seesKiller.Blocker), isVictimTeammate));
+        }
+
+        _pending.Add(new Pending(kill, killerMove.Position, victimMove.Position, players));
+    }
+
+    /// <summary>On each move inside a trade window: does a victim's teammate now see the killer?</summary>
+    private void Advance(ValorantPlayerMovement move)
+    {
+        foreach (var pending in _pending)
+        {
+            if (move.TimeSeconds - pending.Kill.TimeSeconds > ValorantKillSightlines.TradeWindowSeconds)
+            {
+                continue;
+            }
+
+            var killerGuid = pending.Kill.Killer!.ActorNetGuid;
+            foreach (var player in pending.Players)
+            {
+                if (!player.IsVictimTeammate || player.FirstSawKillerAfter is not null || _dead.Contains(player.Player.ActorNetGuid) ||
+                    _dead.Contains(killerGuid))
+                {
+                    continue;
+                }
+
+                // Check when either the teammate or the killer moved, using both latest positions.
+                var guid = move.Player.ActorNetGuid;
+                if (guid != player.Player.ActorNetGuid && guid != killerGuid)
+                {
+                    continue;
+                }
+
+                if (_moves.TryGetValue(player.Player.ActorNetGuid, out var mine) && _moves.TryGetValue(killerGuid, out var theirs) &&
+                    ValorantSightlines.Check(_geometry!, mine.Position, mine.CrouchAmount, theirs.Position, theirs.CrouchAmount).Visible)
+                {
+                    player.FirstSawKillerAfter = move.TimeSeconds - pending.Kill.TimeSeconds;
+                }
+            }
+        }
+    }
+
+    private void FlushDue(float now)
+    {
+        while (_pending.Count > 0 && _pending[0].Kill.TimeSeconds + ValorantKillSightlines.TradeWindowSeconds < now)
+        {
+            Emit(_pending[0]);
+            _pending.RemoveAt(0);
+        }
+    }
+
+    private void FlushAll()
+    {
+        foreach (var pending in _pending)
+        {
+            Emit(pending);
+        }
+
+        _pending.Clear();
+    }
+
+    private void Emit(Pending pending) =>
+        inner.Emit(new ValorantKillSightlines(
+            pending.Kill.TimeSeconds,
+            pending.Kill.PacketId,
+            pending.Kill,
+            pending.KillerPosition,
+            pending.VictimPosition,
+            pending.Players.Select(p => new ValorantKillSight(
+                p.Player, p.Position, p.SeesKiller, p.SeesVictim, p.FirstSawKillerAfter, p.KillerBlocker)).ToList()));
+
+    /// <summary>A post-death form (Clove's Not Dead Yet body) is a separate actor; it is not a living player.</summary>
+    private static bool IsDeadForm(ValorantActorRef player) =>
+        player.ClassName?.Contains("PostDeath", StringComparison.Ordinal) == true;
+
+    private uint? TeamOf(ValorantActorRef player) =>
+        player.PlayerStateNetGuid is { } state && _teamByPlayerState.TryGetValue(state, out var team) ? team : null;
+
+    private static string? MeshName(ValorantMapHit? hit)
+    {
+        if (hit is null)
+        {
+            return null;
+        }
+
+        var path = hit.Component.MeshPath;
+        var dot = path.LastIndexOf('.');
+        return dot >= 0 ? path[(dot + 1)..] : path;
+    }
+
+    /// <summary>The persistent level, e.g. <c>/Game/Maps/Duality/Duality</c>.</summary>
+    private static bool IsLevel(string? path) =>
+        path is not null && path.StartsWith("/Game/Maps/", StringComparison.Ordinal) && path.Count(c => c == '/') == 4 &&
+        ValorantCallouts.MapCodename(path) is { } codename && path.EndsWith("/" + codename, StringComparison.OrdinalIgnoreCase);
+
+    private sealed record Pending(ValorantKill Kill, FVector KillerPosition, FVector VictimPosition, List<PlayerSight> Players);
+
+    private sealed class PlayerSight(
+        ValorantActorRef player, FVector position, bool seesKiller, bool seesVictim, float? firstSawKillerAfter,
+        string? killerBlocker, bool isVictimTeammate)
+    {
+        public ValorantActorRef Player { get; } = player;
+        public FVector Position { get; } = position;
+        public bool SeesKiller { get; } = seesKiller;
+        public bool SeesVictim { get; } = seesVictim;
+        public float? FirstSawKillerAfter { get; set; } = firstSawKillerAfter;
+        public string? KillerBlocker { get; } = killerBlocker;
+        public bool IsVictimTeammate { get; } = isVictimTeammate;
+    }
+}

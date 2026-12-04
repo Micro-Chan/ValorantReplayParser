@@ -72,6 +72,11 @@
   killer and victim movement (speed, keys, crouched, walking, in the air).
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
+- Line of sight from locally extracted map geometry: `ValorantMapGeometry` (load a map folder, raycast with bullet or
+  sight blocker rules), `ValorantSightlines` (eye heights measured from shots), `ValorantMapGeometryLibrary`. With
+  `new ValorantEventEnricher(sink, maps)` each kill gets `ValorantKillSightlines`: who could see the killer and the
+  victim, and when the victim's teammates first had a line on the killer (3 s trade window). Timeline `--maps`
+  (default: `Documents\ValorantMaps` when it exists) adds a `sight` line under each kill. No game data ships.
 - Reveals: `ValorantPlayerRevealed` and `ValorantPlayerRevealEnded` say when a player was shown to other players by an
   ability (Spycam dart, Recon Bolt, Haunt, Neural Theft, ...), to whom, for how long and by which effect, from each
   character's `VisionComponent` (`ShooterCharacterVisionDescriptor`). Chamber's Rendezvous teleport, which shows him to

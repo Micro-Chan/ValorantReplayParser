@@ -74,16 +74,29 @@ internal static class CliCommandFactory
             Description = "Also list every damage hit and internal effects (heal block, spike pickup, ...).",
         };
 
+        var maps = new Option<DirectoryInfo?>("--maps")
+        {
+            Description = "Folder of locally extracted map geometry (one folder per map codename). Adds who could see whom at each kill. Default: the ValorantMaps folder in Documents when it exists.",
+        };
+
         var command = new Command("timeline",
             "Print a round-by-round timeline (kills, assists, plants, utility, buffs/debuffs) for checking against the replay viewer.");
         command.Arguments.Add(replayPath);
         command.Options.Add(output);
         command.Options.Add(all);
+        command.Options.Add(maps);
         command.SetAction(parseResult => new Timeline.TimelineRunner().Run(new Timeline.TimelineOptions(
             parseResult.GetRequiredValue(replayPath).FullName,
             parseResult.GetValue(output)?.FullName,
-            parseResult.GetValue(all))));
+            parseResult.GetValue(all),
+            parseResult.GetValue(maps)?.FullName ?? DefaultMapsFolder())));
         return command;
+    }
+
+    private static string? DefaultMapsFolder()
+    {
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ValorantMaps");
+        return Directory.Exists(folder) ? folder : null;
     }
 
     private static Argument<FileInfo> CreateReplayPathArgument()

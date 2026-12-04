@@ -1,6 +1,7 @@
 using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
+using Replay.Valorant.Maps.Geometry;
 using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Crosshair;
@@ -12,6 +13,7 @@ using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Nearsights;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.Events.Sight;
 using Replay.Valorant.Events.Vision;
 using Replay.Valorant.Events.Walls;
 
@@ -29,10 +31,16 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     private readonly ValorantGameplayEffectEventEnricher _effects;
     private readonly ValorantUtilityEventEnricher _utility;
     private readonly ValorantVisionEventEnricher _vision;
+    private readonly ValorantSightlineEventEnricher _sightlines;
     private readonly ValorantUltPointEventEnricher _ultPoints;
     private bool _completed;
 
-    public ValorantEventEnricher(IReplayEventSink sink)
+    /// <param name="sink">Receives native and gameplay events.</param>
+    /// <param name="maps">
+    /// Local map geometry (see docs/REVERSE_ENGINEERING_NOTES.md "Map geometry"); when given, kills get
+    /// <see cref="ValorantKillSightlines"/>.
+    /// </param>
+    public ValorantEventEnricher(IReplayEventSink sink, ValorantMapGeometryLibrary? maps = null)
     {
         ArgumentNullException.ThrowIfNull(sink);
         // Ult points come last: their causes (kills, orbs, plants, round results) are derived upstream.
@@ -40,7 +48,9 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _utility = new ValorantUtilityEventEnricher(_ultPoints, _netGuidCache);
         // Vision follows effects so a reveal can name the effect behind it.
         _vision = new ValorantVisionEventEnricher(new ValorantTabletEventEnricher(_utility, _netGuidCache), _netGuidCache);
-        _effects = new ValorantGameplayEffectEventEnricher(_vision, _netGuidCache);
+        // Sightlines follow combat (kills) and movement; they need no effects.
+        _sightlines = new ValorantSightlineEventEnricher(_vision, maps);
+        _effects = new ValorantGameplayEffectEventEnricher(_sightlines, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
         _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(combat), _netGuidCache), _netGuidCache));
@@ -75,6 +85,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _nearsights.Complete();
         _walls.Complete();
         _effects.Complete();
+        _sightlines.Complete();
         _vision.Complete();
         _utility.Complete();
         _ultPoints.Complete();

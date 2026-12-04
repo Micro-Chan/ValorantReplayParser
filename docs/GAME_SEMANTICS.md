@@ -381,6 +381,14 @@ the ability's own rhythm (Spycam dart 1.25 s pulses about every 2 s; Neural Thef
 `IsTeleport` marks Chamber's Rendezvous teleport, which shows him to all ten players for 0.1 s: teammates see it too,
 so it is not an enemy reveal (meaning unconfirmed). Ordinary line of sight is not in the replay.
 
+## Line of sight
+
+`ValorantKillSightlines` (with local map geometry): at each kill, which living players had a clear line to the killer
+and to the victim, and when (within 3 s) each of the victim's teammates first had a line on the killer: the trade
+chance. "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts). Smokes, ability walls,
+doors and breakable walls by their state, and buy-phase barriers are not modelled yet. Eye heights are measured from
+shots (76 cm standing, 58 cm crouched above the character position). Not checked by the user yet.
+
 ## Map tablets
 
 Tablet abilities (user, 2026-12-04, plus what the replays show): Clove Ruse (E), Brimstone Sky Smoke (E) and Orbital
