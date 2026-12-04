@@ -12,8 +12,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 ## Where things are
 
-- **Personal fork (2026-12-04):** the user no longer wants changes pushed to origin or offered upstream; commit locally
-  only. Commits up to `745da1a` were already pushed to `origin/feat/ability-tags`.
+- **Personal fork (2026-12-04):** push to `origin` (the user's fork) as usual; never open pull requests to upstream.
 - Branch `feat/abilities-and-buffs-component` (pushed to origin earlier), on top of upstream `main` (13.10 support):
   - `98bf89f` decode `AbilitiesAndBuffsComponent` / `ActiveGameplayEffects` (buffs and debuffs)
   - `8c91ea2` CLAUDE.md
