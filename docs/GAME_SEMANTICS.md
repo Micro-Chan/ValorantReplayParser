@@ -377,5 +377,6 @@ had 2/2), active smoke count, tablet sessions before the cast.
 Tablet abilities (user, 2026-12-04, plus what the replays show): Clove Ruse (E), Brimstone Sky Smoke (E) and Orbital
 Strike (X), Tejo Guided Salvo (E) and Armageddon (X), Omen From the Shadows (X); Miks Waveform (E) also uses one.
 `ValorantTabletUsed` gives open, each marker, the confirm with every target, and cancels (closed without confirming).
-Coachable: time spent on the map, repeated cancels, how many smokes per confirm. Unconfirmed: Armageddon's two points
-are the strike line's start and end.
+Coachable: time spent on the map, repeated cancels, how many smokes per confirm. Armageddon's two points are the start of
+the strike and the direction it travels; blasts march from the first point toward the second and can run past it
+(measured; REVERSE_ENGINEERING_NOTES "Map tablets").

@@ -82,8 +82,15 @@ map is open). Class-net-cache RPCs, bound by name (handles 1/3/4/5 on 13.10–13
 - `MulticastClearClickedLocations`: tablet opened (no parameters).
 - `MulticastRespondToValidSingleMapClick`: one marker placed; `ClickedLocation` (FVector, double; 225 bits).
 - `MulticastRespondToValidMapClick`: confirm; `WorldLocation` is a RepLayout dynamic array (handle 0) whose elements
-  carry handle 1 `WorldLocation` (FVector). 281 bits for one target, 513 for two. Armageddon always sends two (likely the
-  strike line's start and end, unconfirmed); a Guided Salvo confirm holds one or two missiles.
+  carry handle 1 `WorldLocation` (FVector). 281 bits for one target, 513 for two. Armageddon always sends two: the start and
+  the aim direction, not the end (see below); a Guided Salvo confirm holds one or two missiles.
+
+Armageddon geometry (d7a4a708, 3 casts): `GameObject_Cashew_X_SegmentManager` spawns exactly on the first point, then
+`GameObject_Cashew_X_Segment` explosions spawn on the line toward the second point, 100 units after the start and then
+every 200 units, one every ~0.25 s, starting ~2.3 s after the confirm. They run past the second point when it is
+close (cast 1: second point 629 units away, blasts up to ~1,100). Every Armageddon hit (fresh positions, same tick)
+was within 450 units of the line: 8–19 units for a player standing on it, up to 444 units for the 60/40-damage hits of
+cast 3. Tablet coordinates are the same world space as player positions.
 - `MulticastStopClickedLocationsFXCs`: closed. Also sent right after every confirm, so a close with no confirm since
   the open is a cancel.
 
