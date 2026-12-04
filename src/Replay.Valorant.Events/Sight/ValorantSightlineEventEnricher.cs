@@ -84,12 +84,18 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 continue;
             }
 
-            var seesKiller = ValorantSightlines.Check(_geometry!, move.Position, move.CrouchAmount, killerMove.Position, killerMove.CrouchAmount);
-            var seesVictim = ValorantSightlines.Check(_geometry!, move.Position, move.CrouchAmount, victimMove.Position, victimMove.CrouchAmount);
+            var lineToKiller = ValorantSightlines.Check(_geometry!, move.Position, move.CrouchAmount, killerMove.Position, killerMove.CrouchAmount);
+            var lineToVictim = ValorantSightlines.Check(_geometry!, move.Position, move.CrouchAmount, victimMove.Position, victimMove.CrouchAmount);
+            var killerInView = ValorantSightlines.ViewOffset(
+                move.Position, move.CrouchAmount, move.ViewYaw, move.ViewPitch, killerMove.Position, killerMove.CrouchAmount);
+            var victimInView = ValorantSightlines.ViewOffset(
+                move.Position, move.CrouchAmount, move.ViewYaw, move.ViewPitch, victimMove.Position, victimMove.CrouchAmount);
+            var seesKiller = lineToKiller.Visible && killerInView.OnScreen;
             var isVictimTeammate = victimTeam is not null && TeamOf(move.Player) == victimTeam;
-            players.Add(new PlayerSight(move.Player, move.Position, seesKiller.Visible, seesVictim.Visible,
-                isVictimTeammate && seesKiller.Visible ? 0f : null,
-                seesKiller.Visible ? null : MeshName(seesKiller.Blocker), isVictimTeammate));
+            players.Add(new PlayerSight(move.Player, move.Position, seesKiller, lineToVictim.Visible && victimInView.OnScreen,
+                isVictimTeammate && seesKiller ? 0f : null,
+                lineToKiller.Visible ? null : MeshName(lineToKiller.Blocker), isVictimTeammate,
+                lineToKiller.Visible, lineToVictim.Visible, killerInView.OffCentre));
         }
 
         _pending.Add(new Pending(kill, killerMove.Position, victimMove.Position, players));
@@ -121,7 +127,9 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                     continue;
                 }
 
+                // On screen first (cheap), then the raycast.
                 if (_moves.TryGetValue(player.Player.ActorNetGuid, out var mine) && _moves.TryGetValue(killerGuid, out var theirs) &&
+                    ValorantSightlines.ViewOffset(mine.Position, mine.CrouchAmount, mine.ViewYaw, mine.ViewPitch, theirs.Position, theirs.CrouchAmount).OnScreen &&
                     ValorantSightlines.Check(_geometry!, mine.Position, mine.CrouchAmount, theirs.Position, theirs.CrouchAmount).Visible)
                 {
                     player.FirstSawKillerAfter = move.TimeSeconds - pending.Kill.TimeSeconds;
@@ -157,7 +165,8 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
             pending.KillerPosition,
             pending.VictimPosition,
             pending.Players.Select(p => new ValorantKillSight(
-                p.Player, p.Position, p.SeesKiller, p.SeesVictim, p.FirstSawKillerAfter, p.KillerBlocker)).ToList()));
+                p.Player, p.Position, p.SeesKiller, p.SeesVictim, p.FirstSawKillerAfter, p.KillerBlocker,
+                p.HasLineToKiller, p.HasLineToVictim, p.KillerOffCentre)).ToList()));
 
     /// <summary>A post-death form (Clove's Not Dead Yet body) is a separate actor; it is not a living player.</summary>
     private static bool IsDeadForm(ValorantActorRef player) =>
@@ -187,7 +196,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
 
     private sealed class PlayerSight(
         ValorantActorRef player, FVector position, bool seesKiller, bool seesVictim, float? firstSawKillerAfter,
-        string? killerBlocker, bool isVictimTeammate)
+        string? killerBlocker, bool isVictimTeammate, bool hasLineToKiller, bool hasLineToVictim, double killerOffCentre)
     {
         public ValorantActorRef Player { get; } = player;
         public FVector Position { get; } = position;
@@ -196,5 +205,8 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
         public float? FirstSawKillerAfter { get; set; } = firstSawKillerAfter;
         public string? KillerBlocker { get; } = killerBlocker;
         public bool IsVictimTeammate { get; } = isVictimTeammate;
+        public bool HasLineToKiller { get; } = hasLineToKiller;
+        public bool HasLineToVictim { get; } = hasLineToVictim;
+        public double KillerOffCentre { get; } = killerOffCentre;
     }
 }

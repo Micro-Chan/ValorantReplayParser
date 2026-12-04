@@ -407,15 +407,18 @@ internal sealed class TimelineRunner
             return viewerTeams is [{ } only] ? $"{only} ({viewers.Count})" : $"everyone ({viewers.Count})";
         }
 
-        // Victim's teammates: could they trade (a line on the killer at the kill or within the window)? Then who else
-        // could see the killer or the victim.
+        // Victim's teammates: could they trade (the killer on screen with a clear line, at the kill or within the
+        // window)? A clear line while looking elsewhere shows how far off they looked. Then who else saw the victim.
         string Sight(ValorantKillSightlines sight)
         {
             var victimTeam = TeamOf(sight.Kill.Victim);
             var trade = sight.Players.Where(p => TeamOf(p.Player) == victimTeam).Select(p =>
                 Owner(p.Player) + (p.FirstSawKillerAfterSeconds is { } after
                     ? after <= 0 ? " (had sight)" : string.Create(CultureInfo.InvariantCulture, $" (after {after:0.0}s)")
-                    : p.KillerBlocker is { } blocker ? $" (no sight: {blocker})" : " (no sight)")).ToList();
+                    : p.HasLineToKiller ? string.Create(CultureInfo.InvariantCulture, $" (clear line, looking {p.KillerOffCentreDegrees:0}° away)")
+                    : p.KillerBlocker is { } blocker ? $" (no sight: {blocker})" : " (no sight)")
+                + (p.HasLineToKiller && p.FirstSawKillerAfterSeconds is > 0
+                    ? string.Create(CultureInfo.InvariantCulture, $" [line at kill, looking {p.KillerOffCentreDegrees:0}° away]") : "")).ToList();
             var killerSide = sight.Players.Where(p => TeamOf(p.Player) != victimTeam && p.SeesVictim).Select(p => Owner(p.Player)).ToList();
             return $"trade ({ValorantKillSightlines.TradeWindowSeconds:0}s): {(trade.Count == 0 ? "nobody alive" : string.Join(", ", trade))}" +
                    (killerSide.Count == 0 ? "" : $" | victim also in sight of: {string.Join(", ", killerSide)}");

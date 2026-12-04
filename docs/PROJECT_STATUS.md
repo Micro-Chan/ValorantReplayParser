@@ -113,8 +113,11 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    rules), `ValorantSightlines` (eye heights from shots), `ValorantKillSightlines` per kill (who saw the killer and the
    victim; victim's teammates' trade line within 3 s). Timeline `sight` line under each kill when `--maps` (default
    `Documents\ValorantMaps`) exists. Checked against ~2,850 real hits and minimap viewsheds (REVERSE_ENGINEERING_NOTES
-   "Line of sight"). Not yet: smokes and ability walls, doors/breakable walls by state; the user has not checked any
-   sight line in the viewer. Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
+   "Line of sight"). "Sees" also needs the target on screen (fixed 103° × 70.5° field of view, view yaw/pitch
+   from movement); a clear line while looking elsewhere is kept as `HasLineToKiller` with the angle away. Checked by
+   the user in the viewer: 84e3c0a1 R1 1:23.8 (Yoru A kills Jett B) — Yoru looked toward B Elbow (replay: 241°, Jett
+   at 240°, Elbow at 246°), Chamber B faced B Short toward Hush/Fade (replay: 103°, Yoru 103° off screen), Gekko B was
+   at B Link (blocked). Not yet: smokes and ability walls, doors/breakable walls by state. Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
    so nobody can see an enemy the moment they drop).
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`

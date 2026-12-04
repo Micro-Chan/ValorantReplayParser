@@ -383,12 +383,16 @@ so it is not an enemy reveal (meaning unconfirmed). Ordinary line of sight is no
 
 ## Line of sight
 
-`ValorantKillSightlines` (with local map geometry): at each kill, which living players had a clear line to the killer
-and to the victim, and when (within 3 s) each of the victim's teammates first had a line on the killer: the trade
-chance. "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts). Smokes, ability walls,
+`ValorantKillSightlines` (with local map geometry): at each kill, which living players saw the killer and the victim,
+and when (within 3 s) each of the victim's teammates first saw the killer: the trade chance. "Saw" = a clear line
+**and** the target on screen. A clear line alone is not seeing: in 84e3c0a1 R1 1:23.8 Chamber B had a clear line to
+Yoru but faced B Short, fighting Hush and Fade (user, 2026-12-04), so the line is kept separately with how far away
+they looked. On screen = inside VALORANT's fixed field of view, 103° horizontal on 16:9 (no setting changes it), so
+≈70.5° vertical, around the view yaw/pitch from movement (yaw confirmed by the same kill: Yoru looked toward B Elbow,
+where Jett stood). "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts). Smokes, ability walls,
 and doors and breakable walls by their state are not modelled yet. Buy-phase spawn barriers are left out on purpose:
 no two barriers face each other, so no one can see an enemy the instant they drop (user, 2026-12-04). Eye heights are measured from
-shots (76 cm standing, 58 cm crouched above the character position). Not checked by the user yet.
+shots (76 cm standing, 58 cm crouched above the character position).
 
 ## Map tablets
 

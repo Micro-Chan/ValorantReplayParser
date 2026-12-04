@@ -75,7 +75,9 @@
 - Line of sight from locally extracted map geometry: `ValorantMapGeometry` (load a map folder, raycast with bullet or
   sight blocker rules), `ValorantSightlines` (eye heights measured from shots), `ValorantMapGeometryLibrary`. With
   `new ValorantEventEnricher(sink, maps)` each kill gets `ValorantKillSightlines`: who could see the killer and the
-  victim, and when the victim's teammates first had a line on the killer (3 s trade window). Timeline `--maps`
+  victim (a clear line and on screen in the fixed 103° field of view; the line alone and the angle away are kept),
+  and when the victim's teammates first saw the killer (3 s trade window). `ValorantSightlines.ViewOffset` places a
+  point in a player's view. Timeline `--maps`
   (default: `Documents\ValorantMaps` when it exists) adds a `sight` line under each kill. No game data ships.
 - Reveals: `ValorantPlayerRevealed` and `ValorantPlayerRevealEnded` say when a player was shown to other players by an
   ability (Spycam dart, Recon Bolt, Haunt, Neural Theft, ...), to whom, for how long and by which effect, from each

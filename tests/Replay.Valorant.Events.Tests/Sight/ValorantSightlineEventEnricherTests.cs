@@ -33,21 +33,24 @@ public sealed class ValorantSightlineEventEnricherTests
         var enricher = new ValorantSightlineEventEnricher(sink, new ValorantMapGeometryLibrary(_root));
         Player killer = new(10, AttackTeam), killerMate = new(11, AttackTeam);
         Player victim = new(20, DefendTeam), behindWall = new(21, DefendTeam), inTheOpen = new(22, DefendTeam);
+        Player lookingAway = new(23, DefendTeam);
 
         enricher.Emit(new NetGuidExported(0, 1, 5, "/Game/Maps/Test/Test", 0));
-        foreach (var p in new[] { killer, killerMate, victim, behindWall, inTheOpen })
+        foreach (var p in new[] { killer, killerMate, victim, behindWall, inTheOpen, lookingAway })
         {
             enricher.Emit(new ValorantPlayerTeamAssigned(0, 1, p.State, null, p.Team));
         }
 
-        // Wall at x = 500 from y = -500 to 500. The killer is beyond it.
-        enricher.Emit(Move(10f, killer, 1000, 0));
-        enricher.Emit(Move(10f, killerMate, 950, 300));
+        // Wall at x = 500 from y = -500 to 500. The killer is beyond it. Yaw 0 looks along +X, 90 along +Y.
+        enricher.Emit(Move(10f, killer, 1000, 0, yaw: 180));
+        enricher.Emit(Move(10f, killerMate, 950, 300, yaw: 270));
         enricher.Emit(Move(10f, victim, 900, 0));
         enricher.Emit(Move(10f, behindWall, 0, 0));
-        enricher.Emit(Move(10f, inTheOpen, 0, 2000));
+        enricher.Emit(Move(10f, inTheOpen, 0, 2000, yaw: 300)); // killer at bearing 296.6°: on screen
+        enricher.Emit(Move(10f, lookingAway, 0, 2000, yaw: 90)); // same spot, looking along +Y: 153° away
         enricher.Emit(Kill(10.1f, killer, victim));
-        enricher.Emit(Move(11.1f, behindWall, 0, 1500)); // steps out: the line now passes the wall's end
+        enricher.Emit(Move(10.6f, behindWall, 0, 1500)); // steps out: the line passes the wall's end, killer 56° off
+        enricher.Emit(Move(11.1f, behindWall, 0, 1500, yaw: 304)); // turns to the killer
         enricher.Emit(Move(13.5f, killer, 1000, 0)); // after the 3 s window
 
         var sight = sink.Events.OfType<ValorantKillSightlines>().Single();
@@ -55,12 +58,16 @@ public sealed class ValorantSightlineEventEnricherTests
         Assert.Multiple(() =>
         {
             Assert.That(sight.TimeSeconds, Is.EqualTo(10.1f));
-            Assert.That(byPlayer.Keys, Is.EquivalentTo(new[] { killerMate.Guid, behindWall.Guid, inTheOpen.Guid }));
+            Assert.That(byPlayer.Keys, Is.EquivalentTo(new[] { killerMate.Guid, behindWall.Guid, inTheOpen.Guid, lookingAway.Guid }));
             Assert.That(byPlayer[behindWall.Guid].SeesKiller, Is.False);
             Assert.That(byPlayer[behindWall.Guid].KillerBlocker, Is.EqualTo("SM_Wall"));
             Assert.That(byPlayer[behindWall.Guid].FirstSawKillerAfterSeconds, Is.EqualTo(1f).Within(0.01));
             Assert.That(byPlayer[inTheOpen.Guid].SeesKiller, Is.True);
             Assert.That(byPlayer[inTheOpen.Guid].FirstSawKillerAfterSeconds, Is.Zero);
+            Assert.That(byPlayer[lookingAway.Guid].HasLineToKiller, Is.True);
+            Assert.That(byPlayer[lookingAway.Guid].SeesKiller, Is.False, "clear line but looking away");
+            Assert.That(byPlayer[lookingAway.Guid].KillerOffCentreDegrees, Is.EqualTo(153.4).Within(0.5));
+            Assert.That(byPlayer[lookingAway.Guid].FirstSawKillerAfterSeconds, Is.Null);
             Assert.That(byPlayer[killerMate.Guid].SeesVictim, Is.True);
             Assert.That(byPlayer[killerMate.Guid].FirstSawKillerAfterSeconds, Is.Null, "not on the victim's team");
         });
@@ -87,8 +94,8 @@ public sealed class ValorantSightlineEventEnricherTests
         public ValorantActorRef Ref => new(Guid, "Hunter_PC_C", "Sova", true, Guid, State, null);
     }
 
-    private static ValorantPlayerMovement Move(float time, Player player, double x, double y) =>
-        new(time, 1, player.Ref, new FVector(x, y, 0), null, 0, 0, ValorantMovementKeys.None, false, false, 0, 0);
+    private static ValorantPlayerMovement Move(float time, Player player, double x, double y, double yaw = 0) =>
+        new(time, 1, player.Ref, new FVector(x, y, 0), null, yaw, 0, ValorantMovementKeys.None, false, false, 0, 0);
 
     private static ValorantKill Kill(float time, Player killer, Player victim)
     {
