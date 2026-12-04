@@ -230,7 +230,7 @@ public static class ValorantEffects
         yield return E("Buff_Wraith_X_GlobalTeleport_ArrivingOrDeparting", Ability, "From the Shadows teleporting");
         yield return E("Buff_Wraith_X_GlobalTeleport_CancelForm", Ability, "From the Shadows shade form (cancellable)");
         yield return E("Buff_Wraith_X_GlobalTeleport_Skydome_Ally", Status, "From the Shadows cue (ally)");
-        yield return E("Buff_Wraith_X_GlobalTeleport_Skydome_Enemy", Status, "From the Shadows warning (enemy; probably minimap hidden)");
+        yield return E("Buff_Wraith_X_GlobalTeleport_Skydome_Enemy", Status, "From the Shadows warning (enemy): minimap hidden ~6 s");
 
         // Phoenix
         yield return E("Buff_HealsFromAllyFlames", Internal, "Phoenix: healed by his own fire");

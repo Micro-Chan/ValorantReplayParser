@@ -70,6 +70,8 @@
   (no recoil), movement keys (W/A/S/D from the input direction), walk and crouch flags and crouch progress.
   `ComponentDataStream.Moves` exposes every decoded move, not only the latest. The timeline adds each kill's
   killer and victim movement (speed, keys, crouched, walking, in the air).
+- `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
+  reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
 - Ult points. `ValorantUltPointsChanged` reports each change of a player's `NumUltimatePoints` with its cause: kill,
   death to an opponent, ult orb, spike plant or defuse, ult used, Clove's death point given at the next round start,
   half-time reset, or the overtime reset to ult cost minus 3. `timeline` prints everyone's points at each barrier

@@ -180,7 +180,10 @@ internal sealed class TimelineRunner
                     var assists = kill.Assists.Count == 0
                         ? ""
                         : "  assists: " + string.Join(", ", kill.Assists.Select(assist =>
-                            Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Thing(ShortName(via.Path))}" : "")));
+                            Who(assist.Player) + (assist.AssistingEquippable is { } via ? $" via {Thing(ShortName(via.Path))}" : "") +
+                            (assist.Kind is ValorantAssistKind.Damage or ValorantAssistKind.Unknown
+                                ? ""
+                                : $" [{assist.Kind.ToString().ToLowerInvariant()}]")));
                     // The game credits the kill to a player state; it differs from the killer for self-inflicted deaths
                     // after enemy damage, and is absent for spike detonations.
                     var credited = kill.KillCreditPlayerStateNetGuid is { } creditState &&

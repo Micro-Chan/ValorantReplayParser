@@ -22,7 +22,8 @@ Keep those files current: when a fact is confirmed, a question settled or work l
 
 - `origin` = fork `Micro-Chan/ValorantReplayParser`; `upstream` = `michel-giehl/ValorantReplayParser` (original author).
   Pull upstream work with `git fetch upstream` and merge/cherry-pick into a branch; keep `main` matching origin.
-- Work on feature branches. Commit and push a tested state before starting new changes.
+- Work on feature branches. Commit a tested state before starting new changes. **Do not push**: the fork is for the
+  user's own use (commit locally only; no pushes to origin, no upstream PRs).
 - `.gitattributes` forces LF and marks `*.vrf` binary. `Directory.Build.props` sets `TreatWarningsAsErrors`; public
   records with any `<param>` doc need all params documented (CS1573).
 - Commit style: conventional prefixes (`feat:`, `fix:`, `docs:`), body explains the wire-level reason. User-visible

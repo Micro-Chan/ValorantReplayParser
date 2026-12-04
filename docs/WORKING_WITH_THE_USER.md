@@ -27,7 +27,9 @@ what the replay cannot answer (on-screen visuals, intent, game rules).
 ## Git workflow
 
 - Feature branches; `main` stays equal to upstream-tracked `origin/main`.
-- **Commit and push a tested state before starting a new change** (build + full `dotnet test` green, demos still parse
+- **Do not push** (user, 2026-12-04): the fork is for the user's own use now; commit locally, never push to origin,
+  never open PRs upstream.
+- **Commit a tested state before starting a new change** (build + full `dotnet test` green, demos still parse
   with zero diagnostics). Conventional commit prefixes, body explains the wire-level reason.
 - Update CHANGELOG.md `## Unreleased` for user-visible changes, and the docs in this folder when facts change.
 - `global.json` is locally modified and hidden with `--skip-worktree`; never commit it (see CLAUDE.md).

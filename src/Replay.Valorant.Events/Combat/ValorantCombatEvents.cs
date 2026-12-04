@@ -30,16 +30,69 @@ public sealed record ValorantDamageDealt(
     bool IsPointDamage)
     : ReplayEvent(TimeSeconds, PacketId);
 
+/// <summary>
+/// What earned an assist: damage, or the kind of utility (a non-damage assist). Values are the game's own assist type,
+/// mapped from the abilities credited with each in 16 matches (docs/GAME_SEMANTICS.md "Assists").
+/// </summary>
+public enum ValorantAssistKind
+{
+    /// <summary>Not sent, or a value not seen yet (8, 11, above 15).</summary>
+    Unknown = 0,
+
+    /// <summary>Damage (weapons, and damaging abilities such as Showstopper or Hunter's Fury).</summary>
+    Damage = 1,
+
+    /// <summary>Resurrected the killer (Sage).</summary>
+    Resurrection = 2,
+
+    /// <summary>Healed the killer (Regrowth).</summary>
+    Heal = 3,
+
+    /// <summary>Stimmed the killer (Stim Beacon).</summary>
+    Stim = 4,
+
+    /// <summary>Held the victim in place (Thrash, Suspension).</summary>
+    Detain = 5,
+
+    /// <summary>Blinded or nearsighted the victim (flashes, Leer, Prowler, Dizzy, Seekers, Paranoia).</summary>
+    Blind = 6,
+
+    /// <summary>Concussed the victim (Relay Bolt, Trailblazer, Hush's pull).</summary>
+    Concuss = 7,
+
+    /// <summary>Decayed the victim (Meddle).</summary>
+    Decay = 9,
+
+    /// <summary>Revealed the victim (Haunt, Recon Bolt, Nightfall, Neural Theft, Spycam, Owl Drone).</summary>
+    Reveal = 10,
+
+    /// <summary>Slowed the victim (Razorvine, Trademark, Cyber Cage).</summary>
+    Slow = 12,
+
+    /// <summary>Suppressed the victim (KAY/O).</summary>
+    Suppression = 13,
+
+    /// <summary>Smoked the victim (Ruse, Dark Cover, Cloudburst, Sky Smoke).</summary>
+    Smoke = 14,
+
+    /// <summary>Vyse Steel Garden or Shear; meaning not settled.</summary>
+    VyseDisarmOrWall = 15,
+}
+
 /// <summary>A player credited with an assist on a kill, as listed by the game.</summary>
 /// <param name="Player">The assisting player.</param>
-/// <param name="AssistType">
-/// Raw assist type. Observed: 1 alongside damage assists, 10 alongside Fade's Haunt reveal. Not yet fully mapped.
-/// </param>
+/// <param name="AssistType">Raw assist type; read it through <see cref="Kind"/>.</param>
 /// <param name="AssistingEquippable">The ability or weapon credited, when named (e.g. a reveal or flash ability).</param>
 public sealed record ValorantKillAssist(
     ValorantActorRef Player,
     byte? AssistType,
-    NetObjectReference? AssistingEquippable);
+    NetObjectReference? AssistingEquippable)
+{
+    /// <summary>What earned the assist: damage, or the kind of utility.</summary>
+    public ValorantAssistKind Kind => AssistType is { } type && Enum.IsDefined(typeof(ValorantAssistKind), (int)type)
+        ? (ValorantAssistKind)type
+        : ValorantAssistKind.Unknown;
+}
 
 /// <summary>An agent was killed.</summary>
 /// <param name="TimeSeconds">Replay time of the killing hit.</param>

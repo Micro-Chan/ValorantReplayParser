@@ -12,7 +12,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 ## Where things are
 
-- Branch `feat/abilities-and-buffs-component` (pushed to origin, no PR yet), on top of upstream `main` (13.10 support):
+- **Personal fork (2026-12-04):** the user no longer wants changes pushed to origin or offered upstream; commit locally
+  only. Commits up to `745da1a` were already pushed to `origin/feat/ability-tags`.
+- Branch `feat/abilities-and-buffs-component` (pushed to origin earlier), on top of upstream `main` (13.10 support):
   - `98bf89f` decode `AbilitiesAndBuffsComponent` / `ActiveGameplayEffects` (buffs and debuffs)
   - `8c91ea2` CLAUDE.md
   - `e56ac9f` effect sources (effect context), gameplay effect events, spike planted, agent names
@@ -61,14 +63,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 1. **Effect-context flag** (`GameplayEffectSource.ContextFlag`, 0–3). Constant per utility instance; rises with cast
    order within a round in ~93% of cases. Ruled out: buy-phase tablet use, per-round count alone, missing charges,
    active-smoke count, tablet sessions. Parked by agreement; keep raw. Details in GAME_SEMANTICS.
-2. **Assist type values** (`ValorantKillAssist.AssistType`): seen 1 (with damage assists) and 10 (Fade Haunt reveal).
-   Map the rest against kills the user can verify. The user's rule: damage assist = ≥50 damage, or 10–49 if the victim
-   dies within 3 s.
+2. ~~Assist type values~~ — done: `ValorantKillAssist.Kind` (damage or the utility kind; GAME_SEMANTICS "Combat
+   data"). The user's damage-assist rule: ≥50 damage, or 10–49 if the victim dies within 3 s.
 3. ~~Round-deciding moment~~ — done: `ValorantRoundDecided` from `BombGameState.RoundResults` (GAME_SEMANTICS).
 4. ~~Teams~~ — done: `BaseTeamState` decoded; `ValorantTeamUpdated`, `ValorantPlayerTeamAssigned`. Open: 23658ed5
-   (Haven) ends 15–15 after round 30 and the replay stops in round 31's buy phase (draw vote?).
-5. **`Debuff_GrievousWounds`** appears on every damage instance (2 s, instigator = shooter, source = weapon). Probably a
-   heal block after damage — **not confirmed by the user**.
+   (Haven) ends 15–15 after round 30: a draw (user). No draw event yet.
+5. ~~`Debuff_GrievousWounds`~~ — confirmed heal block after damage.
 6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
    (shots, effect `SourceObject`). Investigate before relying on them.
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
@@ -81,8 +81,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    GAME_SEMANTICS and the `ValorantEffects` catalog. **Round 2 is done** (all six replays, 111 effects, plus the ability
    table; 183 effects in the catalog). Only the 27 13.10-only effects remain, waiting for a replay that shows them. A use line without a team letter
    means the caster did not resolve; the round-2 worklist script missed such lines, so check for them.
-   Still open: Omen `Skydome_Enemy` = minimap hidden?, Sova bolt charge level.
-9. **Regrowth equip**: the heal area is the left click; whether holding Regrowth leaves any trace is unknown.
+   Omen `Skydome_Enemy` = minimap hidden ~6 s (confirmed). Sova bolt charge level parked (no clusters in hold time).
+   **Ability names**: docs/ABILITY_NAMES.md lists the 19 original agents' names and keys for the user to check.
+9. ~~Regrowth equip~~ — holding it leaves no trace (user).
 10. **Map objects**: Haven, Abyss, Bind and Summit named (GAME_SEMANTICS "Map objects"); Lotus and Sunset objects
     need a 13.11 replay. `MapDoorDescriptor` (door state, `IsAlive`) exists but is not registered and the
     actors' export groups arrive under their level names, so door/switch state is not decoded yet.

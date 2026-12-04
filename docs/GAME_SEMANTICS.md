@@ -89,7 +89,7 @@ Object meanings worth knowing (Data unless stated):
 | Many ~0.1 s plant taps in a row (R18 Hush) | Spam-tapping for fun/trolling after the round is decided; no tactical meaning | Confirmed |
 | `Buff_InteractionFreeze` | Interact key held (`ValorantGameplayEffectKind.Interaction`). After a plant, by the defending team = defusing (8940f8ca R12 Cypher A taps 19:40, 19:41, full defuse from 19:45) | Confirmed (defuse) |
 | `Buff_InteractionFreeze` of 2.0 s | Taking an ult orb (`ValorantUltOrbTaken`): every 2.0 s hold ends within 0.3 s of an `UltPointOrb` actor closing (44/44 in 3 matches); orbs nobody takes close at round end | Confirmed (2 s = orb pickup time in game) |
-| `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon: heal block after taking damage (ends early on death) | Confirmed (replay 2) |
+| `Debuff_GrievousWounds` | On every damage instance, 2 s, instigator = shooter, source = weapon: heal block after taking damage (ends early on death): players cannot heal through damage, which would change time-to-kill | Confirmed by the user |
 | `Buff_BountyHunter_E_LoSReveal` + `Buff_Global_MapRevealed` + `Buff_BountyHunter_E_LeaveTrail` | Fade Haunt reveal + trail (trail ends early when the target dies) | Confirmed (R1 Raze) |
 | `Buff_BountyHunter_4_NearSight` | Fade Prowler nearsight | Confirmed (R1) |
 | `Buff_Smonk_4_TempHealth`, `Buff_Smonk_C_Haste`, `Buff_Overheal_*` via `Ability_Smonk_BFArmor_Reactive` | Clove Pick-Me-Up: temp health 9 s, haste 3 s | Confirmed (R2, R3) |
@@ -141,7 +141,7 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | `Buff_Phoenix_4_/Q_HealingFire_Production` | Phoenix healing in his own Hot Hands / Blaze: 8 s, up to ~50 HP, no overheal |
 | `Buff_Phoenix_4_/Q_FireDamage_NewMolotov` | Burning in Hot Hands / Blaze (category `DamageOverTime`) |
 | `Buff_Phoenix_X_Death_Production`, `_SelfRes_Production`, `Buff_PreventFiring` | Phoenix died during Run It Back: forced animation returning him to the marker, cannot fire |
-| `Buff_Hunter_BoltParent_BoltCharge` | Sova charging a Recon/Shock Bolt: one per dart (387 charges vs 373 bolts; the extra are cancelled), ends as it fires. The hold time probably reflects the 0/1/2 charge level (unverified) |
+| `Buff_Hunter_BoltParent_BoltCharge` | Sova charging a Recon/Shock Bolt: one per dart (387 charges vs 373 bolts; the extra are cancelled), ends as it fires. Whether the hold time gives the 0/1/2 charge bars is parked: holds spread evenly from 0.1 to ~1.5 s with no clusters (13.11 replays) |
 | `Buff_Hunter_E_DroneTurnRate` | Owl Drone turn rate |
 | `Buff_Hunter_E_Drone_MinimapBlind` | 0.1 s as control passes to the drone; does **not** hide the minimap |
 | `Buff_Hunter_E_LockedOn` | Tagged by the Owl Drone dart (revealed 3 s) |
@@ -156,7 +156,7 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | `Buff_Global_UsingMap` | Map-targeting an ability (Omen From the Shadows); likely the same for Clove/Brimstone tablets |
 | `Buff_Wraith_X_GlobalTeleport_ArrivingOrDeparting` / `_CancelForm` | From the Shadows: location chosen and teleport begun / shade form that can be cancelled |
 | `Buff_Wraith_X_GlobalTeleport_Skydome_Ally` | From the Shadows cue for allies (sound only; no screen effect) |
-| `Buff_Wraith_X_GlobalTeleport_Skydome_Enemy` | From the Shadows warning for enemies, 6 s; probably also the minimap obscuring (like Fade ult). Unverified |
+| `Buff_Wraith_X_GlobalTeleport_Skydome_Enemy` | From the Shadows warning for enemies, 6 s: once the teleport starts their minimap is hidden for about 6 s (confirmed) |
 | `JumpLandSlowGameplayBuff` | Brief slow after taking fall damage |
 | `Buff_Paprika_X_BigLevitate` | Suspended by Hush Suspension |
 
@@ -177,7 +177,7 @@ Mesh really was used once.
 |---|---|
 | `Buff_Smonk_Q_Decay` | Clove Meddle decay |
 | `Buff_Smonk_PostDeathAttributes`, `Buff_Smonk_X_ReactiveRes_InDeathCastWindow`, `Buff_Resurrect_OneFrameDurationInvincible` | Clove's dead form / window to cast Not Dead Yet after dying / one-frame invincibility on a revive. Irrelevant: Clove is untouchable for almost all of her ult until she leaves ghost form |
-| `Buff_Global_Danger_Infinite` | Danger warning while inside Astra's Gravity Well pull area; ends when the well ends or the player escapes the pull (also seen from Nightfall, GravNet, Sonic Sensor; unchecked) |
+| `Buff_Global_Danger_Infinite` | Danger warning while inside Astra's Gravity Well pull area; ends when the well ends or the player escapes the pull (Nightfall, GravNet and Sonic Sensor give it too: confirmed, many abilities warn) |
 | `Debuff_Rift_4_Blackhole_JumpReduction` | Gravity Well pull: jump reduced so you cannot just jump out |
 | `Buff_Rift_4_Blackhole_Fragile` | Gravity Well end: everyone inside is vulnerable |
 | `Buff_Rift_HasEquippedTargetingForm`, `Buff_Rift_X_InvisAndIntangible`, `_WorldTargeting_BlockJumpAndCrouch` | Astral Form bookkeeping: the astral form cannot be seen or shot; irrelevant |
@@ -228,7 +228,7 @@ Mesh really was used once.
 | `Buff_BountyHunter_Q_Paranoia_TetherGrenade` + `_Q_Decay` | Held by Seize (deafened) and decayed |
 | `Buff_BountyHunter_Deafen`, `_X_Decay`, `_X_LeaveTrail` | Nightfall: deafened, decayed, leaving a trail (8 s) |
 | `Buff_Aggrobot_GoopFlash` / `_AssistTail_Blind` | Blinded by Dizzy. Like other flashes, the blind itself is not an effect: these are the game's assist markers (eligible 2 s → grace window 3 s, the same pattern as Hush's Flashbulb `Buff_Assist_BlindLong` → `Buff_AssistTail_Blind` on Gekko at 2:05), so they classify as `AssistEligible` / `AssistGraceWindow` [Blind]; the user's reading. Miks's `Buff_Iris_E_Assist_Smoke` and `_SonicWave_Deafen_AssistTail` likewise |
-| `Buff_Aggrobot_SeekerActive` | Wingman thrown forward. **Not** on a Wingman sent to plant: in 84e3c0a1 all 8 thrown Wingmen have it and none of the 5 sent to plant (10:35, 12:14, 13:48, 15:19, 18:13, each followed by `SPIKE PLANTED by Gekko B's Wingman`); the user confirmed the 12:14 send. A Wingman use without it is a plant (or defuse) send |
+| `Buff_Aggrobot_SeekerActive` | Wingman thrown forward. A Wingman sent to defuse is assumed to behave like a plant send (no example yet). **Not** on a Wingman sent to plant: in 84e3c0a1 all 8 thrown Wingmen have it and none of the 5 sent to plant (10:35, 12:14, 13:48, 15:19, 18:13, each followed by `SPIKE PLANTED by Gekko B's Wingman`); the user confirmed the 12:14 send. A Wingman use without it is a plant (or defuse) send |
 | `Buff_Aggrobot_Patch_Damage` | Burning in Mosh Pit |
 | `Buff_Aggrobot_X_Shark_Deploy`, `Buff_RollyPolly`, `Buff_RollyPolly_SharkDive`, `Buff_Aggrobot_X_RollyDetain` | Thrash: Gekko deploying it, being controlled, lunging, target detained |
 | `Buff_PlasmaArmor_Regening` | Regen Shield regenerating |
@@ -351,8 +351,15 @@ each team's current `TeamRole` (sides swap after round 12 and in overtime).
 ## Combat data
 
 - `DamageDealt` = raw hit; `DamageTaken` = health actually removed. Region: head/body/legs for point damage.
-- Assist list on the killing hit: assisters are player states. `AssistType` 1 seen with damage assists, 10 with Fade
-  Haunt (`AssistingEquippableClass` = the ability). Other values unknown.
+- Assist list on the killing hit: assisters are player states. `AssistType` is the kind of assist
+  (`ValorantKillAssist.Kind`): the user's split is damage vs non-damage (reveal, stun, flash, smoke, heal, ...), and the
+  value says which. Mapped from the credited ability in 16 matches: 1 damage (604 with no ability, plus damaging
+  abilities), 2 resurrection, 3 heal (Regrowth), 4 stim (Stim Beacon), 5 detain (Thrash, Suspension), 6 blind (flashes,
+  Leer, Prowler, Dizzy, Seekers, Paranoia), 7 concuss (Relay Bolt, Trailblazer, Hush pull), 9 decay (Meddle), 10 reveal
+  (Haunt, Recon Bolt, Nightfall, Neural Theft, Spycam, Owl Drone), 12 slow (Razorvine, Trademark, Cyber Cage, Time
+  Slow), 13 suppression (KAY/O), 14 smoke, 15 Vyse Steel Garden / Shear (unnamed). 8 and 11 not seen.
+- Holding Regrowth leaves no trace (user); only the heal area (left click) shows.
+- 23658ed5 (Haven) ending 15–15 after round 30 was a draw (user).
 - Utility is damageable and appears as damage/destroyed events: Leers, Prowlers, Haunt eyes, Cypher cameras and trips,
   Vyse wires, Boom Bots.
 
