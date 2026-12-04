@@ -12,6 +12,7 @@ using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Nearsights;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.Events.Vision;
 using Replay.Valorant.Events.Walls;
 
 namespace Replay.Valorant.Events;
@@ -27,6 +28,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     private readonly ValorantWallEventEnricher _walls;
     private readonly ValorantGameplayEffectEventEnricher _effects;
     private readonly ValorantUtilityEventEnricher _utility;
+    private readonly ValorantVisionEventEnricher _vision;
     private readonly ValorantUltPointEventEnricher _ultPoints;
     private bool _completed;
 
@@ -36,7 +38,9 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         // Ult points come last: their causes (kills, orbs, plants, round results) are derived upstream.
         _ultPoints = new ValorantUltPointEventEnricher(sink);
         _utility = new ValorantUtilityEventEnricher(_ultPoints, _netGuidCache);
-        _effects = new ValorantGameplayEffectEventEnricher(new ValorantTabletEventEnricher(_utility, _netGuidCache), _netGuidCache);
+        // Vision follows effects so a reveal can name the effect behind it.
+        _vision = new ValorantVisionEventEnricher(new ValorantTabletEventEnricher(_utility, _netGuidCache), _netGuidCache);
+        _effects = new ValorantGameplayEffectEventEnricher(_vision, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
         _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(combat), _netGuidCache), _netGuidCache));
@@ -71,6 +75,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _nearsights.Complete();
         _walls.Complete();
         _effects.Complete();
+        _vision.Complete();
         _utility.Complete();
         _ultPoints.Complete();
     }

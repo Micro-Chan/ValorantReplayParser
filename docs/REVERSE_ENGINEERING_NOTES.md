@@ -131,6 +131,27 @@ fetch the API, dump `region<TAB>x<TAB>y` per sampled move with a probe on `Valor
 `ValorantCallouts.Nearest` names any point by the closest API point: an estimate (callouts are points, not areas);
 the timeline marks it "near" / "~".
 
+## Vision (`VisionComponent`, last-seen snapshot)
+
+Every character carries a stable subobject `VisionComponent` → `/Script/ShooterGame.ShooterCharacterVisionComponent`:
+handle 1 `bIsActive` (bool), handle 2 `VisibleCharacterOverrides` (RepLayout dynamic array, element handle 3 = object
+NetGUID of a character; entries can be null). The list is on the **viewer** and names the characters it is forced to
+see. It changes only ~1,300 times in a full match, so it is not line of sight: it is ability reveals. Seen in the 17
+local demos (every reveal matched to the reveal effect on the target at that moment): Spycam dart pulses (1.25 s to the
+whole team, about every 2 s), Neural Theft (two 4 s reveals), Recon Bolt, Owl Drone dart, Haunt, Trapwire, Nightfall, Stealth
+Drone; Yoru's Fakeout decoy is revealed like a player. Chamber's Rendezvous teleport shows him to all ten players,
+teammates included, for 0.1 s at the moment `Buff_Deadeye_E_PreventMovementAndUsing` starts (183 times, no exception).
+2 of ~800 reveals found no cause (a one-viewer reveal of Reyna next to a Hunter's Fury, one Phoenix reveal).
+
+The viewers' updates for one reveal share a replay time but often arrive in different packets, so
+`ValorantVisionEventEnricher` holds a reveal start until time moves on, then reports every viewer and the cause.
+
+`ShooterCharacter:MulticastApplyLastSeenMinimapSnapshot` (agent `*_PC_C_ClassNetCache`, handle 8 on 13.11, bound by
+name): `SnapshotLocation` FVector, `SnapshotFacing` FVector (horizontal unit vector; 192 bits, not a float). Sent
+0.3–1.5 s after a reveal of that character ends (0–10 per match): the "last seen" marker on the enemy minimap.
+Ordinary spotting does not send it. Line of sight itself is not in the replay; working it out needs map geometry or
+sightlines learned from hits.
+
 ## Ability casts
 
 - Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for

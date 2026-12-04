@@ -102,6 +102,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    tablet targets their nearest callout. Open: 5 Sunset and 3 Breeze regions unnamed (REVERSE_ENGINEERING_NOTES
    "Callouts"), waiting for a
    Sunset / Breeze match on the current patch for the user to check.
+3c. **Reveals** — done (2026-12-04): `ValorantPlayerRevealed` / `ValorantPlayerRevealEnded` from `VisionComponent`
+   (who was shown to whom, for how long, by which ability; Chamber teleports flagged) and `ValorantLastSeenSnapshot`
+   (enemy minimap marker after a reveal). Timeline `REVEAL` and `LAST SEEN` lines. Line of sight is not in the replay;
+   the next idea is sightlines learned from hits (REVERSE_ENGINEERING_NOTES "Vision").
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it
@@ -117,7 +121,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 Undecoded on 13.11 (84e3c0a1; class-net-cache blocks whose RPCs decode are not counted): **1.1% of export-group bits,
 13% of updates**; RPCs all decode except `Comp_BombEvents_C.BombPlantCancelRPC`. Largest undecoded groups: `Usable`
 (plant/defuse progress), `FiniteSpeedMovement`, weapon property groups (`AssaultRifle_AK_C`, `BasePistol_C`: ammo,
-reload state), `Comp_AbilityStatisticsReplicator`, `VisionComponent`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
+reload state), `Comp_AbilityStatisticsReplicator`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
 `PlayerMatchStatsComponent`, RNG and equip-transition bookkeeping.
 
 Decoded on the wire but with no gameplay event yet: economy (`MoneyManagementComponent`, `PurchasedItemComponent`,

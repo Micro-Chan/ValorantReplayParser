@@ -2,6 +2,7 @@ using Replay.Models.Descriptors;
 using Replay.Models.Replay;
 using Replay.Valorant.AbilitySystem;
 using Replay.Valorant.Combat;
+using Replay.Valorant.Vision;
 using Replay.Valorant.Descriptors.Agents.Aggrobot;
 using Replay.Valorant.Descriptors.Agents;
 using Replay.Valorant.Descriptors.Agents.BountyHunter;
@@ -104,6 +105,8 @@ public static class ValorantDescriptors
         catalog.AddSubobjectClassPath(MapTargetingPaths.TeleportSubobjectName, MapTargetingPaths.TeleportComponent);
         catalog.AddSubobjectClassPath("CalloutRegionTracker", CalloutRegionTrackingDescriptor.ClassPath);
         catalog.Add(new CalloutRegionTrackingDescriptor());
+        catalog.AddSubobjectClassPath(ShooterCharacterVisionDescriptor.SubobjectName, ShooterCharacterVisionDescriptor.ClassPath);
+        catalog.Add(new ShooterCharacterVisionDescriptor());
         foreach (var tablet in MapTargetingPaths.Components)
         {
             catalog.Add(new MapTargetingStateDescriptor(tablet));

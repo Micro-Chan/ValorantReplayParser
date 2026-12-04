@@ -12,6 +12,7 @@ using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Maps;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
+using Replay.Valorant.Events.Vision;
 using Replay.Valorant.GameState;
 using Replay.Valorant.Maps;
 
@@ -193,6 +194,29 @@ internal sealed class TimelineRunner
 
                     break;
 
+                case ValorantPlayerRevealed { IsTeleport: true } teleported when includeAll:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(teleported.TimeSeconds)}] teleport {Who(teleported.Target)} shown to {Audience(teleported.Viewers)} (Rendezvous)");
+                    break;
+
+                case ValorantPlayerRevealed { IsTeleport: false } revealed:
+                    var revealCause = revealed.Cause is { } cause ? By(cause) : "";
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(revealed.TimeSeconds)}] REVEAL {Who(revealed.Target)} shown to {Audience(revealed.Viewers)}{revealCause}");
+                    break;
+
+                case ValorantPlayerRevealEnded { IsTeleport: false } revealEnded when includeAll:
+                    var closedNote = revealEnded.EndedByClose ? " (actor closed)" : "";
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(revealEnded.TimeSeconds)}] reveal of {Who(revealEnded.Target)} ended after {revealEnded.DurationSeconds:0.00}s{closedNote}");
+                    break;
+
+                case ValorantLastSeenSnapshot lastSeen when lastSeen.Location is { } seenAt:
+                    var facing = lastSeen.Facing is { } f ? $", facing {(Math.Atan2(f.Y, f.X) * 180 / Math.PI + 360) % 360:0}°" : "";
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(lastSeen.TimeSeconds)}] LAST SEEN marker of {Who(lastSeen.Player)} left on the enemy minimap at {Where(level, seenAt)}{facing}");
+                    break;
+
                 case ValorantPlayerMovement movement:
                     lastMovement[movement.Player.ActorNetGuid] = movement;
                     break;
@@ -366,6 +390,13 @@ internal sealed class TimelineRunner
 
         AppendScoreboard(output, events, teams);
         return output.ToString();
+
+        // "B (5)" when every viewer is on one team, else "everyone (10)".
+        string Audience(IReadOnlyList<ValorantActorRef> viewers)
+        {
+            var viewerTeams = viewers.Select(TeamOf).Distinct().ToList();
+            return viewerTeams is [{ } only] ? $"{only} ({viewers.Count})" : $"everyone ({viewers.Count})";
+        }
 
         char? TeamOf(ValorantActorRef? actor) =>
             actor?.Subject is { } subject && teams.Players.TryGetValue(subject, out var player) ? player.Team : null;

@@ -4,6 +4,7 @@ using Replay.Valorant.Descriptors.Agents.Clay;
 using Replay.Valorant.Descriptors.Agents.Paprika;
 using Replay.Valorant.GameState;
 using Replay.Valorant.Inventory;
+using Replay.Valorant.Vision;
 
 namespace Replay.Valorant.Descriptors.Agents;
 
@@ -23,7 +24,7 @@ internal static class AgentClassNetCacheDescriptors
 
     private static IReadOnlyList<RpcDescriptor> CreateFunctions(ExportGroupDescriptor agent)
     {
-        var shared = new[] { CreateKillRpc(), CreateItemPickedUpRpc(), CreateHalosRpc() };
+        var shared = new[] { CreateKillRpc(), CreateItemPickedUpRpc(), CreateHalosRpc(), CreateLastSeenRpc() };
         if (agent is not (ClayAgentDescriptor or PaprikaAgentDescriptor)) return shared;
         var reset = new ClayResetRemoteMovementPredictionParameters();
         return [.. shared, new RpcDescriptor
@@ -43,6 +44,19 @@ internal static class AgentClassNetCacheDescriptors
             Name = "MulticastItemPickedUp",
             FunctionExportPath = MulticastItemPickedUpParameters.ExportPath,
             Categories = ExportCategory.Inventory,
+            ParameterDescriptor = parameters,
+            Fields = parameters.Fields,
+        };
+    }
+
+    private static RpcDescriptor CreateLastSeenRpc()
+    {
+        var parameters = new MulticastApplyLastSeenMinimapSnapshotParameters();
+        return new RpcDescriptor
+        {
+            Name = MulticastApplyLastSeenMinimapSnapshotParameters.FunctionName,
+            FunctionExportPath = MulticastApplyLastSeenMinimapSnapshotParameters.ExportPath,
+            Categories = ExportCategory.Movement,
             ParameterDescriptor = parameters,
             Fields = parameters.Fields,
         };

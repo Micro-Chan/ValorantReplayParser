@@ -372,6 +372,15 @@ same-tick double casts. Ruled out with data on 8940f8ca: buy-phase tablet use (R
 did not → 1), per-round cast count alone (fails R4 Clove A 1,2; R6 Clove A 1; R12 Clove B 1,2), missing charges (both
 had 2/2), active smoke count, tablet sessions before the cast.
 
+## Reveals
+
+`ValorantPlayerRevealed` / `ValorantPlayerRevealEnded`: a player shown to other players by an ability, with the viewers
+and the reveal effect behind it (instigator, ability). `ValorantLastSeenSnapshot`: the "last seen" marker the enemy
+minimap keeps after a reveal ends (position and facing). From the replay, not yet checked by the user: reveals come in
+the ability's own rhythm (Spycam dart 1.25 s pulses about every 2 s; Neural Theft two 4 s reveals).
+`IsTeleport` marks Chamber's Rendezvous teleport, which shows him to all ten players for 0.1 s: teammates see it too,
+so it is not an enemy reveal (meaning unconfirmed). Ordinary line of sight is not in the replay.
+
 ## Map tablets
 
 Tablet abilities (user, 2026-12-04, plus what the replays show): Clove Ruse (E), Brimstone Sky Smoke (E) and Orbital

@@ -72,6 +72,12 @@
   killer and victim movement (speed, keys, crouched, walking, in the air).
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
+- Reveals: `ValorantPlayerRevealed` and `ValorantPlayerRevealEnded` say when a player was shown to other players by an
+  ability (Spycam dart, Recon Bolt, Haunt, Neural Theft, ...), to whom, for how long and by which effect, from each
+  character's `VisionComponent` (`ShooterCharacterVisionDescriptor`). Chamber's Rendezvous teleport, which shows him to
+  everyone for 0.1 s, is flagged `IsTeleport`. `ValorantLastSeenSnapshot` is the "last seen" marker left on the enemy
+  minimap when a reveal ends (`MulticastApplyLastSeenMinimapSnapshot`). Timeline `REVEAL` and `LAST SEEN` lines;
+  `--all` adds reveal ends and teleports.
 - Callouts: `ValorantPlayerRegionChanged` gives each player's callout region as the game tracks it
   (`CalloutRegionTracker`), named from valorant-api.com's map callouts (`ValorantCallouts`; `Nearest` names any
   point). Timeline kill lines show where both players were; tablet targets show their nearest callout; `--all` prints
