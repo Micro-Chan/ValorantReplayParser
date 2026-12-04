@@ -39,11 +39,11 @@ public sealed record ValorantSmokeEnded(
 }
 
 /// <summary>
-/// One segment of a sight-blocking wall was placed (walls such as Phoenix's Blaze are built point by point while the
-/// caster steers them, ~25 points a second). A segment is a vertical strip <see cref="ValorantWallInfo.SegmentLengthCm"/>
-/// long, centred on <paramref name="Center"/> along <paramref name="YawDegrees"/>, from just below the point to
-/// <see cref="ValorantWallInfo.HeightCm"/> above it. The wall stands until
-/// <see cref="ValorantWallInfo.DurationSeconds"/> after its last segment.
+/// One segment of a sight-blocking wall was placed (Phoenix's Blaze and Harbor's High Tide are built point by point while the
+/// caster steers them, ~12–25 points a second; Viper's Toxic Screen is placed in one go at the cast). A segment is a
+/// vertical strip <see cref="ValorantWallInfo.SegmentLengthCm"/> long, centred on <paramref name="Center"/> along
+/// <paramref name="YawDegrees"/>, from just below the point to <see cref="ValorantWallInfo.HeightCm"/> above it. When it
+/// stands: <see cref="ValorantVisionWall"/>.
 /// </summary>
 /// <param name="TimeSeconds">Replay time the segment was placed.</param>
 /// <param name="PacketId">Packet of the placement.</param>
@@ -73,3 +73,31 @@ public sealed record ValorantWallSegmentAdded(
         }
     }
 }
+
+/// <summary>Viper switched a Toxic Screen on or off (<c>WallActivated</c> on its manager).</summary>
+/// <param name="TimeSeconds">Replay time of the switch.</param>
+/// <param name="PacketId">Packet of the update.</param>
+/// <param name="Wall">The wall manager actor, resolved to the player who cast it.</param>
+/// <param name="Info">Wall kind and its up/down delays.</param>
+/// <param name="WallNumber">The manager's wall (see <see cref="ValorantWallSegmentAdded.WallNumber"/>).</param>
+/// <param name="Up">True when switched on.</param>
+public sealed record ValorantWallToggled(
+    float TimeSeconds,
+    int PacketId,
+    ValorantActorRef Wall,
+    ValorantWallInfo Info,
+    int WallNumber,
+    bool Up)
+    : ReplayEvent(TimeSeconds, PacketId);
+
+/// <summary>A wall manager closed (its walls are gone).</summary>
+/// <param name="TimeSeconds">Replay time the manager closed.</param>
+/// <param name="PacketId">Packet of the close.</param>
+/// <param name="Wall">The wall manager actor, resolved to the player who cast it.</param>
+/// <param name="Info">Wall kind.</param>
+public sealed record ValorantWallRemoved(
+    float TimeSeconds,
+    int PacketId,
+    ValorantActorRef Wall,
+    ValorantWallInfo Info)
+    : ReplayEvent(TimeSeconds, PacketId);

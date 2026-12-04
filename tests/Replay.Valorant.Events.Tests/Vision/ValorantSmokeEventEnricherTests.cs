@@ -3,6 +3,8 @@ using Replay.Models.Descriptors;
 using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Models.Unreal;
+using Replay.Valorant.Descriptors.Agents.Mage;
+using Replay.Valorant.Descriptors.Agents.Pandemic.SmokeScreen;
 using Replay.Valorant.Descriptors.Agents.Phoenix;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.Events.Vision;
@@ -75,6 +77,44 @@ public sealed class ValorantSmokeEventEnricherTests
             Assert.That(Math.Sqrt(Math.Pow(end.X - start.X, 2) + Math.Pow(end.Y - start.Y, 2)), Is.EqualTo(125).Within(0.01));
         });
     }
+
+    [Test]
+    public void ToxicScreen_SegmentsSwitchesAndRemoval_AndHighTideAnchors()
+    {
+        const uint viper = 31, manager = 16822, harborManager = 6570;
+        var sink = new CapturingReplayEventSink();
+        var enricher = new ValorantSmokeEventEnricher(sink, new NetGuidCache());
+        enricher.Emit(Spawn(viper, "Default__Pandemic_PC_C", null));
+        enricher.Emit(Spawn(manager, "Default__GameObject_Pandemic_E_SmokeScreenManager_C", new FVector(0, 0, 0), time: 1467.22f));
+        enricher.Emit(new ValorantActorOwnerObserved(1467.22f, 1, manager, new ActorOwnerReferences(viper, null, null)));
+        var path = "/Game/Characters/Pandemic/S0/Ability_E/GameObject_Pandemic_E_SmokeScreenManager.GameObject_Pandemic_E_SmokeScreenManager_C";
+        enricher.Emit(new RpcReceived(1467.25f, 1, manager, manager, 1, path, "MulticastAddSmokeScreenPoint", path + ":MulticastAddSmokeScreenPoint", 1,
+            ExportCategory.Ability, 993, 993, true,
+            new MulticastAddSmokeScreenPointParameters { Translation = new FVector(-990.9, -765, 200), Rotation = new FQuat(0, 0, 0.7607, 0.6491) }, 6, []));
+        enricher.Emit(Manager(1467.70f, manager, null)); // an update without the flag: no switch
+        enricher.Emit(Manager(1469.02f, manager, true));
+        enricher.Emit(Manager(1470.43f, manager, null));
+        enricher.Emit(Manager(1471.59f, manager, false));
+        enricher.Emit(new RpcReceived(737.24f, 1, harborManager, harborManager, 1, HighTideWallManagerDescriptor.ManagerPath, "MulticastAddAnchor",
+            HighTideWallManagerDescriptor.ManagerPath + ":MulticastAddAnchor", 1, ExportCategory.Ability, 657, 657, true,
+            new HighTideAddAnchorParameters { Translation = new FVector(9976.3, 2223.6, 632.7), Rotation = new FQuat(0, 0, -0.702, 0.7122) }, 3, []));
+        enricher.Emit(new ActorClosed(1620.35f, 2, manager, 1, ChannelCloseReason.Destroyed));
+
+        Assert.Multiple(() =>
+        {
+            var segments = sink.Events.OfType<ValorantWallSegmentAdded>().ToList();
+            Assert.That(segments.Select(s => s.Info.Ability), Is.EqualTo(new[] { "Toxic Screen", "High Tide" }));
+            Assert.That(segments[0].Wall.PlayerCharacterNetGuid, Is.EqualTo(viper));
+            Assert.That(segments[0].YawDegrees, Is.EqualTo(99.1).Within(0.2));
+            Assert.That(sink.Events.OfType<ValorantWallToggled>().Select(t => (t.TimeSeconds, t.Up)),
+                Is.EqualTo(new[] { (1469.02f, true), (1471.59f, false) }));
+            Assert.That(sink.Events.OfType<ValorantWallRemoved>().Single().TimeSeconds, Is.EqualTo(1620.35f));
+        });
+    }
+
+    private static ExportGroupReceived Manager(float time, uint manager, bool? up) =>
+        new(time, 1, manager, manager, 1, true, false, 0, "GameObject_Pandemic_E_SmokeScreenManager_C", ExportGroupKind.Actor,
+            ExportCategory.Ability, 0, 0, null, null, null, 47, 47, true, new SmokeScreenManagerDescriptor { WallActivated = up }, 1, []);
 
     private static RpcReceived AddPoint(float time, uint manager, FVector at, FQuat rotation) =>
         new(time, 1, manager, manager, 1, BlazeWallManagerDescriptor.ManagerPath, "MulticastAddSmokeScreenPoint",

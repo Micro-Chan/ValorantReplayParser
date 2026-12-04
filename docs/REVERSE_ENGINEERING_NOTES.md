@@ -222,8 +222,15 @@ wall itself arrives as the manager's class-net-cache RPC `MulticastAddSmokeScree
 the direction the wall runs), `Translation` (segment centre, ~1 m above the ground), `Scale3D` (1, 1, 1). 657 bits,
 fully consumed on every call (94/94 in 1bdffde3, also on 13.10). Points are 125 cm apart (a dropped call leaves a
 gap); a wall is 11–16 points. The end is not sent: the wall stands 8 s after its last point. Viper's Toxic Screen
-manager (`GameObject_Pandemic_E_SmokeScreenManager_C`) has the same RPC with three more parameters
-(`ProjectileLocation`, `ValveDistance`, `CreatingProjectile`) and `CurrentFuelLevel` / `WallActivated` properties.
+manager (`GameObject_Pandemic_E_SmokeScreenManager_C`, one per cast) has the same RPC with three more parameters
+(`ProjectileLocation`, `ValveDistance`, `CreatingProjectile`; 993 bits): the whole line is placed at the cast, points
+200 cm apart at a fixed height. Its `WallActivated` / `CurrentFuelLevel` properties are sent only when they change
+(the descriptor fields are nullable: reading a missing bool as false invents switches). Harbor's High Tide manager
+(`GameObject_Mage_Q_WallManager_C`, one per cast) sends `MulticastAddAnchor` with Blaze's three parameters (657
+bits), points ~200 cm apart along the projectile's path while Harbor steers it, ~12 a second; a stretch with no
+points (1.1 s in d7a4a708 R11) is a gap, not wall. Game-file class defaults (read-only CUE4Parse dump): Blaze
+`WallDuration` 8; High Tide `WallDuration` 15; Toxic Screen `WallDelay` 1.0, `WallDeactivationDelay` 0.8,
+`DissolveTime` 1.0. All three carry the actor tag `VisionBlockingUtility`.
 
 ## Ability casts
 

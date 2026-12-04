@@ -115,7 +115,7 @@ section h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
     <section><h2>Utility this round</h2><ul class="feed" id="uses"></ul></section>
   </aside>
 </main>
-<p class="note">Positions are sampled 8 times a second. View cones show the 103° field of view; with map geometry they reach the first wall at eye height, stop at smokes and stop after 3 m over ground the minimap does not show (ability walls are not included; over low walls and railings a cone continues). Smokes are drawn at the size that blocks sight, growing while they form. Team A started on defence. Phoenix's Blaze is drawn as a fire line along its path. Not shown yet: Viper's Poison Cloud and the other walls (Toxic Screen, High Tide, Cosmic Divide).</p>
+<p class="note">Positions are sampled 8 times a second. View cones show the 103° field of view; with map geometry they reach the first wall at eye height, stop at smokes and stop after 3 m over ground the minimap does not show (ability walls are not included; over low walls and railings a cone continues). Smokes are drawn at the size that blocks sight, growing while they form. Team A started on defence. Walls are drawn along their path: Phoenix's Blaze (orange), Harbor's High Tide (blue), Viper's Toxic Screen (green; dashed and faint while switched off). Not shown yet: Viper's Poison Cloud and Astra's Cosmic Divide.</p>
 <script id="replay-data">const EMBEDDED = /*REPLAY_DATA*/null;</script>
 <script>
 {
@@ -124,6 +124,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 const TEAM = { A: '#1fb89c', B: '#ff4655' };
 const FOV = 103 * Math.PI / 180;
+// Inner colour of each wall: fire, water, gas.
+const WALL_INK = { 'Blaze': '#ff9a3c', 'High Tide': '#3fa9ff', 'Toxic Screen': '#7ee35a' };
 let D, P = [], T = 0, playing = false, speed = 4, follow = -1, view = { z: 1, x: 0, y: 0 }, last = 0, cones = 'wall';
 const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig');
 let img = null, W = 0, H = 0, dpr = 1;
@@ -211,22 +213,37 @@ function draw() {
     ctx.fillStyle = 'rgba(205,210,216,.55)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = c; ctx.stroke();
     if (T > t1 - 2) { ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]); }
   }
-  // Walls (Blaze): a line along the placed points, growing as it is built; dashed in its last 2 s.
+  // Walls (Blaze, High Tide, Toxic Screen): a line along the placed points, growing as it is built; solid while it
+  // blocks sight (dashed in its last 2 s), faint and dashed while placed but switched off. Points further apart than
+  // two segments are not joined.
   const liveWalls = [];
-  for (const [t0, t1, owner, , pts] of D.walls || []) {
+  for (const [t0, t1, owner, ability, spans, pts, seg10] of D.walls || []) {
     if (T < t0 || T >= t1) continue;
-    const seg = [];
-    for (let k = 0; k < pts.length; k += 3) if (t0 + pts[k] <= T) seg.push([pts[k + 1] * 10, pts[k + 2] * 10]);
-    if (!seg.length) continue;
-    for (let k = 1; k < seg.length; k++) liveWalls.push([seg[k - 1][0], seg[k - 1][1], seg[k][0], seg[k][1]]);
-    if (seg.length === 1) liveWalls.push([seg[0][0] - 1, seg[0][1], seg[0][0] + 1, seg[0][1]]);
-    const team = D.players[owner]?.team;
-    ctx.beginPath(); seg.forEach(([x, y], k) => { const [px, py] = toPx(x, y); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(5, cmToPx(70)); ctx.strokeStyle = TEAM[team] || '#9aa4ad'; ctx.stroke();
-    ctx.lineWidth = Math.max(2.5, cmToPx(35)); ctx.strokeStyle = '#ff9a3c';
-    if (T > t1 - 2) ctx.setLineDash([5, 5]);
-    ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
+    const span = spans.find(([a, b]) => T >= a && T < b), gap = (seg10 || 20) * 10 * 2;
+    const runs = []; let run = [];
+    for (let k = 0; k < pts.length; k += 3) {
+      if (t0 + pts[k] > T) break;
+      const p = [pts[k + 1] * 10, pts[k + 2] * 10], prev = run[run.length - 1];
+      if (prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > gap) { runs.push(run); run = []; }
+      run.push(p);
+    }
+    if (run.length) runs.push(run);
+    const team = D.players[owner]?.team, c = TEAM[team] || '#9aa4ad', ending = span && T > span[1] - 2;
+    for (const r of runs) {
+      if (span) for (let k = 1; k < r.length; k++) liveWalls.push([r[k - 1][0], r[k - 1][1], r[k][0], r[k][1]]);
+      ctx.beginPath(); r.forEach(([x, y], k) => { const [px, py] = toPx(x, y); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      if (r.length === 1) { const [px, py] = toPx(r[0][0], r[0][1]); ctx.lineTo(px + 1, py); }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (span) {
+        ctx.lineWidth = Math.max(5, cmToPx(70)); ctx.strokeStyle = c; ctx.stroke();
+        ctx.lineWidth = Math.max(2.5, cmToPx(35)); ctx.strokeStyle = WALL_INK[ability] || '#ff9a3c';
+        if (ending) ctx.setLineDash([5, 5]);
+        ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        ctx.globalAlpha = .6; ctx.lineWidth = 2; ctx.strokeStyle = c; ctx.setLineDash([3, 5]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+      ctx.lineCap = 'butt';
+    }
   }
   // Spike.
   const plant = D.plants.find(p => p[0] >= from && p[0] <= T && p[0] < until);

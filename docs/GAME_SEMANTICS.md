@@ -179,8 +179,11 @@ block vision**, so it never cuts a sightline or view cone. Blaze is modelled (20
 the replay's Blaze healing buff also lasts 8.0 s) after its last segment, 13.7–20 m long in 1bdffde3 (wiki: up to
 ~21 m), built in ~0.5 s. Confirmed by the user in the viewer (2026-12-05): 1bdffde3 R3 0:41.4, Phoenix B's Blaze
 runs straight from A Art to A Cave as parsed; the two points ~4 m higher are where it goes over a box (segment
-heights follow what the wall runs over). Still to model as sight blockers: High Tide, Viper Toxic Screen, Astra Cosmic Divide (path or
-line walls), Sage Barrier Orb, Neon Fast Lane (fixed shapes).
+heights follow what the wall runs over). **Blaze and High Tide follow set durations; the caster dying does not drop
+them early** (user, 2026-12-05). High Tide stands 15 s after its last point; Viper's Toxic Screen goes up 1.0 s after
+she switches it on and stops blocking 1.8 s after she switches it off (game files; matches the assist effects in
+d7a4a708 R17 to 0.2 s). Still to model as sight blockers: Astra Cosmic Divide, Sage Barrier Orb (the physical-wall
+enricher already has its ends), Neon Fast Lane.
 
 | Effect | Meaning |
 |---|---|

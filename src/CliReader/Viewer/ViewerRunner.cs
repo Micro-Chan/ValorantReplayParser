@@ -118,16 +118,41 @@ internal sealed class ViewerRunner
         var smokeEnds = events.OfType<ValorantSmokeEnded>()
             .GroupBy(e => (e.Smoke.ActorNetGuid, e.DeployedAtSeconds)).ToDictionary(g => g.Key, g => g.First().TimeSeconds);
         var plants = new List<object[]>();
-        // Walls: [first point time, time it falls, owner, ability, flat [seconds after the first point, x, y] per segment].
-        var walls = events.OfType<ValorantWallSegmentAdded>().GroupBy(w => (w.Wall.ActorNetGuid, w.WallNumber)).Select(g =>
+        // Walls: [first point time, shown until, owner, ability, [[from, to] while it blocks sight], flat [seconds after
+        // the first point, x, y] per segment].
+        var buys = events.OfType<ValorantRoundPhaseChanged>().Where(p => p.Phase == ValorantRoundPhase.BuyPhaseStarted)
+            .Select(p => p.TimeSeconds).ToList();
+        var length = result.Metadata.ReplayInfo.LengthInMs / 1000f;
+        var walls = new List<object[]>();
+        foreach (var group in events.OfType<ValorantWallSegmentAdded>().GroupBy(w => (w.Wall.ActorNetGuid, w.WallNumber)))
         {
-            var first = g.First();
-            return new object[]
+            var first = group.First();
+            var wall = new ValorantVisionWall(first.Info);
+            foreach (var segment in group)
             {
-                T(first.TimeSeconds), T(g.Last().TimeSeconds + (float)first.Info.DurationSeconds), Player(first.Wall), first.Info.Ability,
-                g.SelectMany(w => new object[] { T(w.TimeSeconds - first.TimeSeconds), (int)Math.Round(w.Center.X / 10), (int)Math.Round(w.Center.Y / 10) }).ToArray(),
-            };
-        }).ToList();
+                wall.Add(segment);
+            }
+
+            foreach (var toggle in events.OfType<ValorantWallToggled>().Where(t => t.Wall.ActorNetGuid == group.Key.ActorNetGuid && t.WallNumber == group.Key.WallNumber))
+            {
+                wall.Add(toggle);
+            }
+
+            if (events.OfType<ValorantWallRemoved>().FirstOrDefault(r => r.Wall.ActorNetGuid == group.Key.ActorNetGuid && r.TimeSeconds >= first.TimeSeconds) is { } removed)
+            {
+                wall.Remove(removed.TimeSeconds);
+            }
+
+            var roundEnd = buys.Where(b => b > first.TimeSeconds).DefaultIfEmpty(length).First();
+            var spans = wall.Standing(roundEnd);
+            var shownUntil = first.Info.Toggled ? Math.Min(roundEnd, wall.RemovedAtSeconds ?? roundEnd) : spans.Count > 0 ? spans[^1].To : first.TimeSeconds;
+            walls.Add([
+                T(first.TimeSeconds), T(shownUntil), Player(first.Wall), first.Info.Ability,
+                spans.Select(span => new[] { T(span.From), T(span.To) }).ToArray(),
+                group.SelectMany(w => new object[] { T(w.TimeSeconds - first.TimeSeconds), (int)Math.Round(w.Center.X / 10), (int)Math.Round(w.Center.Y / 10) }).ToArray(),
+                (int)Math.Round(first.Info.SegmentLengthCm / 10),
+            ]);
+        }
         var uses = new List<object[]>();
         ValorantRoundPhase? lastPhase = null;
         var lastPhaseTime = float.MinValue;

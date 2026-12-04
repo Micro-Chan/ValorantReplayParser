@@ -14,6 +14,7 @@ public static class MageDescriptors
             new MageAgentDescriptor(),
             Projectile("/Game/Characters/Mage/S0/Ability_E/Projectile_Mage_E_WorldSmoke.Projectile_Mage_E_WorldSmoke_C"),
             new MageWallDescriptor(),
+            new HighTideWallManagerDescriptor(),
             new CoveAbilityDescriptor(),
             new HarborNearsightProjectileDescriptor(),
             new HarborNearsightSourceDescriptor(),
@@ -23,6 +24,7 @@ public static class MageDescriptors
 
     public static IReadOnlyList<ClassNetCacheDescriptor> CreateClassNetCacheDescriptors() =>
     [
+        new HighTideWallManagerClassNetCacheDescriptor(),
         NearsightProjectileClassNetCacheDescriptors.CreateStopProjectile(NearsightPaths.HarborProjectile, 3),
         .. TidalWaveDescriptors.CreateClassNetCacheDescriptors(),
     ];

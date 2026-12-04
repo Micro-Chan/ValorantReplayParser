@@ -4,6 +4,7 @@ using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.Events.Vision;
+using Replay.Valorant.Vision;
 using Replay.Valorant.Maps;
 using Replay.Valorant.Maps.Geometry;
 
@@ -24,7 +25,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
     private readonly HashSet<uint> _dead = [];
     private readonly List<Pending> _pending = [];
     private readonly Dictionary<uint, ValorantSmokeDeployed> _smokes = [];
-    private readonly Dictionary<(uint Manager, int Number), List<ValorantWallSegmentAdded>> _walls = [];
+    private readonly Dictionary<(uint Manager, int Number), ValorantVisionWall> _walls = [];
     private ValorantMapGeometry? _geometry;
     private bool _mapResolved;
 
@@ -54,13 +55,20 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 _smokes.Remove(ended.Smoke.ActorNetGuid);
                 break;
             case ValorantWallSegmentAdded segment:
-                var key = (segment.Wall.ActorNetGuid, segment.WallNumber);
-                if (!_walls.TryGetValue(key, out var segments))
+                Wall(segment.Wall.ActorNetGuid, segment.WallNumber, segment.Info).Add(segment);
+                break;
+            case ValorantWallToggled toggled:
+                Wall(toggled.Wall.ActorNetGuid, toggled.WallNumber, toggled.Info).Add(toggled);
+                break;
+            case ValorantWallRemoved removed:
+                foreach (var ((manager, _), wall) in _walls)
                 {
-                    _walls[key] = segments = [];
+                    if (manager == removed.Wall.ActorNetGuid)
+                    {
+                        wall.Remove(removed.TimeSeconds);
+                    }
                 }
 
-                segments.Add(segment);
                 break;
             case ValorantPlayerTeamAssigned team:
                 _teamByPlayerState[team.PlayerStateNetGuid] = team.TeamNetGuid;
@@ -195,21 +203,20 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 p.HasLineToKiller, p.HasLineToVictim, p.KillerOffCentre, p.KillerSmoke, p.KillerWall)).ToList()));
 
     /// <summary>
-    /// Smokes up at <paramref name="time"/>, at their size then (growing while they form), and wall segments placed by
-    /// then whose wall still stands (until its duration after its latest segment).
+    /// Smokes up at <paramref name="time"/>, at their size then (growing while they form), and the segments placed by
+    /// then of every wall standing then (<see cref="ValorantVisionWall.StandsAt"/>).
     /// </summary>
     private List<ValorantSightObstacle>? Obstacles(float time)
     {
         List<ValorantSightObstacle>? spheres = null;
         foreach (var wall in _walls.Values)
         {
-            var placed = wall.Where(s => s.TimeSeconds <= time).ToList();
-            if (placed.Count == 0 || time - placed[^1].TimeSeconds > placed[^1].Info.DurationSeconds)
+            if (!wall.StandsAt(time))
             {
                 continue;
             }
 
-            foreach (var segment in placed)
+            foreach (var segment in wall.Segments.Where(s => s.TimeSeconds <= time))
             {
                 var (start, end) = segment.Ends;
                 (spheres ??= []).Add(new ValorantSightWall(start, end, segment.Center.Z - WallBelowPointCm,
@@ -227,6 +234,16 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
         }
 
         return spheres;
+    }
+
+    private ValorantVisionWall Wall(uint manager, int number, ValorantWallInfo info)
+    {
+        if (!_walls.TryGetValue((manager, number), out var wall))
+        {
+            _walls[(manager, number)] = wall = new ValorantVisionWall(info);
+        }
+
+        return wall;
     }
 
     /// <summary>How far a wall reaches below its points (they sit about 1 m above the ground).</summary>

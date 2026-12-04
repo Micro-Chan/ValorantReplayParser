@@ -228,9 +228,15 @@ internal sealed class TimelineRunner
 
                 case ValorantWallSegmentAdded segment when walls.TryGetValue(segment, out var wallSegments):
                     var wallLength = segment.Info.SegmentLengthCm + wallSegments.Zip(wallSegments.Skip(1),
-                        (a, b) => Math.Sqrt(Math.Pow(b.Center.X - a.Center.X, 2) + Math.Pow(b.Center.Y - a.Center.Y, 2))).Sum();
+                        (a, b) => Math.Sqrt(Math.Pow(b.Center.X - a.Center.X, 2) + Math.Pow(b.Center.Y - a.Center.Y, 2)))
+                        .Where(step => step <= 2 * segment.Info.SegmentLengthCm).Sum(); // a gap in the points is not wall
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(segment.TimeSeconds)}] WALL {Owner(segment.Wall)} {segment.Info.Ability} from {Where(level, segment.Center)} to {Where(level, wallSegments[^1].Center)}, {wallLength / 100:0.0} m, built in {wallSegments[^1].TimeSeconds - segment.TimeSeconds:0.0}s, stands {segment.Info.DurationSeconds:0}s");
+                        $"[{Clock(segment.TimeSeconds)}] WALL {Owner(segment.Wall)} {segment.Info.Ability} from {Where(level, segment.Center)} to {Where(level, wallSegments[^1].Center)}, {wallLength / 100:0.0} m, built in {wallSegments[^1].TimeSeconds - segment.TimeSeconds:0.0}s, {(segment.Info.DurationSeconds is { } stands ? $"stands {stands:0}s" : "switched on/off by its caster")}");
+                    break;
+
+                case ValorantWallToggled toggled:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(toggled.TimeSeconds)}] WALL {(toggled.Up ? "UP  " : "DOWN")} {Owner(toggled.Wall)} {toggled.Info.Ability} (blocks sight {(toggled.Up ? $"from {toggled.Info.UpDelaySeconds:0.0}s" : $"until {toggled.Info.DownDelaySeconds:0.0}s")} later)");
                     break;
 
                 case ValorantLastSeenSnapshot lastSeen when lastSeen.Location is { } seenAt:

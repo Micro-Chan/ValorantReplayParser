@@ -18,6 +18,10 @@ public sealed class ValorantWallsTests
             Assert.That(ValorantWalls.FromClass("GameObject_Phoenix_Q_FlameWallManager_Production_C_ClassNetCache"), Is.Null);
             Assert.That(ValorantWalls.FromClass(null), Is.Null);
             Assert.That(ValorantWalls.Blaze.DurationSeconds, Is.EqualTo(8));
+            Assert.That(ValorantWalls.FromClass("GameObject_Mage_Q_WallManager_C"), Is.SameAs(ValorantWalls.HighTide));
+            Assert.That(ValorantWalls.FromClass("GameObject_Pandemic_E_SmokeScreenManager_C"), Is.SameAs(ValorantWalls.ToxicScreen));
+            Assert.That(ValorantWalls.HighTide.DurationSeconds, Is.EqualTo(15));
+            Assert.That(ValorantWalls.ToxicScreen.Toggled, Is.True);
         });
     }
 

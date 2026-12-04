@@ -11,8 +11,11 @@ public class SmokeScreenManagerDescriptor : ExportGroupDescriptor<SmokeScreenMan
     
     public NetObjectReference Owner { get; set; }
     public NetObjectReference Instigator { get; set; }
-    public double CurrentFuelLevel { get; set; }
-    public bool WallActivated { get; set; }
+    /// <summary>Sent only when it changes (null in updates without it).</summary>
+    public double? CurrentFuelLevel { get; set; }
+
+    /// <summary>The wall is up (true) or down (false); sent only when it changes (null in updates without it).</summary>
+    public bool? WallActivated { get; set; }
     
     protected override void Configure()
     {
