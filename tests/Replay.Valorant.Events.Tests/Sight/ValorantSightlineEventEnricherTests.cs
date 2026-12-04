@@ -114,6 +114,39 @@ public sealed class ValorantSightlineEventEnricherTests
     }
 
     [Test]
+    public void BlazeWall_BlocksTheLine_UntilItFalls()
+    {
+        var sink = new CapturingSink();
+        var enricher = new ValorantSightlineEventEnricher(sink, new ValorantMapGeometryLibrary(_root));
+        Player killer = new(10, AttackTeam), victim = new(20, DefendTeam), watcher = new(21, DefendTeam);
+        enricher.Emit(new NetGuidExported(0, 1, 5, "/Game/Maps/Test/Test", 0));
+        foreach (var p in new[] { killer, victim, watcher })
+        {
+            enricher.Emit(new ValorantPlayerTeamAssigned(0, 1, p.State, null, p.Team));
+        }
+
+        // A Blaze segment across the watcher's line to the killer (the line runs from (0, 2000) to (1000, 0)).
+        var manager = new ValorantActorRef(700, "GameObject_Phoenix_Q_FlameWallManager_Production_C", "Phoenix", false, 30, 130, null);
+        var segment = new ValorantWallSegmentAdded(2f, 1, manager, ValorantWalls.Blaze, 1, new FVector(500, 1000, 0), 45);
+        enricher.Emit(segment);
+        enricher.Emit(Move(9f, killer, 1000, 0, yaw: 180));
+        enricher.Emit(Move(9f, victim, 900, 0));
+        enricher.Emit(Move(9f, watcher, 0, 2000, yaw: 300));
+        enricher.Emit(Kill(9.1f, killer, victim));
+        enricher.Emit(Move(10.5f, watcher, 0, 2000, yaw: 300)); // 8.5 s after the last segment: the wall is down
+        enricher.Complete();
+
+        var sight = sink.Events.OfType<ValorantKillSightlines>().Single().Players.Single(p => p.Player.ActorNetGuid == watcher.Guid);
+        Assert.Multiple(() =>
+        {
+            Assert.That(sight.HasLineToKiller, Is.False);
+            Assert.That(sight.KillerWall, Is.SameAs(segment));
+            Assert.That(sight.KillerSmoke, Is.Null);
+            Assert.That((double?)sight.FirstSawKillerAfterSeconds, Is.EqualTo(1.4).Within(0.01));
+        });
+    }
+
+    [Test]
     public void WithoutGeometry_NothingIsEmitted()
     {
         var sink = new CapturingSink();

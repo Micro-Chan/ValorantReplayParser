@@ -121,7 +121,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    1:32.8). Smokes block sight (2026-12-04): `ValorantSmokes` (sizes from the game files), `ValorantSmokeDeployed` /
    `Ended`, timeline `SMOKE`; the Chamber line now reads "no sight: Clove A's Ruse smoke". Cameras, decoys and
    creatures no longer count as viewers (they had produced duplicate players). Not yet: Viper's Poison Cloud (on/off
-   not decoded), ability walls (Viper, Phoenix, Harbor, Astra, Sage, Neon), doors/breakable walls by state. **Smokes paused** (user,
+   not decoded), ability walls other than Blaze (Viper, Harbor, Astra, Sage, Neon), doors/breakable walls by state.
+   **Blaze** done (2026-12-05): `ValorantWallSegmentAdded` per point of the wall manager's
+   `MulticastAddSmokeScreenPoint` (`ValorantWalls`; 44 of 44 Blaze casts across all demos have a wall), blocks
+   kill sightlines (`KillerWall`; 23658ed5 R8: Sova A's trade line blocked by Phoenix A's Blaze), timeline `WALL`,
+   viewer fire line that cuts cones. Viper's Toxic Screen uses the same RPC (descriptor already in the repo, plus
+   `ProjectileLocation`, `ValveDistance`, `CreatingProjectile`) — next with d7a4a708. **Smokes paused** (user,
    2026-12-04; away from the PC). Open viewer check for when they are back: 84e3c0a1 R9 round clock 0:58.3 (replay
    13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
    Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Is that right? Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,

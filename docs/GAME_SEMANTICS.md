@@ -175,8 +175,10 @@ Mesh really was used once.
 
 **Vision-blocking walls (user, 2026-12-05).** Phoenix's **Blaze** is a steerable wall like Harbor's High Tide, only
 shorter: its shape is a path the player curves while casting, not a fixed line. Deadlock's **Barrier Mesh does not
-block vision**, so it never cuts a sightline or view cone. Still to model as sight blockers: Blaze, High Tide, Viper
-Toxic Screen, Astra Cosmic Divide (path or line walls), Sage Barrier Orb, Neon Fast Lane (fixed shapes).
+block vision**, so it never cuts a sightline or view cone. Blaze is modelled (2026-12-05): it stands **8 s** (wiki;
+the replay's Blaze healing buff also lasts 8.0 s) after its last segment, 13.7–20 m long in 1bdffde3 (wiki: up to
+~21 m), built in ~0.5 s. Still to model as sight blockers: High Tide, Viper Toxic Screen, Astra Cosmic Divide (path or
+line walls), Sage Barrier Orb, Neon Fast Lane (fixed shapes).
 
 | Effect | Meaning |
 |---|---|

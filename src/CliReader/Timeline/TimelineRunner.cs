@@ -102,6 +102,8 @@ internal sealed class TimelineRunner
             (ValorantCallouts.Nearest(level, move.Position) is { } near ? "~" + near.Name : "?");
         var sightByKill = events.OfType<ValorantKillSightlines>().ToDictionary(sight => sight.Kill);
         var smokeEnds = events.OfType<ValorantSmokeEnded>().ToDictionary(ended => ended.Smoke.ActorNetGuid + ":" + ended.DeployedAtSeconds);
+        var walls = events.OfType<ValorantWallSegmentAdded>().GroupBy(w => (w.Wall.ActorNetGuid, w.WallNumber))
+            .ToDictionary(g => g.First(), g => g.ToList());
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -222,6 +224,13 @@ internal sealed class TimelineRunner
                     var smokeKind = smoke.Info.IsFake ? " (fake)" : smoke.Info.IsPostDeath ? " (cast while dead)" : "";
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(smoke.TimeSeconds)}] SMOKE {Owner(smoke.Smoke)} {smoke.Info.Ability}{smokeKind} {Where(level, smoke.Location)}, {smoke.Info.RadiusCm / 100:0.0#} m{smokeFor}");
+                    break;
+
+                case ValorantWallSegmentAdded segment when walls.TryGetValue(segment, out var wallSegments):
+                    var wallLength = segment.Info.SegmentLengthCm + wallSegments.Zip(wallSegments.Skip(1),
+                        (a, b) => Math.Sqrt(Math.Pow(b.Center.X - a.Center.X, 2) + Math.Pow(b.Center.Y - a.Center.Y, 2))).Sum();
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(segment.TimeSeconds)}] WALL {Owner(segment.Wall)} {segment.Info.Ability} from {Where(level, segment.Center)} to {Where(level, wallSegments[^1].Center)}, {wallLength / 100:0.0} m, built in {wallSegments[^1].TimeSeconds - segment.TimeSeconds:0.0}s, stands {segment.Info.DurationSeconds:0}s");
                     break;
 
                 case ValorantLastSeenSnapshot lastSeen when lastSeen.Location is { } seenAt:
@@ -426,6 +435,7 @@ internal sealed class TimelineRunner
                     ? after <= 0 ? " (had sight)" : string.Create(CultureInfo.InvariantCulture, $" (after {after:0.0}s)")
                     : p.HasLineToKiller ? string.Create(CultureInfo.InvariantCulture, $" (clear line, looking {p.KillerOffCentreDegrees:0}° away)")
                     : p.KillerSmoke is { } smoke ? $" (no sight: {Owner(smoke.Smoke)}'s {smoke.Info.Ability} smoke)"
+                    : p.KillerWall is { } wall ? $" (no sight: {Owner(wall.Wall)}'s {wall.Info.Ability} wall)"
                     : p.KillerBlocker is { } blocker ? $" (no sight: {blocker})" : " (no sight)")
                 + (p.HasLineToKiller && p.FirstSawKillerAfterSeconds is > 0
                     ? string.Create(CultureInfo.InvariantCulture, $" [line at kill, looking {p.KillerOffCentreDegrees:0}° away]") : "")).ToList();

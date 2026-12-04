@@ -213,6 +213,18 @@ scale ≈0.026) is the rendering shell, not the size. Viper's Poison Cloud (`Gam
 one actor for the whole time the orb is down (130 s seen); on/off is not in a decoded property (only effect-manager
 updates), so it is left out.
 
+## Walls (Phoenix Blaze)
+
+Blaze is one persistent manager actor per Phoenix (`GameObject_Phoenix_Q_FlameWallManager_Production_C`, export
+fields `Owner`, `Instigator` and two unnamed handles) plus a `Projectile_Phoenix_Q_FlameWall_ThroughWall` per cast. The
+wall itself arrives as the manager's class-net-cache RPC `MulticastAddSmokeScreenPoint` (handle 1; handle 0 is
+`BeginBuildingWall`), one per segment, ~25 a second while it is built: parameters `249` (normalized quaternion, yaw =
+the direction the wall runs), `Translation` (segment centre, ~1 m above the ground), `Scale3D` (1, 1, 1). 657 bits,
+fully consumed on every call (94/94 in 1bdffde3, also on 13.10). Points are 125 cm apart (a dropped call leaves a
+gap); a wall is 11–16 points. The end is not sent: the wall stands 8 s after its last point. Viper's Toxic Screen
+manager (`GameObject_Pandemic_E_SmokeScreenManager_C`) has the same RPC with three more parameters
+(`ProjectileLocation`, `ValveDistance`, `CreatingProjectile`) and `CurrentFuelLevel` / `WallActivated` properties.
+
 ## Ability casts
 
 - Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for

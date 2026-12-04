@@ -24,6 +24,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
     private readonly HashSet<uint> _dead = [];
     private readonly List<Pending> _pending = [];
     private readonly Dictionary<uint, ValorantSmokeDeployed> _smokes = [];
+    private readonly Dictionary<(uint Manager, int Number), List<ValorantWallSegmentAdded>> _walls = [];
     private ValorantMapGeometry? _geometry;
     private bool _mapResolved;
 
@@ -52,6 +53,15 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
             case ValorantSmokeEnded ended:
                 _smokes.Remove(ended.Smoke.ActorNetGuid);
                 break;
+            case ValorantWallSegmentAdded segment:
+                var key = (segment.Wall.ActorNetGuid, segment.WallNumber);
+                if (!_walls.TryGetValue(key, out var segments))
+                {
+                    _walls[key] = segments = [];
+                }
+
+                segments.Add(segment);
+                break;
             case ValorantPlayerTeamAssigned team:
                 _teamByPlayerState[team.PlayerStateNetGuid] = team.TeamNetGuid;
                 break;
@@ -59,6 +69,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 FlushAll();
                 _dead.Clear();
                 _smokes.Clear();
+                _walls.Clear();
                 break;
             case ValorantKill kill when _geometry is not null && kill.Killer is { } killer &&
                                         killer.ActorNetGuid != kill.Victim.ActorNetGuid && // not self-kills (spike, falls)
@@ -84,7 +95,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
     private void Start(ValorantKill kill, ValorantPlayerMovement killerMove, ValorantPlayerMovement victimMove)
     {
         var victimTeam = TeamOf(kill.Victim);
-        var smokes = Smokes(kill.TimeSeconds);
+        var smokes = Obstacles(kill.TimeSeconds);
         var players = new List<PlayerSight>();
         foreach (var move in _moves.Values)
         {
@@ -109,7 +120,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 isVictimTeammate && seesKiller ? 0f : null,
                 lineToKiller.Visible ? null : MeshName(lineToKiller.Blocker), isVictimTeammate,
                 lineToKiller.Visible, lineToVictim.Visible, killerInView.OffCentre,
-                lineToKiller.Sphere?.Tag as ValorantSmokeDeployed));
+                lineToKiller.Obstacle?.Tag as ValorantSmokeDeployed, lineToKiller.Obstacle?.Tag as ValorantWallSegmentAdded));
         }
 
         _pending.Add(new Pending(kill, killerMove.Position, victimMove.Position, players));
@@ -145,7 +156,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 if (_moves.TryGetValue(player.Player.ActorNetGuid, out var mine) && _moves.TryGetValue(killerGuid, out var theirs) &&
                     ValorantSightlines.ViewOffset(mine.Position, mine.CrouchAmount, mine.ViewYaw, mine.ViewPitch, theirs.Position, theirs.CrouchAmount).OnScreen &&
                     ValorantSightlines.Check(
-                        _geometry!, mine.Position, mine.CrouchAmount, theirs.Position, theirs.CrouchAmount, Smokes(move.TimeSeconds)).Visible)
+                        _geometry!, mine.Position, mine.CrouchAmount, theirs.Position, theirs.CrouchAmount, Obstacles(move.TimeSeconds)).Visible)
                 {
                     player.FirstSawKillerAfter = move.TimeSeconds - pending.Kill.TimeSeconds;
                 }
@@ -181,12 +192,31 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
             pending.VictimPosition,
             pending.Players.Select(p => new ValorantKillSight(
                 p.Player, p.Position, p.SeesKiller, p.SeesVictim, p.FirstSawKillerAfter, p.KillerBlocker,
-                p.HasLineToKiller, p.HasLineToVictim, p.KillerOffCentre, p.KillerSmoke)).ToList()));
+                p.HasLineToKiller, p.HasLineToVictim, p.KillerOffCentre, p.KillerSmoke, p.KillerWall)).ToList()));
 
-    /// <summary>Smokes up at <paramref name="time"/>, at their size then (growing while they form).</summary>
-    private List<ValorantSightSphere>? Smokes(float time)
+    /// <summary>
+    /// Smokes up at <paramref name="time"/>, at their size then (growing while they form), and wall segments placed by
+    /// then whose wall still stands (until its duration after its latest segment).
+    /// </summary>
+    private List<ValorantSightObstacle>? Obstacles(float time)
     {
-        List<ValorantSightSphere>? spheres = null;
+        List<ValorantSightObstacle>? spheres = null;
+        foreach (var wall in _walls.Values)
+        {
+            var placed = wall.Where(s => s.TimeSeconds <= time).ToList();
+            if (placed.Count == 0 || time - placed[^1].TimeSeconds > placed[^1].Info.DurationSeconds)
+            {
+                continue;
+            }
+
+            foreach (var segment in placed)
+            {
+                var (start, end) = segment.Ends;
+                (spheres ??= []).Add(new ValorantSightWall(start, end, segment.Center.Z - WallBelowPointCm,
+                    segment.Center.Z + segment.Info.HeightCm, segment));
+            }
+        }
+
         foreach (var smoke in _smokes.Values)
         {
             var radius = smoke.Info.RadiusAt(time - smoke.TimeSeconds);
@@ -198,6 +228,9 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
 
         return spheres;
     }
+
+    /// <summary>How far a wall reaches below its points (they sit about 1 m above the ground).</summary>
+    private const double WallBelowPointCm = 150;
 
     /// <summary>A post-death form (Clove's Not Dead Yet body) is a separate actor; it is not a living player.</summary>
     private static bool IsDeadForm(ValorantActorRef player) =>
@@ -228,7 +261,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
     private sealed class PlayerSight(
         ValorantActorRef player, FVector position, bool seesKiller, bool seesVictim, float? firstSawKillerAfter,
         string? killerBlocker, bool isVictimTeammate, bool hasLineToKiller, bool hasLineToVictim, double killerOffCentre,
-        ValorantSmokeDeployed? killerSmoke)
+        ValorantSmokeDeployed? killerSmoke, ValorantWallSegmentAdded? killerWall)
     {
         public ValorantActorRef Player { get; } = player;
         public FVector Position { get; } = position;
@@ -241,5 +274,6 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
         public bool HasLineToVictim { get; } = hasLineToVictim;
         public double KillerOffCentre { get; } = killerOffCentre;
         public ValorantSmokeDeployed? KillerSmoke { get; } = killerSmoke;
+        public ValorantWallSegmentAdded? KillerWall { get; } = killerWall;
     }
 }

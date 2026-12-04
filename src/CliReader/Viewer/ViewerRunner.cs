@@ -118,6 +118,16 @@ internal sealed class ViewerRunner
         var smokeEnds = events.OfType<ValorantSmokeEnded>()
             .GroupBy(e => (e.Smoke.ActorNetGuid, e.DeployedAtSeconds)).ToDictionary(g => g.Key, g => g.First().TimeSeconds);
         var plants = new List<object[]>();
+        // Walls: [first point time, time it falls, owner, ability, flat [seconds after the first point, x, y] per segment].
+        var walls = events.OfType<ValorantWallSegmentAdded>().GroupBy(w => (w.Wall.ActorNetGuid, w.WallNumber)).Select(g =>
+        {
+            var first = g.First();
+            return new object[]
+            {
+                T(first.TimeSeconds), T(g.Last().TimeSeconds + (float)first.Info.DurationSeconds), Player(first.Wall), first.Info.Ability,
+                g.SelectMany(w => new object[] { T(w.TimeSeconds - first.TimeSeconds), (int)Math.Round(w.Center.X / 10), (int)Math.Round(w.Center.Y / 10) }).ToArray(),
+            };
+        }).ToList();
         var uses = new List<object[]>();
         ValorantRoundPhase? lastPhase = null;
         var lastPhaseTime = float.MinValue;
@@ -245,6 +255,7 @@ internal sealed class ViewerRunner
             ["rounds"] = rounds,
             ["kills"] = kills,
             ["smokes"] = smokes,
+            ["walls"] = walls,
             ["plants"] = plants,
             ["uses"] = uses,
             ["view"] = geometry is null ? null : new Dictionary<string, object?>

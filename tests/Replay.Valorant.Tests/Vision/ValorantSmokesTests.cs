@@ -72,7 +72,7 @@ public sealed class ValorantSmokesTests
             {
                 Assert.That(blocked.Visible, Is.False);
                 Assert.That(blocked.Blocker, Is.Null);
-                Assert.That(blocked.Sphere?.Tag, Is.EqualTo("ruse"));
+                Assert.That(blocked.Obstacle?.Tag, Is.EqualTo("ruse"));
                 Assert.That(clear.Visible, Is.True);
             });
         }

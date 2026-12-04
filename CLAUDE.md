@@ -35,7 +35,7 @@ Keep those files current: when a fact is confirmed, a question settled or work l
 dotnet build ValorantReplayParser.sln -c Release
 dotnet test ValorantReplayParser.sln -c Release
 dotnet run --project src/CliReader/CliReader.csproj -c Release -- timeline "<file.vrf>" -o timeline.txt   # human-readable match timeline
-dotnet run --project src/CliReader/CliReader.csproj -c Release -- viewer "<file.vrf>" -o match.html  # 2D replay page (minimap, players, smokes)
+dotnet run --project src/CliReader/CliReader.csproj -c Release -- viewer "<file.vrf>" -o match.html  # 2D replay page (minimap, players, smokes, walls)
 dotnet run --project src/CliReader/CliReader.csproj -c Release -- log    "<file.vrf>"
 dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.vrf>" --output "<dir>"
 ```
@@ -71,7 +71,7 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
    `ValorantActorDirectory` resolves any actor to `ValorantActorRef` (agent, player state, PUUID; utility → owner).
    `Rounds/ValorantTeamEventEnricher` (teams, player teams, round decided) feeds
    `Combat/ValorantCombatEventEnricher` (damage, kills, assists), which feeds `Effects/ValorantGameplayEffectEventEnricher`
-   (buffs/debuffs, spike planted), then `Vision/ValorantSmokeEventEnricher` (smokes; sizes in `Replay.Valorant/Vision/ValorantSmokes`), then `Sight/ValorantSightlineEventEnricher` (kill sightlines; needs a `ValorantMapGeometryLibrary`), then `Vision/ValorantVisionEventEnricher` (ability reveals, minimap last-seen markers), then `Abilities/ValorantTabletEventEnricher` (map tablets), then `Abilities/ValorantUtilityEventEnricher` (utility used), then `Rounds/ValorantUltPointEventEnricher` (ult points with a cause), then the consumer.
+   (buffs/debuffs, spike planted), then `Vision/ValorantSmokeEventEnricher` (smokes, sizes in `Replay.Valorant/Vision/ValorantSmokes`; Blaze wall segments, `ValorantWalls`), then `Sight/ValorantSightlineEventEnricher` (kill sightlines; needs a `ValorantMapGeometryLibrary`), then `Vision/ValorantVisionEventEnricher` (ability reveals, minimap last-seen markers), then `Abilities/ValorantTabletEventEnricher` (map tablets), then `Abilities/ValorantUtilityEventEnricher` (utility used), then `Rounds/ValorantUltPointEventEnricher` (ult points with a cause), then the consumer.
    `Replay.Valorant/Abilities/ValorantAbilities` is the ability lookup (class → agent, key, name, role).
    `Replay.Valorant/Abilities/ValorantEffects` is the confirmed effect-meaning lookup (`ValorantGameplayEffect.Info`).
    `Replay.Valorant/Maps/ValorantMapObjects` names map objects (panels, switches) and map codenames;
