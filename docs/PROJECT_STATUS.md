@@ -132,7 +132,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    84e3c0a1 published as a claude.ai artifact (slug e0c7cf60-8c3b-428c-806c-b70146da4e19) for the user's phone. Not
    yet: wall smokes (Viper Toxic Screen, Harbor High Tide, Astra Cosmic Divide: each a manager actor whose shape is not
    decoded; only in d7a4a708), Viper's Poison Cloud on/off, other utility (mollies, walls, traps), health/economy,
-   loading several replays. Waiting on the user's first impressions.
+   loading several replays. 2026-12-05 (user asks): agent minimap icons instead of letters (valorant-api.com
+   `minimapPortrait`, 64 px, cached in LocalAppData/ValorantReplayParser/agents); view cones reach the first wall
+   (25 level rays at eye height per sample from the local geometry, one byte each in 25 cm units, ≤63.75 m; smokes
+   cut on the page; doors and ability walls not included; page grows to ~7 MB); in-game style kill feed top right of
+   the map with assist icons, team-coloured. Second private artifact: 1bdffde3 (Summit), slug
+   557f7156-ba1a-43c7-bc94-57ffd04c336f.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it

@@ -29,7 +29,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:0 m
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .hud{position:absolute;left:10px;top:8px;pointer-events:none;display:flex;gap:10px;align-items:baseline;text-shadow:0 1px 3px #000a}
 .clock{font-size:34px;font-weight:700;color:#fff}.phase{font-size:13px;color:#fff;opacity:.85}
-.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px}
+.kf{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;max-width:calc(100% - 150px)}
+.kf div{display:flex;align-items:center;gap:5px;background:#0b131bd9;color:#fff;border-radius:4px;padding:2px 6px;font:600 13px/1 Inter,sans-serif;white-space:nowrap;border-left:4px solid;border-right:4px solid}
+.kf img,.kf .ic{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:10px}
+.kf .as{display:flex;gap:2px}.kf .as img,.kf .as .ic{width:16px;height:16px;border:2px solid;font-size:8px}
+.kf .arrow{opacity:.75;font-size:12px}.kf .hs{color:#f5b83d;font-size:11px}
+@media(max-width:600px){.kf div{font-size:11px;padding:2px 4px}.kf img,.kf .ic{width:18px;height:18px}.kf .as img,.kf .as .ic{width:13px;height:13px}}
 button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offset:2px}
 .zoom button{background:#0f1923cc;color:#fff;border-color:#ffffff33;padding:0}
@@ -50,7 +56,8 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:10px;
 section h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
 .team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px}
 .pl{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:8px;border:1px solid transparent;background:none;min-height:56px;font-size:12px}
-.pl .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px}
+.pl .dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;border:2px solid;overflow:hidden}
+.pl .dot img{width:100%;height:100%;display:block}
 .pl.dead{opacity:.35}.pl.sel{border-color:var(--ink)}
 .feed{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto;font-size:13px}
 .feed li{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);cursor:pointer}
@@ -76,6 +83,7 @@ section h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
     <div class="fig" id="fig">
       <canvas id="cv" aria-label="Minimap with player positions"></canvas>
       <div id="load">Loading…</div>
+      <div class="kf" id="kf" aria-label="Kill feed" aria-live="polite"></div>
       <div class="hud"><span class="clock" id="clock">0:00</span><span class="phase" id="phase"></span></div>
       <div class="zoom">
         <button id="zin" aria-label="Zoom in">+</button>
@@ -93,6 +101,9 @@ section h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
         <option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option>
         <option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option>
       </select>
+      <select id="cones" aria-label="View cones">
+        <option value="wall" selected>Cones to walls</option><option value="short">Short cones</option><option value="off">No cones</option>
+      </select>
       <div class="scrub"><div class="track" id="track"><i class="fill" id="fill"></i></div><div class="knob" id="knob"></div>
         <input type="range" id="seek" min="0" max="1" step="0.05" value="0" aria-label="Replay time"></div>
     </div>
@@ -104,7 +115,7 @@ section h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
     <section><h2>Utility this round</h2><ul class="feed" id="uses"></ul></section>
   </aside>
 </main>
-<p class="note">Positions are sampled 8 times a second. Smokes are drawn at the size that blocks sight, growing while they form. Team A started on defence. Not shown yet: Viper's Poison Cloud and wall smokes (Toxic Screen, High Tide, Cosmic Divide).</p>
+<p class="note">Positions are sampled 8 times a second. View cones show the 103° field of view; with map geometry they reach the first wall at eye height and stop at smokes (ability walls and doors are not included). Smokes are drawn at the size that blocks sight, growing while they form. Team A started on defence. Not shown yet: Viper's Poison Cloud and wall smokes (Toxic Screen, High Tide, Cosmic Divide).</p>
 <script id="replay-data">const EMBEDDED = /*REPLAY_DATA*/null;</script>
 <script>
 {
@@ -113,7 +124,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 const TEAM = { A: '#1fb89c', B: '#ff4655' };
 const FOV = 103 * Math.PI / 180;
-let D, P = [], T = 0, playing = false, speed = 4, follow = -1, view = { z: 1, x: 0, y: 0 }, last = 0;
+let D, P = [], T = 0, playing = false, speed = 4, follow = -1, view = { z: 1, x: 0, y: 0 }, last = 0, cones = 'wall';
 const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig');
 let img = null, W = 0, H = 0, dpr = 1;
 
@@ -132,8 +143,13 @@ function start(data) {
       t[k] = tick / D.rate; x[k] = a[k * 4 + 1] * 10; y[k] = a[k * 4 + 2] * 10;
       const yaw = a[k * 4 + 3]; g[k] = yaw >= 1000 ? 1 : 0; w[k] = (yaw % 1000) * Math.PI / 180;
     }
-    return { ...p, i, t, x, y, w, g, label: p.agent.slice(0, 2) };
+    // View rays: D.view.rays bytes per sample, distances in D.view.unit cm, left to right across the field of view.
+    const rays = D.view?.players?.[i] ? Uint8Array.from(atob(D.view.players[i]), ch => ch.charCodeAt(0)) : null;
+    let icon = null;
+    if (p.icon) { icon = new Image(); icon.onload = draw; icon.src = p.icon; }
+    return { ...p, i, t, x, y, w, g, rays: rays && rays.length === n * D.view.rays ? rays : null, icon, src: p.icon, label: p.agent.slice(0, 2) };
   });
+  if (!P.some(p => p.rays)) { $('cones').querySelector('[value=wall]').remove(); cones = 'short'; }
   D.deaths = D.kills.map(k => ({ t: k[0], v: k[2] }));
   if (D.map.image) { img = new Image(); img.onload = draw; img.src = D.map.image; }
   if (D.map.xm == null) fitBounds();
@@ -169,9 +185,9 @@ function pos(p, t) {
   if (k + 1 < a.length && a[k + 1] - a[k] < 1) {
     const f = (t - a[k]) / (a[k + 1] - a[k]);
     let dw = p.w[k + 1] - p.w[k]; if (dw > Math.PI) dw -= 2 * Math.PI; if (dw < -Math.PI) dw += 2 * Math.PI;
-    return { x: p.x[k] + (p.x[k + 1] - p.x[k]) * f, y: p.y[k] + (p.y[k + 1] - p.y[k]) * f, w: p.w[k] + dw * f, ghost: p.g[k], stale: 0 };
+    return { x: p.x[k] + (p.x[k + 1] - p.x[k]) * f, y: p.y[k] + (p.y[k + 1] - p.y[k]) * f, w: p.w[k] + dw * f, ghost: p.g[k], stale: 0, k: f < .5 ? k : k + 1 };
   }
-  return { x: p.x[k], y: p.y[k], w: p.w[k], ghost: p.g[k], stale };
+  return { x: p.x[k], y: p.y[k], w: p.w[k], ghost: p.g[k], stale, k };
 }
 function deadAt(i, t, r) { const from = r ? r.buy : 0; return D.deaths.find(d => d.v === i && d.t >= from && d.t <= t) || null; }
 
@@ -182,10 +198,12 @@ function draw() {
   if (img && img.complete) { ctx.globalAlpha = .9; ctx.drawImage(img, ox, oy, s, s); ctx.globalAlpha = 1; }
   const r = roundAt(T), from = r ? r.buy : 0, until = r ? (r.end ?? Infinity) : Infinity;
   // Smokes: sight-blocking spheres, growing while they form.
+  const live = [];
   for (const m of D.smokes) {
     const [t0, t1, x, y, rad, owner, , delay, expand] = m;
     if (T < t0 + delay || T >= t1) continue;
     const grow = expand > 0 ? Math.min(1, (T - t0 - delay) / expand) : 1;
+    live.push([x * 10, y * 10, rad * 10 * grow]);
     const [px, py] = toPx(x * 10, y * 10), pr = cmToPx(rad * 10 * grow);
     const team = D.players[owner]?.team, c = TEAM[team] || '#9aa4ad';
     ctx.beginPath(); ctx.arc(px, py, pr, 0, 7);
@@ -209,8 +227,13 @@ function draw() {
     ctx.globalAlpha = 1 - (T - k[0]) / 1.5; ctx.strokeStyle = TEAM[P[k[1]].team]; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  // Players: view cone, disc, agent letters; dead players as a cross where they fell.
-  const dot = Math.max(8, Math.min(14, 9 * Math.sqrt(view.z)));
+  // Players: view cone, disc with the agent's icon; dead players as a cross where they fell.
+  const dot = Math.max(9, Math.min(16, 10 * Math.sqrt(view.z)));
+  if (cones === 'wall') for (const p of P) {
+    if (deadAt(p.i, T, r)) continue;
+    const q = pos(p, T); if (!q || q.stale > 5 || q.ghost) continue;
+    fan(p, q, live);
+  }
   for (const p of P) {
     const death = deadAt(p.i, T, r), c = TEAM[p.team];
     if (death) {
@@ -224,15 +247,49 @@ function draw() {
     // View direction (cos yaw, sin yaw) in world x/y, through the map transform (u from y, v from x).
     const [px, py] = toPx(q.x, q.y), dir = Math.atan2(Math.cos(q.w) * D.map.ym, Math.sin(q.w) * D.map.xm);
     ctx.globalAlpha = q.stale > .6 ? .45 : 1;
-    ctx.fillStyle = c + '33'; ctx.beginPath(); ctx.moveTo(px, py);
-    ctx.arc(px, py, dot * 5, dir - FOV / 2, dir + FOV / 2); ctx.closePath(); ctx.fill();
+    if (cones === 'short' || (cones === 'wall' && !p.rays)) {
+      ctx.fillStyle = c + '33'; ctx.beginPath(); ctx.moveTo(px, py);
+      ctx.arc(px, py, dot * 5, dir - FOV / 2, dir + FOV / 2); ctx.closePath(); ctx.fill();
+    } else if (cones === 'wall') {
+      // A short tick marks where the player is aiming.
+      ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath();
+      ctx.moveTo(px + Math.cos(dir) * dot, py + Math.sin(dir) * dot); ctx.lineTo(px + Math.cos(dir) * dot * 1.8, py + Math.sin(dir) * dot * 1.8); ctx.stroke();
+    }
     ctx.beginPath(); ctx.arc(px, py, dot, 0, 7); ctx.fillStyle = q.ghost ? '#0000' : c; ctx.fill();
-    ctx.lineWidth = p.i === follow ? 3 : 1.5; ctx.strokeStyle = p.i === follow ? '#fff' : q.ghost ? c : '#0b131b'; ctx.stroke();
-    ctx.fillStyle = q.ghost ? c : '#fff'; ctx.font = `700 ${Math.round(dot * 1.05)}px "Barlow Condensed",sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.label, px, py + 1);
+    if (p.icon && p.icon.complete && p.icon.naturalWidth) {
+      ctx.save(); ctx.clip(); if (q.ghost) ctx.globalAlpha *= .45;
+      ctx.drawImage(p.icon, px - dot, py - dot, dot * 2, dot * 2); ctx.restore();
+      ctx.beginPath(); ctx.arc(px, py, dot, 0, 7);
+    } else {
+      ctx.fillStyle = q.ghost ? c : '#fff'; ctx.font = `700 ${Math.round(dot * 1.05)}px "Barlow Condensed",sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.label, px, py + 1);
+    }
+    ctx.lineWidth = p.i === follow ? 3.5 : 2.5; ctx.strokeStyle = p.i === follow ? '#fff' : c; ctx.stroke();
     ctx.globalAlpha = 1;
   }
   ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
+
+// The field of view cut at the first wall (from the nearest sample's rays) and at the first smoke.
+function fan(p, q, smokes) {
+  const n = D.view.rays, fov = D.view.fov * Math.PI / 180, unit = D.view.unit, k = q.k, x0 = p.x[k], y0 = p.y[k], w0 = p.w[k];
+  const [px, py] = toPx(q.x, q.y);
+  ctx.beginPath(); ctx.moveTo(px, py);
+  for (let j = 0; j < n; j++) {
+    const a = w0 + fov * (j / (n - 1) - .5), ux = Math.cos(a), uy = Math.sin(a);
+    let d = p.rays[k * n + j] * unit;
+    for (const [cx, cy, cr] of smokes) {
+      const ox = cx - x0, oy = cy - y0, b = ox * ux + oy * uy, c2 = ox * ox + oy * oy - cr * cr;
+      if (c2 <= 0) { d = 0; break; }
+      const disc = b * b - c2; if (disc < 0 || b < 0) continue;
+      const t = b - Math.sqrt(disc); if (t < d) d = t;
+    }
+    const [ex, ey] = toPx(x0 + ux * d, y0 + uy * d); ctx.lineTo(ex, ey);
+  }
+  ctx.closePath();
+  const c = TEAM[p.team];
+  ctx.fillStyle = c + (p.i === follow ? '40' : '1f'); ctx.fill();
+  ctx.strokeStyle = c + (p.i === follow ? 'cc' : '55'); ctx.lineWidth = 1; ctx.stroke();
 }
 
 function hud() {
@@ -250,7 +307,25 @@ function hud() {
   const f = T / D.length * 100; $('fill').style.width = f + '%'; $('knob').style.left = f + '%'; $('seek').value = T;
   document.querySelectorAll('.rounds button').forEach(b => b.classList.toggle('on', r && +b.dataset.n === r.n));
   feeds(r);
+  killfeed(r);
   P.forEach(p => $('pl' + p.i).classList.toggle('dead', !!deadAt(p.i, T, r)));
+}
+
+// In-game style kill feed over the map: kills of the last 6 s of this round, newest at the bottom.
+let kfKey = '';
+function killfeed(r) {
+  const from = r ? r.buy : 0, list = D.kills.filter(k => k[0] >= from && k[0] <= T && T - k[0] <= 6).slice(-6);
+  const key = list.map(k => k[0]).join(); if (key === kfKey) return; kfKey = key;
+  const face = (i, cls = '') => { const p = P[i], c = TEAM[p.team];
+    return p.src ? `<img class="${cls}" src="${esc(p.src)}" alt="" style="border-color:${c};background:${c}">` : `<span class="ic ${cls}" style="background:${c};border-color:${c}">${esc(p.label)}</span>`; };
+  $('kf').innerHTML = list.map(k => {
+    const [, killer, victim, head, assists = []] = k, v = P[victim];
+    const left = killer >= 0 ? P[killer] : null;
+    const by = left ? `${face(killer)}<span style="color:${TEAM[left.team]}">${esc(left.agent)}</span>` +
+      (assists.length ? `<span class="as" title="Assists">+${assists.map(a => face(a)).join('')}</span>` : '') : '<span>spike / self</span>';
+    return `<div style="border-left-color:${left ? TEAM[left.team] : '#888'};border-right-color:${TEAM[v.team]}">${by}` +
+      `<span class="arrow">${head ? '<span class="hs">◎</span>' : '→'}</span><span style="color:${TEAM[v.team]}">${esc(v.agent)}</span>${face(victim)}</div>`;
+  }).join('');
 }
 
 let feedKey = '';
@@ -260,7 +335,7 @@ function feeds(r) {
   const who = i => i < 0 ? '<span>spike / self</span>' : `<span class="t${P[i].team.toLowerCase()}">${esc(P[i].agent)} ${esc(P[i].team)}</span>`;
   const stamp = t => r && r.live != null && t >= r.live ? fmt(100 - (t - r.live)) : 'buy';
   $('kills').innerHTML = kills.length ? kills.slice().reverse().map(k =>
-    `<li data-t="${k[0]}"><time>${stamp(k[0])}</time><span>${who(k[1])} killed ${who(k[2])}${k[3] ? ' (head)' : ''}</span></li>`).join('')
+    `<li data-t="${k[0]}"><time>${stamp(k[0])}</time><span>${who(k[1])} killed ${who(k[2])}${k[3] ? ' (head)' : ''}${k[4]?.length ? ' · assists ' + k[4].map(who).join(', ') : ''}</span></li>`).join('')
     : '<li class="empty">No kills yet</li>';
   $('uses').innerHTML = uses.length ? uses.slice().reverse().slice(0, 40).map(u =>
     `<li data-t="${u[0]}"><time>${stamp(u[0])}</time><span>${u[1] >= 0 ? who(u[1]) : ''} ${esc(u[2])}</span></li>`).join('')
@@ -272,7 +347,7 @@ function buildRounds() {
 }
 function buildPlayers() {
   $('players').innerHTML = ['A', 'B'].map(t => `<div class="team">${P.filter(p => p.team === t).map(p =>
-    `<button class="pl" id="pl${p.i}" data-i="${p.i}"><span class="dot" style="background:${TEAM[t]}">${esc(p.label)}</span>${esc(p.agent)}</button>`).join('')}</div>`).join('');
+    `<button class="pl" id="pl${p.i}" data-i="${p.i}"><span class="dot" style="background:${TEAM[t]};border-color:${TEAM[t]}">${p.src ? `<img src="${esc(p.src)}" alt="">` : esc(p.label)}</span>${esc(p.agent)}</button>`).join('')}</div>`).join('');
 }
 function markRounds() {
   $('track').insertAdjacentHTML('beforeend', D.rounds.map(r => r.live != null && r.end != null
@@ -293,6 +368,7 @@ function zoom(f, cx = W / 2, cy = H / 2) { const z = Math.max(1, Math.min(8, vie
 
 $('play').onclick = () => setPlay(!playing);
 $('speed').onchange = e => speed = +e.target.value;
+$('cones').onchange = e => { cones = e.target.value; draw(); };
 $('seek').oninput = e => seek(+e.target.value);
 $('prevr').onclick = () => jumpRound(-1); $('nextr').onclick = () => jumpRound(1);
 $('prevk').onclick = () => jumpKill(-1); $('nextk').onclick = () => jumpKill(1);

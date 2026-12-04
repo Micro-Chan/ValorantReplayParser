@@ -73,7 +73,10 @@
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
 - `viewer` CLI command: a self-contained 2D replay page with players and view directions on the minimap, smokes,
-  kills, the spike, kill and utility feeds per round, round and kill jumps and adjustable playback speed.
+  kills, the spike, kill and utility feeds per round, round and kill jumps and adjustable playback speed. Players
+  show the agents' minimap icons (from valorant-api.com, cached); an in-game style kill feed over the map shows killer,
+  assisters and victim in team colours; with local map geometry (`--maps`) each 103° view cone reaches the first wall
+  at eye height and stops at smokes.
 - Smokes: `ValorantSmokeDeployed` / `ValorantSmokeEnded` (who cast which smoke, where, for how long) for Brimstone,
   Omen, Clove, Jett, Astra (and Dissipate), Harbor and Miks, with the sight-blocking radius from the game files
   (`ValorantSmokes`). They block kill sightlines (`ValorantKillSight.KillerSmoke`); the timeline prints `SMOKE` lines

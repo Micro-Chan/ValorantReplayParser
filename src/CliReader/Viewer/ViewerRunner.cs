@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -14,6 +13,8 @@ using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.Events.Vision;
 using Replay.Valorant.Maps;
+using Replay.Valorant.Maps.Geometry;
+using Replay.Models.Unreal;
 
 namespace CliReader.Viewer;
 
@@ -21,16 +22,29 @@ namespace CliReader.Viewer;
 /// <param name="OutputPath">The HTML file to write (or the JSON file with <paramref name="JsonOnly"/>).</param>
 /// <param name="MinimapCache">Where minimaps from valorant-api.com are cached.</param>
 /// <param name="JsonOnly">Write only the replay data (for a viewer page that loads <c>replay.json</c>).</param>
-internal sealed record ViewerOptions(string ReplayPath, string OutputPath, string MinimapCache, bool JsonOnly = false);
+/// <param name="MapsFolder">
+/// Locally extracted map geometry (one folder per map codename). When the replay's map is there, view cones reach the
+/// first wall instead of a fixed length.
+/// </param>
+internal sealed record ViewerOptions(string ReplayPath, string OutputPath, string MinimapCache, bool JsonOnly = false, string? MapsFolder = null);
 
 /// <summary>
 /// Writes a self-contained 2D replay page: the minimap with every player's position and view direction over time,
 /// smokes, kills, plants and ability uses, with round navigation and playback speed. No player ids are included.
+/// With map geometry, each position sample carries a fan of view rays (<see cref="Rays"/> across the 103° field of
+/// view, at eye height) cut at the first sight-blocking surface, so the page draws what the player could see up to the
+/// walls (smokes are cut on the page). Only these distances are written, never the geometry.
 /// </summary>
 internal sealed class ViewerRunner
 {
     /// <summary>Position samples per second kept per player (the page interpolates between them).</summary>
     private const int SamplesPerSecond = 8;
+
+    /// <summary>View rays per sample, spread evenly across the horizontal field of view.</summary>
+    internal const int Rays = 25;
+
+    /// <summary>Ray length unit in cm: one byte per ray, so rays reach 255 × 25 cm = 63.75 m.</summary>
+    internal const int RayUnitCm = 25;
 
     public int Run(ViewerOptions options)
     {
@@ -44,7 +58,11 @@ internal sealed class ViewerRunner
 
         enricher.Complete();
         var level = result.Metadata.ReplayHeader.LevelNamesAndTimes.Select(entry => entry.LevelName).FirstOrDefault();
-        var json = BuildJson(result, events, Minimaps.Find(level, options.MinimapCache), level);
+        var geometry = options.MapsFolder is { } folder && level is not null ? new ValorantMapGeometryLibrary(folder).Get(level) : null;
+        Console.WriteLine(geometry is null ? "No map geometry for this map: view cones keep a fixed length." : $"Map geometry: {geometry.TriangleCount:N0} triangles.");
+        var minimap = Minimaps.Find(level, options.MinimapCache);
+        var json = BuildJson(result, events, minimap, level, geometry,
+            agents => AgentIcons.Find(agents, Path.Combine(Path.GetDirectoryName(options.MinimapCache) ?? options.MinimapCache, "agents")));
         if (options.JsonOnly)
         {
             File.WriteAllText(options.OutputPath, json);
@@ -68,7 +86,13 @@ internal sealed class ViewerRunner
         return reader.ReadToEnd();
     }
 
-    internal static string BuildJson(ValorantReplayReadResult result, IReadOnlyList<ReplayEvent> events, Minimap? minimap, string? level)
+    internal static string BuildJson(
+        ValorantReplayReadResult result,
+        IReadOnlyList<ReplayEvent> events,
+        Minimap? minimap,
+        string? level,
+        ValorantMapGeometry? geometry = null,
+        Func<IEnumerable<string>, Dictionary<string, string>>? icons = null)
     {
         var teams = TeamSplit.FromGame(events) ??
                     TeamSplit.FromKills(events.OfType<ValorantKill>())
@@ -83,6 +107,7 @@ internal sealed class ViewerRunner
         var lastTick = new int[subjects.Count];
         Array.Fill(lastTick, -1);
         var lastAbsoluteTick = new int[subjects.Count];
+        var eyes = subjects.Select(_ => new List<(FVector Eye, double Yaw)>()).ToList();
         var rounds = new List<Dictionary<string, object?>>();
         var kills = new List<object[]>();
         var smokes = new List<object[]>();
@@ -110,6 +135,7 @@ internal sealed class ViewerRunner
                     tracks[p].AddRange([lastTick[p] < 0 ? tick : tick - lastAbsoluteTick[p],
                         (int)Math.Round(move.Position.X / 10), (int)Math.Round(move.Position.Y / 10),
                         (int)Math.Round(move.ViewYaw) % 360 + (dead ? 1000 : 0)]);
+                    eyes[p].Add((ValorantSightlines.Eye(move.Position, move.CrouchAmount), move.ViewYaw));
                     lastTick[p] = tick;
                     lastAbsoluteTick[p] = tick;
                     break;
@@ -153,7 +179,8 @@ internal sealed class ViewerRunner
                 case ValorantKill kill:
                     var self = kill.Killer?.ActorNetGuid == kill.Victim.ActorNetGuid;
                     kills.Add([T(kill.TimeSeconds), self ? -1 : Player(kill.Killer), Player(kill.Victim),
-                        kill.FinalHit.Region == EAresRegionalDamage.RegionalDamage_Headshot ? 1 : 0]);
+                        kill.FinalHit.Region == EAresRegionalDamage.RegionalDamage_Headshot ? 1 : 0,
+                        kill.Assists.Select(a => Player(a.Player)).Where(i => i >= 0).Distinct().ToArray()]);
                     break;
 
                 case ValorantSmokeDeployed smoke:
@@ -173,6 +200,7 @@ internal sealed class ViewerRunner
             }
         }
 
+        var agentIcons = icons?.Invoke(subjects.Select(s => teams.Players[s].Agent)) ?? [];
         var data = new Dictionary<string, object?>
         {
             ["version"] = 1,
@@ -188,15 +216,50 @@ internal sealed class ViewerRunner
             ["patch"] = result.Metadata.ReplayVersion.Branch,
             ["length"] = T(result.Metadata.ReplayInfo.LengthInMs / 1000f),
             ["rate"] = SamplesPerSecond,
-            ["players"] = subjects.Select(s => new Dictionary<string, object?> { ["agent"] = teams.Players[s].Agent, ["team"] = teams.Players[s].Team.ToString() }),
+            ["players"] = subjects.Select(s => new Dictionary<string, object?>
+            {
+                ["agent"] = teams.Players[s].Agent,
+                ["team"] = teams.Players[s].Team.ToString(),
+                ["icon"] = agentIcons.GetValueOrDefault(teams.Players[s].Agent),
+            }),
             ["tracks"] = tracks,
             ["rounds"] = rounds,
             ["kills"] = kills,
             ["smokes"] = smokes,
             ["plants"] = plants,
             ["uses"] = uses,
+            ["view"] = geometry is null ? null : new Dictionary<string, object?>
+            {
+                ["rays"] = Rays,
+                ["fov"] = ValorantSightlines.HorizontalFieldOfView,
+                ["unit"] = RayUnitCm,
+                // Per player, base64 of Rays bytes per track sample (left to right), in RayUnitCm units.
+                ["players"] = eyes.Select(samples => Convert.ToBase64String(ViewRays(geometry, samples))),
+            },
         };
         return JsonSerializer.Serialize(data);
+    }
+
+    /// <summary>
+    /// For each sample, the distance to the first sight-blocking surface along <see cref="Rays"/> level rays from the
+    /// eye, spread across the field of view from the left edge (yaw − 51.5°) to the right (yaw + 51.5°).
+    /// </summary>
+    internal static byte[] ViewRays(ValorantMapGeometry geometry, IReadOnlyList<(FVector Eye, double Yaw)> samples)
+    {
+        var rays = new byte[samples.Count * Rays];
+        const double range = 255.0 * RayUnitCm;
+        Parallel.For(0, samples.Count, k =>
+        {
+            var (eye, yaw) = samples[k];
+            for (var j = 0; j < Rays; j++)
+            {
+                var angle = (yaw + ValorantSightlines.HorizontalFieldOfView * (j / (Rays - 1.0) - 0.5)) * Math.PI / 180;
+                var end = new FVector(eye.X + Math.Cos(angle) * range, eye.Y + Math.Sin(angle) * range, eye.Z);
+                var hit = geometry.Raycast(eye, end, c => c.BlocksSight);
+                rays[k * Rays + j] = hit is null ? (byte)255 : (byte)Math.Clamp((int)Math.Round(hit.Distance / RayUnitCm), 0, 255);
+            }
+        });
+        return rays;
     }
 
     /// <summary>Seconds rounded to 0.01 s.</summary>

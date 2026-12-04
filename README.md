@@ -252,10 +252,13 @@ Print a round-by-round match timeline (round/spike clock, kills and assists, pla
 dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\replay.vrf" --output "timeline.txt"
 ```
 
-Write a 2D replay page: every player's position and view direction on the minimap, smokes as circles at their
-sight-blocking size, kills, the spike, the kill and utility feed per round, round jumps, kill jumps and 0.5-16x
+Write a 2D replay page: every player's position (agent minimap icon) and view direction on the minimap, smokes as
+circles at their sight-blocking size, kills, an in-game style kill feed with assists, the spike, the kill and utility
+feed per round, round jumps, kill jumps and 0.5-16x
 playback. The page is one self-contained HTML file; add `#t-<seconds>` to its address to open at a replay time. The
-minimap comes from valorant-api.com (downloaded once and cached; no replay data is sent). `--json` writes only the data
+minimap and agent icons come from valorant-api.com (downloaded once and cached; no replay data is sent). With locally
+extracted map geometry (`--maps`, default `Documents\ValorantMaps`) each 103° view cone is cut at the first wall at
+eye height (25 rays per sample; only the distances go into the page, never the geometry) and at smokes. `--json` writes only the data
 for a page that loads `replay.json`. No player ids are included:
 
 ```powershell
