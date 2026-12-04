@@ -377,11 +377,12 @@ had 2/2), active smoke count, tablet sessions before the cast.
 Tablet abilities (user, 2026-12-04, plus what the replays show): Clove Ruse (E), Brimstone Sky Smoke (E) and Orbital
 Strike (X), Tejo Guided Salvo (E) and Armageddon (X), Omen From the Shadows (X); Miks Waveform (E) also uses one.
 `ValorantTabletUsed` gives open, each marker, the confirm with every target, and cancels (closed without confirming).
-Coachable: time spent on the map, repeated cancels, how many smokes per confirm. Armageddon (user, 2026-12-04): a fairly wide strip;
-the blasts hit along that rectangle from the start point to the end point. Repeated hits on one player in d7a4a708 R14
+Coachable: time spent on the map, repeated cancels, how many smokes per confirm. Armageddon (user, 2026-12-04): a fixed-size strip (length and
+width always the same); the first tablet point is where it starts, the second only gives the direction. The blasts hit
+along the rectangle from its start to its end. Repeated hits on one player in d7a4a708 R14
 were the user running along with the blasts. Published (2026-12-04): 60 damage per tick, windup ~2.6 s
 ([Liquipedia](https://liquipedia.net/valorant/Tejo)) or 3.08 s = 0.33 activation + 2.75 windup
 ([VALORANT wiki](https://wiki.playvalorant.com/en-us/Armageddon)), max length 30 m (Liquipedia), 12 m × 32 m in
 16 segments of 0.25 s ([Neuralboost](https://neuralboost.gg/blog/valorant-tejo-guide-guided-salvo-armageddon-and-the-195-damage-missile)),
-max deploy distance 52.5 m and 9 ult points (VALORANT wiki). Open: in R14 1:39.6 (replay 19:34) blasts spawned
-past the second point (6.3 m away, blasts to ~11 m); a minimum strike length would explain it (not in the sources).
+max deploy distance 52.5 m and 9 ult points (VALORANT wiki). Replay agrees: in R14 1:39.6 (replay 19:34) the
+second point was 6.3 m away and blasts still ran past it.

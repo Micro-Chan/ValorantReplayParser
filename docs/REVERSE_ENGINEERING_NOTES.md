@@ -87,8 +87,9 @@ map is open). Class-net-cache RPCs, bound by name (handles 1/3/4/5 on 13.10–13
 
 Armageddon geometry (d7a4a708, 3 casts): `GameObject_Cashew_X_SegmentManager` spawns exactly on the first point, then
 `GameObject_Cashew_X_Segment` explosions spawn on the line toward the second point, 100 units after the start and then
-every 200 units, one every ~0.25 s, starting ~2.3 s after the confirm. They run past the second point when it is
-close (cast 1: second point 629 units away, blasts up to ~1,100). Every Armageddon hit (fresh positions, same tick)
+every 200 units, one every ~0.25 s, starting ~2.3 s after the confirm. The strike has a fixed size (user); the second
+point only sets the direction, so blasts run past it when it is close (cast 1: second point 629 units away, blasts up
+to ~1,100). Every Armageddon hit (fresh positions, same tick)
 was within 450 units of the line: 8–19 units for a player standing on it, up to 444 units in cast 3. Tablet coordinates
 are the same world space as player positions. Published numbers agree: 60 damage per tick, ~2.6–3.08 s windup
 (measured: segment manager +0.3 s, first blast +2.6 s), segments a quarter second apart (measured 0.25 s, 2 m apart),
