@@ -125,7 +125,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    **Blaze** done (2026-12-05): `ValorantWallSegmentAdded` per point of the wall manager's
    `MulticastAddSmokeScreenPoint` (`ValorantWalls`; 44 of 44 Blaze casts across all demos have a wall), blocks
    kill sightlines (`KillerWall`; 23658ed5 R8: Sova A's trade line blocked by Phoenix A's Blaze), timeline `WALL`,
-   viewer fire line that cuts cones. Viper's Toxic Screen uses the same RPC (descriptor already in the repo, plus
+   viewer fire line that cuts cones. User-checked: 1bdffde3 R3 wall path matches the game (the high points are a box). Viper's Toxic Screen uses the same RPC (descriptor already in the repo, plus
    `ProjectileLocation`, `ValveDistance`, `CreatingProjectile`) — next with d7a4a708. **Smokes paused** (user,
    2026-12-04; away from the PC). Open viewer check for when they are back: 84e3c0a1 R9 round clock 0:58.3 (replay
    13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
