@@ -153,7 +153,7 @@ The code catalog is `ValorantEffects`; these are the user's explanations behind 
 | `Debuff_Disabled_OwnerDead` | Utility disabled because its owner died: Cypher cameras (58) and Veto Interceptor (2); never trips |
 | `Buff_Wraith_Q_NearsightMissile_Nearsight` | Nearsighted by Omen Paranoia |
 | `Buff_Wraith_E_ShortTeleport_Start` | Omen Shrouded Step teleport |
-| `Buff_Global_UsingMap` | Map-targeting an ability (Omen From the Shadows); likely the same for Clove/Brimstone tablets |
+| `Buff_Global_UsingMap` | Map-targeting an ability (Omen From the Shadows); likely the same for the other tablets (`ValorantTabletUsed` now gives the tablet directly) |
 | `Buff_Wraith_X_GlobalTeleport_ArrivingOrDeparting` / `_CancelForm` | From the Shadows: location chosen and teleport begun / shade form that can be cancelled |
 | `Buff_Wraith_X_GlobalTeleport_Skydome_Ally` | From the Shadows cue for allies (sound only; no screen effect) |
 | `Buff_Wraith_X_GlobalTeleport_Skydome_Enemy` | From the Shadows warning for enemies, 6 s: once the teleport starts their minimap is hidden for about 6 s (confirmed) |
@@ -371,3 +371,11 @@ Clove's post-death smoke; rises with cast order within a round in ~93% of (caste
 same-tick double casts. Ruled out with data on 8940f8ca: buy-phase tablet use (R4: Clove B opened in buy → 0, Clove A
 did not → 1), per-round cast count alone (fails R4 Clove A 1,2; R6 Clove A 1; R12 Clove B 1,2), missing charges (both
 had 2/2), active smoke count, tablet sessions before the cast.
+
+## Map tablets
+
+Tablet abilities (user, 2026-12-04, plus what the replays show): Clove Ruse (E), Brimstone Sky Smoke (E) and Orbital
+Strike (X), Tejo Guided Salvo (E) and Armageddon (X), Omen From the Shadows (X); Miks Waveform (E) also uses one.
+`ValorantTabletUsed` gives open, each marker, the confirm with every target, and cancels (closed without confirming).
+Coachable: time spent on the map, repeated cancels, how many smokes per confirm. Unconfirmed: Armageddon's two points
+are the strike line's start and end.

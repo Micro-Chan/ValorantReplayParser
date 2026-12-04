@@ -72,6 +72,10 @@
   killer and victim movement (speed, keys, crouched, walking, in the air).
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
+- Map tablets: `ValorantTabletUsed` for Clove Ruse, Brimstone Sky Smoke and Orbital Strike, Tejo Guided Salvo and
+  Armageddon, Miks Waveform and Omen From the Shadows: tablet opened, each marker placed, the confirm with every target
+  location, and cancels. Decodes the `MapTargetingState` / `ChooseTeleportSpot_StateComponent` subobjects. The timeline
+  prints `TABLET` lines with the targets and the time spent on the map.
 - Ult points. `ValorantUltPointsChanged` reports each change of a player's `NumUltimatePoints` with its cause: kill,
   death to an opponent, ult orb, spike plant or defuse, ult used, Clove's death point given at the next round start,
   half-time reset, or the overtime reset to ult cost minus 3. `timeline` prints everyone's points at each barrier

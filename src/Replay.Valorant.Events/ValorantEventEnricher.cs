@@ -35,7 +35,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         // Ult points come last: their causes (kills, orbs, plants, round results) are derived upstream.
         _ultPoints = new ValorantUltPointEventEnricher(sink);
         _utility = new ValorantUtilityEventEnricher(_ultPoints, _netGuidCache);
-        _effects = new ValorantGameplayEffectEventEnricher(_utility, _netGuidCache);
+        _effects = new ValorantGameplayEffectEventEnricher(new ValorantTabletEventEnricher(_utility, _netGuidCache), _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
         _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(combat), _netGuidCache), _netGuidCache));

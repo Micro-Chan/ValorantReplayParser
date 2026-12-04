@@ -99,6 +99,13 @@ public static class ValorantDescriptors
         catalog.AddSubobjectClassPath("SelfResStateMachine", new EquippableStateMachineComponentDescriptor().Path);
         catalog.AddSubobjectClassPath("CloakStateMachine", new EquippableStateMachineComponentDescriptor().Path);
         catalog.AddSubobjectClassPath("EquippableStateMachine_PickUpOnCooldown", new EquippableStateMachineComponentDescriptor().Path);
+        catalog.AddSubobjectClassPath(MapTargetingPaths.SubobjectName, MapTargetingPaths.Component);
+        catalog.AddSubobjectClassPath(MapTargetingPaths.TeleportSubobjectName, MapTargetingPaths.TeleportComponent);
+        foreach (var tablet in MapTargetingPaths.Components)
+        {
+            catalog.Add(new MapTargetingStateDescriptor(tablet));
+            catalog.Add(new MapTargetingStateClassNetCacheDescriptor(tablet));
+        }
         catalog.Add(new AbilityFuelComponentDescriptor());
         catalog.Add(new AbilityGunAmmoResourceDescriptor());
         catalog.Add(new ExternalResourceComponentDescriptor());

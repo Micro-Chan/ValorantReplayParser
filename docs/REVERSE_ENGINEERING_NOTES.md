@@ -66,14 +66,31 @@ and KAY/O's NULL/cmd effects 1.1–1.3 s after, so `ValorantUtilityEventEnricher
 effect of the same ability within 1.5 s. Miks's Harmonize spawns no actor at all; its use is the start of
 `Buff_Iris_Harmonize_Empower` (one use per instigator within 0.5 s: an ally cast starts it on both).
 
-## Clove tablet (not yet in the repo; prototyped)
+## Map tablets (`MapTargetingStateComponent`)
 
-Subobject `MapTargetingState` on `Ability_Smonk_E_MapTargetSmokeV2` →
-`/Game/Characters/States/StateComponent_RangeLimited_MultiMapTargeting.StateComponent_RangeLimited_MultiMapTargeting_C`.
-Class-net-cache RPCs: `MulticastClearClickedLocations` (tablet opened, 9 bits), `MulticastRespondToValidSingleMapClick`
-(marker placed, 225 bits, `ClickedLocation`), `MulticastRespondToValidMapClick` (confirm; 281 bits = 1 smoke,
-513 = 2; `WorldLocation` ×n), `MulticastStopClickedLocationsFXCs` (closed). Property `CursorWorldLocation`.
-The tablet ability actor persists across rounds within a half (new actors after side swap).
+Every tablet is a blueprint subclass of the native `/Script/ShooterGame.MapTargetingStateComponent`, carried as a
+stable subobject of the ability actor (which persists across rounds within a half; new actors after the side swap):
+
+| Subobject name | Class | Abilities |
+|---|---|---|
+| `MapTargetingState` | `/Game/Characters/States/StateComponent_RangeLimited_MultiMapTargeting.StateComponent_RangeLimited_MultiMapTargeting_C` | Clove Ruse (also after death), Brimstone Sky Smoke and Orbital Strike, Tejo Guided Salvo and Armageddon, Miks Waveform |
+| `ChooseTeleportSpot_StateComponent` | `/Game/Characters/States/ChooseMapLocationOnNavMesh_StateComponent.ChooseMapLocationOnNavMesh_StateComponent_C` | Omen From the Shadows |
+
+Both have the same layout. Property handle 2 `CursorWorldLocation` (FVector, double; where the cursor points while the
+map is open). Class-net-cache RPCs, bound by name (handles 1/3/4/5 on 13.10–13.11):
+
+- `MulticastClearClickedLocations`: tablet opened (no parameters).
+- `MulticastRespondToValidSingleMapClick`: one marker placed; `ClickedLocation` (FVector, double; 225 bits).
+- `MulticastRespondToValidMapClick`: confirm; `WorldLocation` is a RepLayout dynamic array (handle 0) whose elements
+  carry handle 1 `WorldLocation` (FVector). 281 bits for one target, 513 for two. Armageddon always sends two (likely the
+  strike line's start and end, unconfirmed); a Guided Salvo confirm holds one or two missiles.
+- `MulticastStopClickedLocationsFXCs`: closed. Also sent right after every confirm, so a close with no confirm since
+  the open is a cancel.
+
+Confirmed targets match the existing use events exactly (cddc7d5b: Sky Smoke 39/39, Orbital Strike 3/3, Ruse 34/34;
+d7a4a708: Guided Salvo 5 missiles from 4 confirms). Every tablet RPC in the 17 local demos decodes and resolves to a
+player. A few (6–24 per match) 9-bit `MapTargetingState` property updates still arrive undecoded (not investigated; no
+RPC is lost). `ValorantTabletEventEnricher` turns the RPCs into `ValorantTabletUsed`.
 
 ## Ability casts
 

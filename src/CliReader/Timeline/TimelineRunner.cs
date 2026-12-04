@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Replay.Models.Events;
+using Replay.Models.Unreal;
 using Replay.Valorant;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.Combat;
@@ -88,6 +89,7 @@ internal sealed class TimelineRunner
 
         var ultPoints = new Dictionary<uint, int>();
         var lastMovement = new Dictionary<uint, ValorantPlayerMovement>();
+        var tabletOpened = new Dictionary<uint, float>();
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -246,6 +248,35 @@ internal sealed class TimelineRunner
                 case ValorantUtilityUsed used:
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(used.TimeSeconds)}] USE   {Owner(used.Utility)} {used.Ability.Label}{(used.Note is { } note ? $" - {note}" : "")}");
+                    break;
+
+                case ValorantTabletUsed tablet:
+                    var tabletName = tablet.Ability?.Label ?? "tablet";
+                    switch (tablet.Action)
+                    {
+                        case ValorantTabletAction.Opened:
+                            tabletOpened[tablet.Player.ActorNetGuid] = tablet.TimeSeconds;
+                            if (includeAll)
+                                output.AppendLine(CultureInfo.InvariantCulture,
+                                    $"[{Clock(tablet.TimeSeconds)}] tablet {Owner(tablet.Player)} {tabletName} opened");
+                            break;
+                        case ValorantTabletAction.MarkerPlaced when includeAll:
+                            output.AppendLine(CultureInfo.InvariantCulture,
+                                $"[{Clock(tablet.TimeSeconds)}] tablet {Owner(tablet.Player)} {tabletName} marker at {Where(tablet.Locations[0])}");
+                            break;
+                        case ValorantTabletAction.Confirmed:
+                        case ValorantTabletAction.Cancelled:
+                            var onMap = tabletOpened.Remove(tablet.Player.ActorNetGuid, out var opened)
+                                ? $" after {tablet.TimeSeconds - opened:0.0} s on the map"
+                                : "";
+                            var what = tablet.Action == ValorantTabletAction.Confirmed
+                                ? "-> " + string.Join(", ", tablet.Locations.Select(Where))
+                                : "cancelled";
+                            output.AppendLine(CultureInfo.InvariantCulture,
+                                $"[{Clock(tablet.TimeSeconds)}] TABLET {Owner(tablet.Player)} {tabletName} {what}{onMap}");
+                            break;
+                    }
+
                     break;
 
                 case ValorantUltPointsChanged ult:
@@ -424,6 +455,9 @@ internal sealed class TimelineRunner
     }
 
     /// <summary>A player's movement on their last tick, e.g. <c>moving 540 (W+D), crouched</c> or <c>still</c>.</summary>
+    private static string Where(FVector location) =>
+        string.Create(CultureInfo.InvariantCulture, $"({location.X:0}, {location.Y:0})");
+
     private static string Motion(ValorantPlayerMovement move)
     {
         var velocity = move.Velocity;
