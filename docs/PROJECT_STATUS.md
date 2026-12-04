@@ -106,6 +106,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    (who was shown to whom, for how long, by which ability; Chamber teleports flagged) and `ValorantLastSeenSnapshot`
    (enemy minimap marker after a reveal). Timeline `REVEAL` and `LAST SEEN` lines. Line of sight is not in the replay;
    the next idea is sightlines learned from hits (REVERSE_ENGINEERING_NOTES "Vision").
+3d. **Map geometry** — extracted (2026-12-04, 13.11) for all 13 maps to `C:\Users\user\Documents\ValorantMaps`
+   (outside the repo; never commit it or anything built from it). Read-only extraction (REVERSE_ENGINEERING_NOTES
+   "Map geometry"). Next: a line-of-sight query on it (blocking volumes + collision), checked against real hits, then a
+   per-kill "who could see whom" event.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it

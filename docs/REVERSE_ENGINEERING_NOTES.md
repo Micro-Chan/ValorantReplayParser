@@ -152,6 +152,18 @@ name): `SnapshotLocation` FVector, `SnapshotFacing` FVector (horizontal unit vec
 Ordinary spotting does not send it. Line of sight itself is not in the replay; working it out needs map geometry or
 sightlines learned from hits.
 
+## Map geometry (local only)
+
+The game's level files hold every map's geometry, and it is in the replay's world space (no conversion: grounded
+players sit ~90 cm, the capsule half-height, above an exported floor on all 8 maps with local replays). Extracted
+2026-12-04 for 13.11 into `C:\Users\user\Documents\ValorantMaps` (format in its README; extractor in `_extractor`).
+How: CUE4Parse opens `C:\Riot Games\VALORANT\live\ShooterGame\Content\Paks` read-only (`EGame.GAME_Valorant`, the community AES key, Oodle from CUE4Parse's
+download). Packages use unversioned properties, so a `.usmap` is required: valorant-api.com publishes one per patch
+(`/v1/version` → `mappingsUrl`). Never dump mappings from the running game (Vanguard). The game folder's file sizes
+and timestamps were compared before and after: unchanged. Each map is a persistent level streaming ~30–45 sublevels:
+`_BVPawn` / `_BVProjectile` (blueprint blocking volumes; their cube mesh comes from the class template),
+`_Greybox*`, `_Art_*`, mode variants. valorant-api's Sunset callout points all have a placeholder z = -200.
+
 ## Ability casts
 
 - Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for
