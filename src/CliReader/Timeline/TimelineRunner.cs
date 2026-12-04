@@ -601,7 +601,7 @@ internal sealed class TimelineRunner
         _ => "?",
     };
 
-    private static string Outcome(AresRoundOutcome? outcome) => outcome switch
+    internal static string Outcome(AresRoundOutcome? outcome) => outcome switch
     {
         AresRoundOutcome.Elimination => "elimination",
         AresRoundOutcome.Defuse => "defuse",

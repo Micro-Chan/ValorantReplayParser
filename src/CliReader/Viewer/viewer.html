@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2D replay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE: a coach's tactical board: quiet chrome, the map does the talking.
+   IDEA: the observer minimap of a match broadcast, scrubbable like a video.
+   PICTURE: the minimap itself, filling the first screen, players as team discs with view cones, smokes as clouds.
+   COLOUR and TYPE: slate night ground, bone ink, team teal (A) and team red (B); Barlow Condensed for figures, Inter for text.
+   LAYOUT: map left and large, a narrow rail of score, players and feeds at right; transport bar under the map; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#eceae6,#0f1923);--panel:light-dark(#ffffff,#16222e);--line:light-dark(#d4d0c8,#263545);
+--ink:light-dark(#141b22,#ece8e1);--mute:light-dark(#5d6670,#8b97a3);--a:#1fb89c;--b:#ff4655;--spike:#f5b83d;--map:light-dark(#dcd8d0,#0b131b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,.big,.clock{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.01em}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:14px max(2vw,12px) 8px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+.meta{color:var(--mute);font-size:13px}
+.score{margin-left:auto;font-size:30px;font-weight:700;font-family:"Barlow Condensed",sans-serif;white-space:nowrap}
+.score .a{color:var(--a)}.score .b{color:var(--b)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:0 max(2vw,12px) 16px}
+.stage{display:flex;flex-direction:column;gap:8px}
+.fig{position:relative;aspect-ratio:1;max-height:calc(100vh - 190px);width:100%;margin:0 auto;background:var(--map);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;left:10px;top:8px;pointer-events:none;display:flex;gap:10px;align-items:baseline;text-shadow:0 1px 3px #000a}
+.clock{font-size:34px;font-weight:700;color:#fff}.phase{font-size:13px;color:#fff;opacity:.85}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.zoom button{background:#0f1923cc;color:#fff;border-color:#ffffff33;padding:0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar .play{background:var(--b);color:#fff;border-color:var(--b);font-weight:600;min-width:84px}
+.scrub{position:relative;height:44px;flex:1 1 100%}
+.scrub input{position:absolute;inset:0;width:100%;margin:0;opacity:0;cursor:pointer;height:44px}
+.track{position:absolute;left:0;right:0;top:18px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.track i{position:absolute;top:0;bottom:0}
+.track .fill{left:0;background:var(--ink);opacity:.35}
+.knob{position:absolute;top:12px;width:4px;height:20px;background:var(--b);border-radius:2px;transform:translateX(-2px);pointer-events:none}
+.rounds{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.rounds button{min-width:44px;padding:0 6px;font-family:"Barlow Condensed",sans-serif;font-size:17px;font-weight:700;flex:none}
+.rounds button.wa{border-bottom:4px solid var(--a)}.rounds button.wb{border-bottom:4px solid var(--b)}
+.rounds button.on{background:var(--ink);color:var(--bg)}
+aside{display:flex;flex-direction:column;gap:12px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+section h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:6px}
+.pl{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:8px;border:1px solid transparent;background:none;min-height:56px;font-size:12px}
+.pl .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px}
+.pl.dead{opacity:.35}.pl.sel{border-color:var(--ink)}
+.feed{list-style:none;margin:0;padding:0;max-height:240px;overflow-y:auto;font-size:13px}
+.feed li{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);cursor:pointer}
+.feed li:first-child{border-top:0}
+.feed time{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;width:38px}
+.ta{color:var(--a);font-weight:600}.tb{color:var(--b);font-weight:600}
+.empty{color:var(--mute);font-size:13px}
+.note{color:var(--mute);font-size:12px;padding:0 max(2vw,12px) 18px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{max-height:none}}
+@media(max-width:600px){h1{font-size:26px}.score{font-size:24px}.clock{font-size:28px}.bar select{flex:1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">2D replay</h1>
+  <span class="meta" id="meta">Loading the replay…</span>
+  <span class="score" aria-label="Score"><span class="a" id="sa">0</span> : <span class="b" id="sb">0</span></span>
+</header>
+<main>
+  <div class="stage">
+    <div class="fig" id="fig">
+      <canvas id="cv" aria-label="Minimap with player positions"></canvas>
+      <div id="load">Loading…</div>
+      <div class="hud"><span class="clock" id="clock">0:00</span><span class="phase" id="phase"></span></div>
+      <div class="zoom">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zfit" aria-label="Fit map">⤢</button>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="play" id="play">Play</button>
+      <button id="prevr" aria-label="Previous round">⏮ Round</button>
+      <button id="nextr" aria-label="Next round">Round ⏭</button>
+      <button id="prevk" aria-label="Previous kill">◀ Kill</button>
+      <button id="nextk" aria-label="Next kill">Kill ▶</button>
+      <select id="speed" aria-label="Playback speed">
+        <option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option>
+        <option value="4" selected>4×</option><option value="8">8×</option><option value="16">16×</option>
+      </select>
+      <div class="scrub"><div class="track" id="track"><i class="fill" id="fill"></i></div><div class="knob" id="knob"></div>
+        <input type="range" id="seek" min="0" max="1" step="0.05" value="0" aria-label="Replay time"></div>
+    </div>
+    <div class="rounds" id="rounds" aria-label="Rounds"></div>
+  </div>
+  <aside>
+    <section><h2>Players (tap to follow)</h2><div id="players"></div></section>
+    <section><h2>Kills this round</h2><ul class="feed" id="kills"></ul></section>
+    <section><h2>Utility this round</h2><ul class="feed" id="uses"></ul></section>
+  </aside>
+</main>
+<p class="note">Positions are sampled 8 times a second. Smokes are drawn at the size that blocks sight, growing while they form. Team A started on defence. Not shown yet: Viper's Poison Cloud and wall smokes (Toxic Screen, High Tide, Cosmic Divide).</p>
+<script id="replay-data">const EMBEDDED = /*REPLAY_DATA*/null;</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+const TEAM = { A: '#1fb89c', B: '#ff4655' };
+const FOV = 103 * Math.PI / 180;
+let D, P = [], T = 0, playing = false, speed = 4, follow = -1, view = { z: 1, x: 0, y: 0 }, last = 0;
+const cv = $('cv'), ctx = cv.getContext('2d'), fig = $('fig');
+let img = null, W = 0, H = 0, dpr = 1;
+
+function start(data) {
+  D = data;
+  $('load').remove();
+  $('title').textContent = D.map.name || '2D replay';
+  $('meta').textContent = `${D.rounds.length} rounds · ${fmt(D.length)} · ${(D.patch || '').replace('++Ares-Core+', '')}`;
+  document.title = (D.map.name || 'Replay') + ' · 2D replay';
+  // Tracks: flat [tick delta, x, y, yaw] per player.
+  P = D.players.map((p, i) => {
+    const a = D.tracks[i], n = a.length / 4, t = new Float64Array(n), x = new Float32Array(n), y = new Float32Array(n), w = new Float32Array(n), g = new Uint8Array(n);
+    let tick = 0;
+    for (let k = 0; k < n; k++) {
+      tick = k === 0 ? a[0] : tick + a[k * 4];
+      t[k] = tick / D.rate; x[k] = a[k * 4 + 1] * 10; y[k] = a[k * 4 + 2] * 10;
+      const yaw = a[k * 4 + 3]; g[k] = yaw >= 1000 ? 1 : 0; w[k] = (yaw % 1000) * Math.PI / 180;
+    }
+    return { ...p, i, t, x, y, w, g, label: p.agent.slice(0, 2) };
+  });
+  D.deaths = D.kills.map(k => ({ t: k[0], v: k[2] }));
+  if (D.map.image) { img = new Image(); img.onload = draw; img.src = D.map.image; }
+  if (D.map.xm == null) fitBounds();
+  $('seek').max = D.length;
+  buildRounds(); buildPlayers(); markRounds();
+  // #t-<seconds> in the address opens the replay at that time.
+  const first = D.rounds[0], at = /^#t-(\d+)$/.exec(location.hash);
+  seek(at ? +at[1] : first ? (first.live ?? first.buy) - 3 : 0);
+  new ResizeObserver(resize).observe(fig); resize();
+  requestAnimationFrame(loop);
+}
+
+// Without a minimap transform, fit the bounds of all positions.
+function fitBounds() {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of P) for (let k = 0; k < p.t.length; k++) { x0 = Math.min(x0, p.x[k]); x1 = Math.max(x1, p.x[k]); y0 = Math.min(y0, p.y[k]); y1 = Math.max(y1, p.y[k]); }
+  const span = Math.max(x1 - x0, y1 - y0) * 1.1 || 1;
+  D.map.xm = 1 / span; D.map.ym = -1 / span; D.map.xa = -(y0 + y1) / 2 / span + .5; D.map.ya = (x0 + x1) / 2 / span + .5;
+}
+// World (cm) to unit map coordinates, as valorant-api.com defines them.
+const toU = (x, y) => [y * D.map.xm + D.map.xa, x * D.map.ym + D.map.ya];
+function toPx(x, y) { const [u, v] = toU(x, y), s = Math.min(W, H) * view.z; return [W / 2 + (u - .5) * s + view.x, H / 2 + (v - .5) * s + view.y]; }
+const cmToPx = cm => cm * Math.abs(D.map.xm) * Math.min(W, H) * view.z;
+
+function resize() { dpr = devicePixelRatio || 1; W = fig.clientWidth; H = fig.clientHeight; cv.width = W * dpr; cv.height = H * dpr; draw(); }
+
+function roundAt(t) { let r = null; for (const x of D.rounds) if (x.buy <= t) r = x; return r; }
+function pos(p, t) {
+  const a = p.t; if (!a.length || t < a[0]) return null;
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= t) lo = m; else hi = m - 1; }
+  const k = lo, stale = t - a[k];
+  if (k + 1 < a.length && a[k + 1] - a[k] < 1) {
+    const f = (t - a[k]) / (a[k + 1] - a[k]);
+    let dw = p.w[k + 1] - p.w[k]; if (dw > Math.PI) dw -= 2 * Math.PI; if (dw < -Math.PI) dw += 2 * Math.PI;
+    return { x: p.x[k] + (p.x[k + 1] - p.x[k]) * f, y: p.y[k] + (p.y[k + 1] - p.y[k]) * f, w: p.w[k] + dw * f, ghost: p.g[k], stale: 0 };
+  }
+  return { x: p.x[k], y: p.y[k], w: p.w[k], ghost: p.g[k], stale };
+}
+function deadAt(i, t, r) { const from = r ? r.buy : 0; return D.deaths.find(d => d.v === i && d.t >= from && d.t <= t) || null; }
+
+function draw() {
+  if (!D) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const s = Math.min(W, H) * view.z, ox = W / 2 - s / 2 + view.x, oy = H / 2 - s / 2 + view.y;
+  if (img && img.complete) { ctx.globalAlpha = .9; ctx.drawImage(img, ox, oy, s, s); ctx.globalAlpha = 1; }
+  const r = roundAt(T), from = r ? r.buy : 0, until = r ? (r.end ?? Infinity) : Infinity;
+  // Smokes: sight-blocking spheres, growing while they form.
+  for (const m of D.smokes) {
+    const [t0, t1, x, y, rad, owner, , delay, expand] = m;
+    if (T < t0 + delay || T >= t1) continue;
+    const grow = expand > 0 ? Math.min(1, (T - t0 - delay) / expand) : 1;
+    const [px, py] = toPx(x * 10, y * 10), pr = cmToPx(rad * 10 * grow);
+    const team = D.players[owner]?.team, c = TEAM[team] || '#9aa4ad';
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, 7);
+    ctx.fillStyle = 'rgba(205,210,216,.55)'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = c; ctx.stroke();
+    if (T > t1 - 2) { ctx.setLineDash([4, 4]); ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]); }
+  }
+  // Spike.
+  const plant = D.plants.find(p => p[0] >= from && p[0] <= T && p[0] < until);
+  if (plant) {
+    const [px, py] = toPx(plant[1] * 10, plant[2] * 10), k = 9;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#f5b83d'; ctx.strokeStyle = '#000';
+    ctx.fillRect(-k / 1.4, -k / 1.4, k * 1.4, k * 1.4); ctx.strokeRect(-k / 1.4, -k / 1.4, k * 1.4, k * 1.4); ctx.restore();
+    const left = 45 - (T - plant[0]);
+    if (left > 0) { ctx.font = '600 12px Inter,sans-serif'; ctx.fillStyle = '#f5b83d'; ctx.fillText(fmt(left), px + 12, py + 4); }
+  }
+  // Kill flashes: killer to victim for 1.5 s.
+  for (const k of D.kills) {
+    if (k[0] > T || T - k[0] > 1.5 || k[1] < 0) continue;
+    const a = pos(P[k[1]], k[0]), b = pos(P[k[2]], k[0]); if (!a || !b) continue;
+    const [ax, ay] = toPx(a.x, a.y), [bx, by] = toPx(b.x, b.y);
+    ctx.globalAlpha = 1 - (T - k[0]) / 1.5; ctx.strokeStyle = TEAM[P[k[1]].team]; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  // Players: view cone, disc, agent letters; dead players as a cross where they fell.
+  const dot = Math.max(8, Math.min(14, 9 * Math.sqrt(view.z)));
+  for (const p of P) {
+    const death = deadAt(p.i, T, r), c = TEAM[p.team];
+    if (death) {
+      const q = pos(p, death.t); if (!q) continue;
+      const [px, py] = toPx(q.x, q.y), k = dot * .6;
+      ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(px - k, py - k); ctx.lineTo(px + k, py + k); ctx.moveTo(px + k, py - k); ctx.lineTo(px - k, py + k); ctx.stroke();
+      continue;
+    }
+    const q = pos(p, T); if (!q || q.stale > 5) continue;
+    // View direction (cos yaw, sin yaw) in world x/y, through the map transform (u from y, v from x).
+    const [px, py] = toPx(q.x, q.y), dir = Math.atan2(Math.cos(q.w) * D.map.ym, Math.sin(q.w) * D.map.xm);
+    ctx.globalAlpha = q.stale > .6 ? .45 : 1;
+    ctx.fillStyle = c + '33'; ctx.beginPath(); ctx.moveTo(px, py);
+    ctx.arc(px, py, dot * 5, dir - FOV / 2, dir + FOV / 2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, dot, 0, 7); ctx.fillStyle = q.ghost ? '#0000' : c; ctx.fill();
+    ctx.lineWidth = p.i === follow ? 3 : 1.5; ctx.strokeStyle = p.i === follow ? '#fff' : q.ghost ? c : '#0b131b'; ctx.stroke();
+    ctx.fillStyle = q.ghost ? c : '#fff'; ctx.font = `700 ${Math.round(dot * 1.05)}px "Barlow Condensed",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.label, px, py + 1);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
+
+function hud() {
+  const r = roundAt(T); let clock = fmt(T), phase = 'replay';
+  if (r) {
+    const plant = D.plants.find(p => p[0] >= r.buy && p[0] <= T && (r.end == null || p[0] < r.end));
+    if (r.end != null && T >= r.end) { phase = `Round ${r.n} over${r.win ? ' · Team ' + r.win + ' wins' : ''}`; clock = fmt(T - r.end); }
+    else if (plant) { clock = fmt(45 - (T - plant[0])); phase = `Round ${r.n} · spike planted`; }
+    else if (r.live != null && T >= r.live) { clock = fmt(100 - (T - r.live)); phase = `Round ${r.n}`; }
+    else { clock = fmt((r.live ?? r.buy + 30) - T); phase = `Round ${r.n} · buy phase`; }
+  }
+  $('clock').textContent = clock; $('phase').textContent = phase;
+  const done = D.rounds.filter(x => x.win && x.end != null && x.end <= T);
+  $('sa').textContent = done.filter(x => x.win === 'A').length; $('sb').textContent = done.filter(x => x.win === 'B').length;
+  const f = T / D.length * 100; $('fill').style.width = f + '%'; $('knob').style.left = f + '%'; $('seek').value = T;
+  document.querySelectorAll('.rounds button').forEach(b => b.classList.toggle('on', r && +b.dataset.n === r.n));
+  feeds(r);
+  P.forEach(p => $('pl' + p.i).classList.toggle('dead', !!deadAt(p.i, T, r)));
+}
+
+let feedKey = '';
+function feeds(r) {
+  const from = r ? r.buy : 0, kills = D.kills.filter(k => k[0] >= from && k[0] <= T), uses = D.uses.filter(u => u[0] >= from && u[0] <= T);
+  const key = kills.length + ':' + uses.length + ':' + from; if (key === feedKey) return; feedKey = key;
+  const who = i => i < 0 ? '<span>spike / self</span>' : `<span class="t${P[i].team.toLowerCase()}">${esc(P[i].agent)} ${esc(P[i].team)}</span>`;
+  const stamp = t => r && r.live != null && t >= r.live ? fmt(100 - (t - r.live)) : 'buy';
+  $('kills').innerHTML = kills.length ? kills.slice().reverse().map(k =>
+    `<li data-t="${k[0]}"><time>${stamp(k[0])}</time><span>${who(k[1])} killed ${who(k[2])}${k[3] ? ' (head)' : ''}</span></li>`).join('')
+    : '<li class="empty">No kills yet</li>';
+  $('uses').innerHTML = uses.length ? uses.slice().reverse().slice(0, 40).map(u =>
+    `<li data-t="${u[0]}"><time>${stamp(u[0])}</time><span>${u[1] >= 0 ? who(u[1]) : ''} ${esc(u[2])}</span></li>`).join('')
+    : '<li class="empty">Nothing used yet</li>';
+}
+
+function buildRounds() {
+  $('rounds').innerHTML = D.rounds.map(r => `<button data-n="${r.n}" class="${r.win ? 'w' + r.win.toLowerCase() : ''}" aria-label="Round ${r.n}">${r.n}</button>`).join('');
+}
+function buildPlayers() {
+  $('players').innerHTML = ['A', 'B'].map(t => `<div class="team">${P.filter(p => p.team === t).map(p =>
+    `<button class="pl" id="pl${p.i}" data-i="${p.i}"><span class="dot" style="background:${TEAM[t]}">${esc(p.label)}</span>${esc(p.agent)}</button>`).join('')}</div>`).join('');
+}
+function markRounds() {
+  $('track').insertAdjacentHTML('beforeend', D.rounds.map(r => r.live != null && r.end != null
+    ? `<i style="left:${r.live / D.length * 100}%;width:${(r.end - r.live) / D.length * 100}%;background:${TEAM[r.win] || '#888'};opacity:.55"></i>` : '').join(''));
+}
+
+function seek(t) { T = Math.max(0, Math.min(D.length, t)); if (follow >= 0) centre(follow); hud(); draw(); }
+function centre(i) { const q = pos(P[i], T); if (!q || view.z <= 1) return; const [u, v] = toU(q.x, q.y), s = Math.min(W, H) * view.z; view.x = -(u - .5) * s; view.y = -(v - .5) * s; }
+function loop(now) {
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  if (playing) { T += dt * speed; if (T >= D.length) { T = D.length; setPlay(false); } if (follow >= 0) centre(follow); hud(); draw(); }
+  requestAnimationFrame(loop);
+}
+function setPlay(on) { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; }
+function jumpRound(d) { const r = roundAt(T), i = r ? D.rounds.indexOf(r) : -1, n = D.rounds[Math.max(0, Math.min(D.rounds.length - 1, i + d))]; if (n) seek((n.live ?? n.buy) - 2); }
+function jumpKill(d) { const list = D.kills.map(k => k[0]); const t = d > 0 ? list.find(x => x > T + .05) : list.filter(x => x < T - 1.6).pop(); if (t != null) seek(t - 1.5); }
+function zoom(f, cx = W / 2, cy = H / 2) { const z = Math.max(1, Math.min(8, view.z * f)), k = z / view.z; view.x = (view.x - (cx - W / 2)) * k + (cx - W / 2); view.y = (view.y - (cy - H / 2)) * k + (cy - H / 2); view.z = z; if (z === 1) view.x = view.y = 0; draw(); }
+
+$('play').onclick = () => setPlay(!playing);
+$('speed').onchange = e => speed = +e.target.value;
+$('seek').oninput = e => seek(+e.target.value);
+$('prevr').onclick = () => jumpRound(-1); $('nextr').onclick = () => jumpRound(1);
+$('prevk').onclick = () => jumpKill(-1); $('nextk').onclick = () => jumpKill(1);
+$('zin').onclick = () => zoom(1.5); $('zout').onclick = () => zoom(1 / 1.5); $('zfit').onclick = () => { view = { z: 1, x: 0, y: 0 }; draw(); };
+$('rounds').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = D.rounds[+b.dataset.n - 1]; seek((r.live ?? r.buy) - 2); };
+$('players').onclick = e => { const b = e.target.closest('.pl'); if (!b) return; const i = +b.dataset.i; follow = follow === i ? -1 : i;
+  document.querySelectorAll('.pl').forEach(x => x.classList.toggle('sel', +x.dataset.i === follow)); if (follow >= 0 && view.z < 2) zoom(2.5); centre(i); draw(); };
+for (const id of ['kills', 'uses']) $(id).onclick = e => { const li = e.target.closest('li[data-t]'); if (li) seek(+li.dataset.t - 1.5); };
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,select')) return;
+  const keys = { ' ': () => setPlay(!playing), ArrowRight: () => seek(T + 5), ArrowLeft: () => seek(T - 5), ']': () => jumpRound(1), '[': () => jumpRound(-1), '.': () => jumpKill(1), ',': () => jumpKill(-1) };
+  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
+});
+fig.addEventListener('wheel', e => { e.preventDefault(); const b = fig.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
+// Drag to pan, pinch to zoom.
+const pts = new Map(); let pinch = 0;
+fig.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; fig.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
+fig.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return; const [x0, y0] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) { const r = fig.getBoundingClientRect(); zoom(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); } pinch = d; return; }
+  if (view.z > 1) { view.x += e.clientX - x0; view.y += e.clientY - y0; follow = -1; document.querySelectorAll('.pl').forEach(x => x.classList.remove('sel')); draw(); }
+});
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; };
+fig.addEventListener('pointerup', up); fig.addEventListener('pointercancel', up);
+
+if (EMBEDDED) start(EMBEDDED);
+else fetch('replay.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(start)
+  .catch(err => { $('load').textContent = 'Could not load replay.json (' + err.message + ').'; $('meta').textContent = ''; });
+}
+</script>
+</body>
+</html>

@@ -121,8 +121,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    1:32.8). Smokes block sight (2026-12-04): `ValorantSmokes` (sizes from the game files), `ValorantSmokeDeployed` /
    `Ended`, timeline `SMOKE`; the Chamber line now reads "no sight: Clove A's Ruse smoke". Cameras, decoys and
    creatures no longer count as viewers (they had produced duplicate players). Not yet: Viper's Poison Cloud (on/off
-   not decoded), ability walls (Viper, Phoenix, Harbor, Astra, Sage, Neon), doors/breakable walls by state. Waiting on
-   the user: 84e3c0a1 R9 smoke check. Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
+   not decoded), ability walls (Viper, Phoenix, Harbor, Astra, Sage, Neon), doors/breakable walls by state. **Smokes paused** (user,
+   2026-12-04; away from the PC). Open viewer check for when they are back: 84e3c0a1 R9 round clock 0:58.3 (replay
+   13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
+   Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Is that right? Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
    so nobody can see an enemy the moment they drop).
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`

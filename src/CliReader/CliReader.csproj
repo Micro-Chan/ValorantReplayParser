@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
@@ -14,6 +14,10 @@
       <ProjectReference Include="..\Replay.Models\Replay.Models.csproj" />
       <ProjectReference Include="..\Replay.Unreal\Replay.Unreal.csproj" />
       <ProjectReference Include="..\Replay.Valorant.Events\Replay.Valorant.Events.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Include="Viewer/viewer.html" LogicalName="CliReader.Viewer.viewer.html" />
     </ItemGroup>
 
     <ItemGroup>

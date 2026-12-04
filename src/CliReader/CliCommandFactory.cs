@@ -13,6 +13,7 @@ internal static class CliCommandFactory
         root.Subcommands.Add(CreateLogCommand());
         root.Subcommands.Add(CreateExportCommand());
         root.Subcommands.Add(CreateTimelineCommand());
+        root.Subcommands.Add(CreateViewerCommand());
         root.SetAction(parseResult => new HelpAction().Invoke(parseResult));
         return root;
     }
@@ -90,6 +91,40 @@ internal static class CliCommandFactory
             parseResult.GetValue(output)?.FullName,
             parseResult.GetValue(all),
             parseResult.GetValue(maps)?.FullName ?? DefaultMapsFolder())));
+        return command;
+    }
+
+    private static Command CreateViewerCommand()
+    {
+        var replayPath = CreateReplayPathArgument();
+        var output = new Option<FileInfo?>("--output", "-o")
+        {
+            Description = "The HTML file to write. Default: the replay's name with .html, in the current folder.",
+        };
+        var json = new Option<bool>("--json")
+        {
+            Description = "Write only the replay data as JSON (for a viewer page that loads replay.json).",
+        };
+        var minimaps = new Option<DirectoryInfo?>("--minimaps")
+        {
+            Description = "Folder caching minimaps downloaded from valorant-api.com. Default: ValorantReplayParser/minimaps in local app data.",
+        };
+
+        var command = new Command("viewer",
+            "Write a 2D replay page: players, view directions, smokes, kills and plants on the minimap, with round jumps and playback speed.");
+        command.Arguments.Add(replayPath);
+        command.Options.Add(output);
+        command.Options.Add(json);
+        command.Options.Add(minimaps);
+        command.SetAction(parseResult =>
+        {
+            var replay = parseResult.GetRequiredValue(replayPath);
+            var asJson = parseResult.GetValue(json);
+            var target = parseResult.GetValue(output)?.FullName ??
+                         Path.GetFullPath(Path.GetFileNameWithoutExtension(replay.Name) + (asJson ? ".json" : ".html"));
+            return new Viewer.ViewerRunner().Run(new Viewer.ViewerOptions(
+                replay.FullName, target, parseResult.GetValue(minimaps)?.FullName ?? Viewer.Minimaps.DefaultCacheFolder(), asJson));
+        });
         return command;
     }
 

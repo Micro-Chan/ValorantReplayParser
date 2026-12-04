@@ -90,6 +90,30 @@ public class CliCommandTests
         Assert.That(result.Errors, Is.Not.Empty);
     }
 
+    [Test]
+    public void ViewerCommand_ValidArguments_SelectsViewerCommand()
+    {
+        var replayPath = CreateReplayFile();
+        try
+        {
+            var result = CliCommandFactory.Create().Parse(["viewer", replayPath, "-o", "match.html"]);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Errors, Is.Empty);
+                Assert.That(result.CommandResult.Command.Name, Is.EqualTo("viewer"));
+            });
+        }
+        finally
+        {
+            File.Delete(replayPath);
+        }
+    }
+
+    [Test]
+    public void ViewerTemplate_HasTheDataPlaceholder() =>
+        Assert.That(CliReader.Viewer.ViewerRunner.Template(), Does.Contain("/*REPLAY_DATA*/null"));
+
     private static string CreateReplayFile()
     {
         var path = Path.Combine(Path.GetTempPath(), $"valorant-cli-{Guid.NewGuid():N}.vrf");
