@@ -126,6 +126,13 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
    Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Is that right? Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
    so nobody can see an enemy the moment they drop).
+3f. **2D replay viewer** — first version (2026-12-04): `CliReader viewer` writes a self-contained HTML page (players
+   with view cones at 8 samples/s, smokes as circles growing while they form, kills, spike, per-round kill and utility
+   feeds, round/kill jumps, 0.5-16x speed, zoom/pan/pinch, follow a player, `#t-<seconds>` links). Private demo of
+   84e3c0a1 published as a claude.ai artifact (slug e0c7cf60-8c3b-428c-806c-b70146da4e19) for the user's phone. Not
+   yet: wall smokes (Viper Toxic Screen, Harbor High Tide, Astra Cosmic Divide: each a manager actor whose shape is not
+   decoded; only in d7a4a708), Viper's Poison Cloud on/off, other utility (mollies, walls, traps), health/economy,
+   loading several replays. Waiting on the user's first impressions.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it

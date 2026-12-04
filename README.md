@@ -252,6 +252,16 @@ Print a round-by-round match timeline (round/spike clock, kills and assists, pla
 dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\replay.vrf" --output "timeline.txt"
 ```
 
+Write a 2D replay page: every player's position and view direction on the minimap, smokes as circles at their
+sight-blocking size, kills, the spike, the kill and utility feed per round, round jumps, kill jumps and 0.5-16x
+playback. The page is one self-contained HTML file; add `#t-<seconds>` to its address to open at a replay time. The
+minimap comes from valorant-api.com (downloaded once and cached; no replay data is sent). `--json` writes only the data
+for a page that loads `replay.json`. No player ids are included:
+
+```powershell
+dotnet run --project "src\CliReader\CliReader.csproj" -- viewer "C:\path\to\replay.vrf" --output "match.html"
+```
+
 JSON schema version 9 writes decoded object references as `{"net_guid": 123, "path": "..."}` in payloads, diagnostic values, and shot fields. Unknown paths are null. Consumers of schema version 8 must update fields that previously contained a GUID number.
 
 Show the full command or subcommand help:

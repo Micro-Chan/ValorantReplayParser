@@ -72,6 +72,8 @@
   killer and victim movement (speed, keys, crouched, walking, in the air).
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
+- `viewer` CLI command: a self-contained 2D replay page with players and view directions on the minimap, smokes,
+  kills, the spike, kill and utility feeds per round, round and kill jumps and adjustable playback speed.
 - Smokes: `ValorantSmokeDeployed` / `ValorantSmokeEnded` (who cast which smoke, where, for how long) for Brimstone,
   Omen, Clove, Jett, Astra (and Dissipate), Harbor and Miks, with the sight-blocking radius from the game files
   (`ValorantSmokes`). They block kill sightlines (`ValorantKillSight.KillerSmoke`); the timeline prints `SMOKE` lines

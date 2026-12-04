@@ -189,6 +189,13 @@ Field of view: VALORANT's is fixed at 103° horizontal on 16:9 (≈70.5° vertic
 of centre. Only agent bodies (`ValorantActorRef.IsPlayerCharacter`) count as viewers: Cypher cameras, Yoru's decoy and
 fake teleporter, Gekko's creatures and Prowlers also send `ValorantPlayerMovement`.
 
+## Minimap transform
+
+valorant-api.com `/v1/maps` gives each map's minimap (`displayIcon`) and the world->image transform used by the
+viewer: image u = world y * `xMultiplier` + `xScalarToAdd`, v = world x * `yMultiplier` + `yScalarToAdd` (0-1 across
+the image; |xMultiplier| = |yMultiplier|, so angles are kept). A view yaw w (world direction (cos w, sin w)) points
+along atan2(cos w * yMultiplier, sin w * xMultiplier) on screen. Checked on 84e3c0a1 R1: Yoru's cone points at Jett.
+
 ## Smokes
 
 Each smoke is its own actor, spawned (`ActorSpawned.Location`) at its final centre and closed when it ends; the owner
