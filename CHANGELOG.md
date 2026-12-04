@@ -76,7 +76,8 @@
   kills, the spike, kill and utility feeds per round, round and kill jumps and adjustable playback speed. Players
   show the agents' minimap icons (from valorant-api.com, cached); an in-game style kill feed over the map shows killer,
   assisters and victim in team colours; with local map geometry (`--maps`) each 103° view cone reaches the first wall
-  at eye height and stops at smokes.
+  at eye height (a 360° profile of 180 rays per spot, so cones turn smoothly), stops at smokes and stops after 3 m
+  over ground the minimap does not show.
 - Smokes: `ValorantSmokeDeployed` / `ValorantSmokeEnded` (who cast which smoke, where, for how long) for Brimstone,
   Omen, Clove, Jett, Astra (and Dissipate), Harbor and Miks, with the sight-blocking radius from the game files
   (`ValorantSmokes`). They block kill sightlines (`ValorantKillSight.KillerSmoke`); the timeline prints `SMOKE` lines

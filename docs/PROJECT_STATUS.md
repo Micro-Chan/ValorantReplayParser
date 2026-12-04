@@ -137,7 +137,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    (25 level rays at eye height per sample from the local geometry, one byte each in 25 cm units, ≤63.75 m; smokes
    cut on the page; doors and ability walls not included; page grows to ~7 MB); in-game style kill feed top right of
    the map with assist icons, team-coloured. Second private artifact: 1bdffde3 (Summit), slug
-   557f7156-ba1a-43c7-bc94-57ffd04c336f.
+   557f7156-ba1a-43c7-bc94-57ffd04c336f. User: cones "warp very weirdly around map terrain". Probe (1500 Summit samples): rays mostly
+   stop on real walls (2% stop early on slopes, some on DynDoor overhead doors); the warping was drawing: per-sample
+   25-ray fans snapped every 1/8 s while the aim turned smoothly, and 4.3° gaps cut wall corners. Now: a 360° profile
+   of 180 rays per 75 cm spot (eye height level, ~14.5k spots per match), the page takes the 103° slice around the
+   interpolated yaw and stops a ray after 3 m over transparent minimap (rays at eye height pass over low walls,
+   railings, drops and out to the scenery).
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it

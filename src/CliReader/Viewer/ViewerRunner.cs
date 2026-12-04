@@ -31,17 +31,21 @@ internal sealed record ViewerOptions(string ReplayPath, string OutputPath, strin
 /// <summary>
 /// Writes a self-contained 2D replay page: the minimap with every player's position and view direction over time,
 /// smokes, kills, plants and ability uses, with round navigation and playback speed. No player ids are included.
-/// With map geometry, each position sample carries a fan of view rays (<see cref="Rays"/> across the 103° field of
-/// view, at eye height) cut at the first sight-blocking surface, so the page draws what the player could see up to the
-/// walls (smokes are cut on the page). Only these distances are written, never the geometry.
+/// With map geometry, every spot a player stood on (a <see cref="CellCm"/> grid cell per eye-height level) gets a
+/// 360° profile of <see cref="Rays"/> level rays from the eye, cut at the first sight-blocking surface; each position
+/// sample points at its spot, and the page draws the 103° slice around the current view yaw (smokes are cut on the
+/// page). Only these distances are written, never the geometry.
 /// </summary>
 internal sealed class ViewerRunner
 {
     /// <summary>Position samples per second kept per player (the page interpolates between them).</summary>
     private const int SamplesPerSecond = 8;
 
-    /// <summary>View rays per sample, spread evenly across the horizontal field of view.</summary>
-    internal const int Rays = 25;
+    /// <summary>View rays per spot, all around: ray b points along world yaw b × 360° / Rays.</summary>
+    internal const int Rays = 180;
+
+    /// <summary>Grid size for spots sharing one ray profile, in cm (horizontal and eye height).</summary>
+    internal const int CellCm = 75;
 
     /// <summary>Ray length unit in cm: one byte per ray, so rays reach 255 × 25 cm = 63.75 m.</summary>
     internal const int RayUnitCm = 25;
@@ -200,6 +204,21 @@ internal sealed class ViewerRunner
             }
         }
 
+        // One ray profile per spot: the first eye position seen in each grid cell is its origin.
+        var spots = new List<FVector>();
+        var spotOf = new Dictionary<(int, int, int), int>();
+        var spotIndex = eyes.Select(samples => samples.Select(sample =>
+        {
+            var key = ((int)Math.Floor(sample.Eye.X / CellCm), (int)Math.Floor(sample.Eye.Y / CellCm), (int)Math.Floor(sample.Eye.Z / CellCm));
+            if (!spotOf.TryGetValue(key, out var spot))
+            {
+                spot = spots.Count;
+                spotOf[key] = spot;
+                spots.Add(sample.Eye);
+            }
+
+            return (uint)spot;
+        }).ToList()).ToList();
         var agentIcons = icons?.Invoke(subjects.Select(s => teams.Players[s].Agent)) ?? [];
         var data = new Dictionary<string, object?>
         {
@@ -230,33 +249,38 @@ internal sealed class ViewerRunner
             ["uses"] = uses,
             ["view"] = geometry is null ? null : new Dictionary<string, object?>
             {
-                ["rays"] = Rays,
                 ["fov"] = ValorantSightlines.HorizontalFieldOfView,
                 ["unit"] = RayUnitCm,
-                // Per player, base64 of Rays bytes per track sample (left to right), in RayUnitCm units.
-                ["players"] = eyes.Select(samples => Convert.ToBase64String(ViewRays(geometry, samples))),
+                ["rays"] = Rays,
+                ["cells"] = spots.Count,
+                // Ray origins [x, y] in 10 cm units, one pair per spot.
+                ["origins"] = spots.SelectMany(o => new[] { (int)Math.Round(o.X / 10), (int)Math.Round(o.Y / 10) }),
+                // Base64 of Rays bytes per spot, in RayUnitCm units.
+                ["profiles"] = Convert.ToBase64String(ViewProfiles(geometry, spots)),
+                // Per player, base64 of a little-endian uint32 spot index per track sample.
+                ["players"] = spotIndex.Select(list => Convert.ToBase64String(list.SelectMany(BitConverter.GetBytes).ToArray())),
             },
         };
         return JsonSerializer.Serialize(data);
     }
 
     /// <summary>
-    /// For each sample, the distance to the first sight-blocking surface along <see cref="Rays"/> level rays from the
-    /// eye, spread across the field of view from the left edge (yaw − 51.5°) to the right (yaw + 51.5°).
+    /// For each eye position, the distance to the first sight-blocking surface along <see cref="Rays"/> level rays,
+    /// ray b along world yaw b × 360° / <see cref="Rays"/>.
     /// </summary>
-    internal static byte[] ViewRays(ValorantMapGeometry geometry, IReadOnlyList<(FVector Eye, double Yaw)> samples)
+    internal static byte[] ViewProfiles(ValorantMapGeometry geometry, IReadOnlyList<FVector> eyes)
     {
-        var rays = new byte[samples.Count * Rays];
+        var rays = new byte[eyes.Count * Rays];
         const double range = 255.0 * RayUnitCm;
-        Parallel.For(0, samples.Count, k =>
+        Parallel.For(0, eyes.Count, k =>
         {
-            var (eye, yaw) = samples[k];
-            for (var j = 0; j < Rays; j++)
+            var eye = eyes[k];
+            for (var b = 0; b < Rays; b++)
             {
-                var angle = (yaw + ValorantSightlines.HorizontalFieldOfView * (j / (Rays - 1.0) - 0.5)) * Math.PI / 180;
+                var angle = b * 2 * Math.PI / Rays;
                 var end = new FVector(eye.X + Math.Cos(angle) * range, eye.Y + Math.Sin(angle) * range, eye.Z);
                 var hit = geometry.Raycast(eye, end, c => c.BlocksSight);
-                rays[k * Rays + j] = hit is null ? (byte)255 : (byte)Math.Clamp((int)Math.Round(hit.Distance / RayUnitCm), 0, 255);
+                rays[k * Rays + b] = hit is null ? (byte)255 : (byte)Math.Clamp((int)Math.Round(hit.Distance / RayUnitCm), 0, 255);
             }
         });
         return rays;
