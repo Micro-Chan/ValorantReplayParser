@@ -27,3 +27,9 @@ are ported from [ValCoach's production patch](https://github.com/STarRyx727/ValC
 
 Copyright (c) 2026 ValCoach contributors.
 Used under the MIT License; see [third-party/ValCoach-LICENSE](third-party/ValCoach-LICENSE).
+
+## valorant-api.com
+
+The callout names and points in `src/Replay.Valorant/Maps/ValorantCalloutData.cs` were fetched from
+[valorant-api.com/v1/maps](https://valorant-api.com/v1/maps) (an unofficial community API, not endorsed by Riot
+Games) on 2026-12-04. The data is VALORANT game content; no separate license is stated by the site.

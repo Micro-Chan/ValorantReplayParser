@@ -40,6 +40,7 @@ using Replay.Valorant.Flashes.Descriptors;
 using Replay.Valorant.GameState;
 using Replay.Valorant.Inventory;
 using Replay.Valorant.Economy;
+using Replay.Valorant.Maps;
 
 namespace Replay.Valorant.Descriptors;
 
@@ -101,6 +102,8 @@ public static class ValorantDescriptors
         catalog.AddSubobjectClassPath("EquippableStateMachine_PickUpOnCooldown", new EquippableStateMachineComponentDescriptor().Path);
         catalog.AddSubobjectClassPath(MapTargetingPaths.SubobjectName, MapTargetingPaths.Component);
         catalog.AddSubobjectClassPath(MapTargetingPaths.TeleportSubobjectName, MapTargetingPaths.TeleportComponent);
+        catalog.AddSubobjectClassPath("CalloutRegionTracker", CalloutRegionTrackingDescriptor.ClassPath);
+        catalog.Add(new CalloutRegionTrackingDescriptor());
         foreach (var tablet in MapTargetingPaths.Components)
         {
             catalog.Add(new MapTargetingStateDescriptor(tablet));

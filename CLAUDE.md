@@ -73,7 +73,8 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
    (buffs/debuffs, spike planted), then `Abilities/ValorantTabletEventEnricher` (map tablets), then `Abilities/ValorantUtilityEventEnricher` (utility used), then `Rounds/ValorantUltPointEventEnricher` (ult points with a cause), then the consumer.
    `Replay.Valorant/Abilities/ValorantAbilities` is the ability lookup (class → agent, key, name, role).
    `Replay.Valorant/Abilities/ValorantEffects` is the confirmed effect-meaning lookup (`ValorantGameplayEffect.Info`).
-   `Replay.Valorant/Maps/ValorantMapObjects` names map objects (panels, switches) and map codenames.
+   `Replay.Valorant/Maps/ValorantMapObjects` names map objects (panels, switches) and map codenames;
+   `Maps/ValorantCallouts` names callout regions and points (`Maps/ValorantPlayerRegionEventEnricher` emits region changes).
 7. `CliReader` — `log`, `export`, `timeline`.
 
 ## Supporting a new VALORANT patch

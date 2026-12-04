@@ -6,6 +6,7 @@ using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Crosshair;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Flashes;
+using Replay.Valorant.Events.Maps;
 using Replay.Valorant.Events.Footsteps;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Nearsights;
@@ -42,7 +43,8 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _nearsights = new ValorantNearsightEventEnricher(_walls, _netGuidCache);
         _flashes = new ValorantFlashEventEnricher(_nearsights, _netGuidCache);
         _events = new ValorantMovementEventEnricher(new ValorantPlayerMovementEventEnricher(
-            new ValorantShotEventEnricher(_flashes, _netGuidCache), _netGuidCache));
+            new ValorantPlayerRegionEventEnricher(new ValorantShotEventEnricher(_flashes, _netGuidCache), _netGuidCache),
+            _netGuidCache));
     }
 
     public void Emit(ReplayEvent replayEvent)

@@ -104,6 +104,32 @@ d7a4a708: Guided Salvo 5 missiles from 4 confirms). Every tablet RPC in the 17 l
 player. A few (6–24 per match) 9-bit `MapTargetingState` property updates still arrive undecoded (not investigated; no
 RPC is lost). `ValorantTabletEventEnricher` turns the RPCs into `ValorantTabletUsed`.
 
+## Callouts (`CalloutRegionTracker`)
+
+Every character carries a stable subobject `CalloutRegionTracker` → `/Script/ShooterGame.CalloutRegionTrackingComponent`,
+property handle 2 `CurrentRegion` (object NetGUID; 0 = outside every region). Updates are 41 bits (region set), 33 or 9
+bits; all decode. The region is a level actor of `/Game/Maps/<map>/<map>_CalloutVolumes` (Haven:
+`Triad_Callout_Volumes`); its outer chain is the only naming the replay carries. Bind, Haven, Abyss and Corrode name
+their actors (`CalloutRegion_A_Site`, `InfinityCallout_BNest`, `BP_CalloutRegion_AYard`); Breeze, Lotus, Sunset and
+Summit use numbers (`BP_CalloutRegion12`, `BP_CalloutRegion_C_9`).
+
+Display names come from [valorant-api.com/v1/maps](https://valorant-api.com/v1/maps): per map, one point per callout
+(`superRegionName`, `regionName`, world `location`; same world space as the replay, checked: at round start players
+are nearest their spawn). The API lists one callout per region actor but not which actor, and its order is not the
+actor-name order on Haven, Corrode and Abyss. So each region was matched to an API callout from where players stood
+while the game had them in it: every 32nd move of every player in the 17 local demos, nearest API point, then a
+one-to-one assignment maximising the vote (Hungarian algorithm). Checked on the named maps: Bind, Haven and Abyss all
+match their actor names (Haven `A_Short` = API "A Sewer", `C_Short` = "C Garage"; Bind `B_Lobby` = "B Fountain");
+Corrode's three mid regions came out rotated and were set from their names. Fixed by evidence: Summit `C_9` is
+95% buy-phase time = Attacker Side Spawn (the API's point for it is ~6 km from where players spawn), `C_1` = Mid Top.
+Left unnamed (two readings fit, user to check): Sunset `BP_CalloutRegion3`, `5`, `11`, `15`, `16`; Breeze `9`, `11`, `12`
+(only one custom game). The table is generated into `src/Replay.Valorant/Maps/ValorantCalloutData.cs` (scratch scripts:
+fetch the API, dump `region<TAB>x<TAB>y` per sampled move with a probe on `ValorantPlayerRegionChanged` +
+`ValorantPlayerMovement`, vote, assign, write C#).
+
+`ValorantCallouts.Nearest` names any point by the closest API point: an estimate (callouts are points, not areas);
+the timeline marks it "near" / "~".
+
 ## Ability casts
 
 - Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for

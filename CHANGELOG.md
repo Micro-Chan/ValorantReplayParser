@@ -72,6 +72,10 @@
   killer and victim movement (speed, keys, crouched, walking, in the air).
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
+- Callouts: `ValorantPlayerRegionChanged` gives each player's callout region as the game tracks it
+  (`CalloutRegionTracker`), named from valorant-api.com's map callouts (`ValorantCallouts`; `Nearest` names any
+  point). Timeline kill lines show where both players were; tablet targets show their nearest callout; `--all` prints
+  every region change.
 - Map tablets: `ValorantTabletUsed` for Clove Ruse, Brimstone Sky Smoke and Orbital Strike, Tejo Guided Salvo and
   Armageddon, Miks Waveform and Omen From the Shadows: tablet opened, each marker placed, the confirm with every target
   location, and cancels. Decodes the `MapTargetingState` / `ChooseTeleportSpot_StateComponent` subobjects. The timeline

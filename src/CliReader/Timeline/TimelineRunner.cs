@@ -9,6 +9,7 @@ using Replay.Valorant.Events;
 using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Effects;
+using Replay.Valorant.Events.Maps;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.GameState;
@@ -90,6 +91,11 @@ internal sealed class TimelineRunner
         var ultPoints = new Dictionary<uint, int>();
         var lastMovement = new Dictionary<uint, ValorantPlayerMovement>();
         var tabletOpened = new Dictionary<uint, float>();
+        var calloutByCharacter = new Dictionary<uint, string?>();
+        // Where a player is: the game's own callout region, else the nearest callout point (marked ~, an estimate).
+        string Place(uint character, ValorantPlayerMovement move) =>
+            calloutByCharacter.GetValueOrDefault(character) ??
+            (ValorantCallouts.Nearest(level, move.Position) is { } near ? "~" + near.Name : "?");
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -174,6 +180,19 @@ internal sealed class TimelineRunner
 
                     break;
 
+                case ValorantPlayerRegionChanged regionChanged:
+                    calloutByCharacter[regionChanged.Player.ActorNetGuid] = regionChanged.Callout;
+                    if (includeAll)
+                    {
+                        var place = regionChanged.RegionActor is null
+                            ? "(no region)"
+                            : regionChanged.Callout ?? $"? ({regionChanged.RegionActor})";
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"[{Clock(regionChanged.TimeSeconds)}] place {Owner(regionChanged.Player)} -> {place}");
+                    }
+
+                    break;
+
                 case ValorantPlayerMovement movement:
                     lastMovement[movement.Player.ActorNetGuid] = movement;
                     break;
@@ -207,7 +226,8 @@ internal sealed class TimelineRunner
                         lastMovement.TryGetValue(kill.Victim.ActorNetGuid, out var victimMove))
                     {
                         output.AppendLine(CultureInfo.InvariantCulture,
-                            $"      movement  {Owner(kill.Killer)}: {Motion(killerMove)}   {Owner(kill.Victim)}: {Motion(victimMove)}");
+                            $"      movement  {Owner(kill.Killer)}: {Place(killerCharacter, killerMove)}, {Motion(killerMove)}   " +
+                            $"{Owner(kill.Victim)}: {Place(kill.Victim.ActorNetGuid, victimMove)}, {Motion(victimMove)}");
                     }
 
                     break;
@@ -262,7 +282,7 @@ internal sealed class TimelineRunner
                             break;
                         case ValorantTabletAction.MarkerPlaced when includeAll:
                             output.AppendLine(CultureInfo.InvariantCulture,
-                                $"[{Clock(tablet.TimeSeconds)}] tablet {Owner(tablet.Player)} {tabletName} marker at {Where(tablet.Locations[0])}");
+                                $"[{Clock(tablet.TimeSeconds)}] tablet {Owner(tablet.Player)} {tabletName} marker at {Where(level, tablet.Locations[0])}");
                             break;
                         case ValorantTabletAction.Confirmed:
                         case ValorantTabletAction.Cancelled:
@@ -270,7 +290,7 @@ internal sealed class TimelineRunner
                                 ? $" after {tablet.TimeSeconds - opened:0.0} s on the map"
                                 : "";
                             var what = tablet.Action == ValorantTabletAction.Confirmed
-                                ? "-> " + string.Join(", ", tablet.Locations.Select(Where))
+                                ? "-> " + string.Join(", ", tablet.Locations.Select(location => Where(level, location)))
                                 : "cancelled";
                             output.AppendLine(CultureInfo.InvariantCulture,
                                 $"[{Clock(tablet.TimeSeconds)}] TABLET {Owner(tablet.Player)} {tabletName} {what}{onMap}");
@@ -455,8 +475,10 @@ internal sealed class TimelineRunner
     }
 
     /// <summary>A player's movement on their last tick, e.g. <c>moving 540 (W+D), crouched</c> or <c>still</c>.</summary>
-    private static string Where(FVector location) =>
-        string.Create(CultureInfo.InvariantCulture, $"({location.X:0}, {location.Y:0})");
+    /// <summary>A map point by its nearest callout (an estimate: callouts are points) and its coordinates.</summary>
+    private static string Where(string? level, FVector location) =>
+        string.Create(CultureInfo.InvariantCulture,
+            $"{(ValorantCallouts.Nearest(level, location) is { } near ? $"near {near.Name} " : "")}({location.X:0}, {location.Y:0})");
 
     private static string Motion(ValorantPlayerMovement move)
     {

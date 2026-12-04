@@ -96,7 +96,11 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 2. ~~Decode teams properly and add a round-result event at the real deciding moment~~ — done.
 3. ~~Decode the map tablets~~ — done (2026-12-04): `ValorantTabletUsed` (opened, marker placed, confirmed with every
    target, cancelled) for Clove, Brimstone (E and X), Tejo (E and X), Miks Waveform and Omen ult; timeline `TABLET`
-   lines with targets and time on the map. Not yet: the cursor trace (`CursorWorldLocation`), callout names for targets.
+   lines with targets and time on the map. Targets carry the nearest callout. Not yet: the cursor trace (`CursorWorldLocation`).
+3b. **Callouts** — done (2026-12-04): `ValorantPlayerRegionChanged` (the game's own callout region per player, named
+   from valorant-api.com), `ValorantCallouts.Nearest` for any point; timeline kill lines show both players' places,
+   tablet targets their nearest callout. Open: 5 Sunset and 3 Breeze regions unnamed (REVERSE_ENGINEERING_NOTES
+   "Callouts"), waiting for the user's check.
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it
@@ -112,8 +116,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 Undecoded on 13.11 (84e3c0a1; class-net-cache blocks whose RPCs decode are not counted): **1.1% of export-group bits,
 13% of updates**; RPCs all decode except `Comp_BombEvents_C.BombPlantCancelRPC`. Largest undecoded groups: `Usable`
 (plant/defuse progress), `FiniteSpeedMovement`, weapon property groups (`AssaultRifle_AK_C`, `BasePistol_C`: ammo,
-reload state), `Comp_AbilityStatisticsReplicator`, `CalloutRegionTracker` (map callout
-area per player), `VisionComponent`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
+reload state), `Comp_AbilityStatisticsReplicator`, `VisionComponent`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
 `PlayerMatchStatsComponent`, RNG and equip-transition bookkeeping.
 
 Decoded on the wire but with no gameplay event yet: economy (`MoneyManagementComponent`, `PurchasedItemComponent`,
