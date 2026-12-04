@@ -386,7 +386,8 @@ so it is not an enemy reveal (meaning unconfirmed). Ordinary line of sight is no
 `ValorantKillSightlines` (with local map geometry): at each kill, which living players had a clear line to the killer
 and to the victim, and when (within 3 s) each of the victim's teammates first had a line on the killer: the trade
 chance. "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts). Smokes, ability walls,
-doors and breakable walls by their state, and buy-phase barriers are not modelled yet. Eye heights are measured from
+and doors and breakable walls by their state are not modelled yet. Buy-phase spawn barriers are left out on purpose:
+no two barriers face each other, so no one can see an enemy the instant they drop (user, 2026-12-04). Eye heights are measured from
 shots (76 cm standing, 58 cm crouched above the character position). Not checked by the user yet.
 
 ## Map tablets
