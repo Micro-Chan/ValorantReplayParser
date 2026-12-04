@@ -78,6 +78,10 @@
   assisters and victim in team colours; with local map geometry (`--maps`) each 103° view cone reaches the first wall
   at eye height (a 360° profile of 180 rays per spot, so cones turn smoothly), stops at smokes and stops after 3 m
   over ground the minimap does not show.
+- Harbor's High Tide and Viper's Toxic Screen also block sight: same segment events, plus `ValorantWallToggled`
+  (Viper switching the wall on/off) and `ValorantWallRemoved`; `ValorantVisionWall` says when a wall blocks (timed
+  walls from the game files' durations, Toxic Screen 1.0 s after switching on until 1.8 s after switching off). The
+  timeline prints `WALL UP` / `WALL DOWN`; the viewer draws High Tide blue and Toxic Screen green.
 - Phoenix's Blaze: `ValorantWallSegmentAdded` for every segment of the wall as it is built (where, which way, who
   cast it; `ValorantWalls`). It blocks kill sightlines for 8 s after the last segment
   (`ValorantKillSight.KillerWall`); the timeline prints `WALL` lines and the viewer draws it as a fire line that cuts

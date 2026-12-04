@@ -126,7 +126,11 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    `MulticastAddSmokeScreenPoint` (`ValorantWalls`; 44 of 44 Blaze casts across all demos have a wall), blocks
    kill sightlines (`KillerWall`; 23658ed5 R8: Sova A's trade line blocked by Phoenix A's Blaze), timeline `WALL`,
    viewer fire line that cuts cones. User-checked: 1bdffde3 R3 wall path matches the game (the high points are a box). Viper's Toxic Screen uses the same RPC (descriptor already in the repo, plus
-   `ProjectileLocation`, `ValveDistance`, `CreatingProjectile`) — next with d7a4a708. **Smokes paused** (user,
+   `ProjectileLocation`, `ValveDistance`, `CreatingProjectile`). **Toxic Screen and High Tide** done (2026-12-05,
+   d7a4a708): same segment events, `ValorantWallToggled` (Viper on/off) and `ValorantWallRemoved`;
+   `ValorantVisionWall` says when a wall blocks; timeline `WALL UP` / `WALL DOWN`; viewer draws blue (High Tide) and
+   green (Toxic Screen; faint when off). Not verified in the game yet: the d7a4a708 walls. Astra's Cosmic Divide and
+   Sage/Vyse/Neon walls are not sight blockers yet. **Smokes paused** (user,
    2026-12-04; away from the PC). Open viewer check for when they are back: 84e3c0a1 R9 round clock 0:58.3 (replay
    13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
    Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Is that right? Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
