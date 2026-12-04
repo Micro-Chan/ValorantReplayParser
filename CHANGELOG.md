@@ -72,6 +72,10 @@
   killer and victim movement (speed, keys, crouched, walking, in the air).
 - `ValorantKillAssist.Kind` (`ValorantAssistKind`): what earned an assist, damage or the kind of utility (blind,
   reveal, smoke, slow, concuss, ...), from the game's assist type. The timeline tags non-damage assists.
+- Smokes: `ValorantSmokeDeployed` / `ValorantSmokeEnded` (who cast which smoke, where, for how long) for Brimstone,
+  Omen, Clove, Jett, Astra (and Dissipate), Harbor and Miks, with the sight-blocking radius from the game files
+  (`ValorantSmokes`). They block kill sightlines (`ValorantKillSight.KillerSmoke`); the timeline prints `SMOKE` lines
+  and names the smoke in the `sight` line. Cameras, decoys and creatures no longer count as viewers.
 - Line of sight from locally extracted map geometry: `ValorantMapGeometry` (load a map folder, raycast with bullet or
   sight blocker rules), `ValorantSightlines` (eye heights measured from shots), `ValorantMapGeometryLibrary`. With
   `new ValorantEventEnricher(sink, maps)` each kill gets `ValorantKillSightlines`: who could see the killer and the

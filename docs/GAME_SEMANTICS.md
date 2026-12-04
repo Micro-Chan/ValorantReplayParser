@@ -387,10 +387,15 @@ so it is not an enemy reveal (meaning unconfirmed). Ordinary line of sight is no
 and when (within 3 s) each of the victim's teammates first saw the killer: the trade chance. "Saw" = a clear line
 **and** the target on screen. A clear line alone is not seeing: in 84e3c0a1 R1 1:23.8 Chamber B had a clear line to
 Yoru but faced B Short, fighting Hush and Fade (user, 2026-12-04), so the line is kept separately with how far away
-they looked; a Clove smoke also blocked that line (user), the smoke that Clove A put near B Window at 1:32.8, 9 s
-before, centred ~7.5 m from Chamber and ~0.5 m off the line. So smokes must block sight. On screen = inside VALORANT's fixed field of view, 103° horizontal on 16:9 (no setting changes it), so
+they looked; a Clove smoke also blocked that line (user): the one Clove A put near B Window at 1:32.8, centred ~7.5 m
+from Chamber and ~0.5 m off the line, which the parser now reports. On screen = inside VALORANT's fixed field of view, 103° horizontal on 16:9 (no setting changes it), so
 ≈70.5° vertical, around the view yaw/pitch from movement (yaw confirmed by the same kill: Yoru looked toward B Elbow,
-where Jett stood). "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts). Smokes, ability walls,
+where Jett stood). "Clear" = eye to the target's head or chest crosses nothing drawn (foliage counts) and no smoke.
+Smokes (`ValorantSmokeDeployed` / `ValorantSmokeEnded`, timeline `SMOKE`) are spheres with the game files' sight-blocking
+radius, growing from nothing while they form: Brimstone, Omen, Clove, Miks 4.1 m; Harbor Cove 4.6 m; Astra Nebula and
+Dissipate 4.75 m; Jett Cloudburst 3.35 m. (Published: Brimstone and Astra 4.1 m, Clove 4.72 m, Harbor and Jett 4.5 m
+(gameriv.com); the 13.11 files are used.) Being inside a smoke blocks every line through it. Viper's Poison Cloud and
+the ability walls are not modelled yet. Cameras, decoys and other controlled actors are not viewers. Smokes, ability walls,
 and doors and breakable walls by their state are not modelled yet. Buy-phase spawn barriers are left out on purpose:
 no two barriers face each other, so no one can see an enemy the instant they drop (user, 2026-12-04). Eye heights are measured from
 shots (76 cm standing, 58 cm crouched above the character position).

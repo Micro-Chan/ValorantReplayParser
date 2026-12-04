@@ -1,6 +1,7 @@
 using Replay.Models.Events;
 using Replay.Models.Unreal;
 using Replay.Valorant.Events.Combat;
+using Replay.Valorant.Events.Vision;
 
 namespace Replay.Valorant.Events.Sight;
 
@@ -13,12 +14,18 @@ namespace Replay.Valorant.Events.Sight;
 /// For the victim's teammates: seconds after the kill until the killer was first on their screen with a clear line,
 /// within the trade window (0 when already at the kill), or null when never. Null for the killer's team.
 /// </param>
-/// <param name="KillerBlocker">What blocked their line to the killer at the kill (mesh name), when it was blocked.</param>
-/// <param name="HasLineToKiller">A clear line to the killer at the kill, whichever way they were looking.</param>
+/// <param name="KillerBlocker">What on the map blocked their line to the killer at the kill (mesh name), when it did.</param>
+/// <param name="HasLineToKiller">
+/// A clear line to the killer at the kill (no map mesh, no smoke), whichever way they were looking.
+/// </param>
 /// <param name="HasLineToVictim">A clear line to the victim at the kill, whichever way they were looking.</param>
 /// <param name="KillerOffCentreDegrees">
 /// Angle between where they looked and the killer at the kill (0 = on the crosshair, 180 = behind them). On screen up
 /// to 51.5° left/right and ~35° up/down (VALORANT's fixed 103° field of view).
+/// </param>
+/// <param name="KillerSmoke">
+/// The smoke that blocked their line to the killer at the kill when the map itself was clear (the smoke actor,
+/// resolved to whoever cast it).
 /// </param>
 public sealed record ValorantKillSight(
     ValorantActorRef Player,
@@ -29,14 +36,15 @@ public sealed record ValorantKillSight(
     string? KillerBlocker,
     bool HasLineToKiller,
     bool HasLineToVictim,
-    double KillerOffCentreDegrees);
+    double KillerOffCentreDegrees,
+    ValorantSmokeDeployed? KillerSmoke = null);
 
 /// <summary>
 /// Who could see whom around a kill, from the map geometry (<c>ValorantMapGeometryLibrary</c>) and where each player
 /// looked: every living player's line of sight to the killer and the victim at the kill, whether they were on screen,
 /// and whether the victim's teammates got the killer on screen within <see cref="TradeWindowSeconds"/> (a trade
 /// chance). Emitted when the window closes (or the round
-/// ends). Smokes and ability walls are not taken into account yet.
+/// ends). Smokes block sight (<see cref="ValorantSmokeDeployed"/>); ability walls are not taken into account yet.
 /// </summary>
 /// <param name="TimeSeconds">Replay time of the kill.</param>
 /// <param name="PacketId">Packet of the kill.</param>

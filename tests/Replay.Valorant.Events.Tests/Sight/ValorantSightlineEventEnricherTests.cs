@@ -6,6 +6,8 @@ using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.Events.Sight;
+using Replay.Valorant.Events.Vision;
+using Replay.Valorant.Vision;
 using Replay.Valorant.Maps.Geometry;
 
 namespace Replay.Valorant.Events.Tests.Sight;
@@ -48,6 +50,8 @@ public sealed class ValorantSightlineEventEnricherTests
         enricher.Emit(Move(10f, behindWall, 0, 0));
         enricher.Emit(Move(10f, inTheOpen, 0, 2000, yaw: 300)); // killer at bearing 296.6°: on screen
         enricher.Emit(Move(10f, lookingAway, 0, 2000, yaw: 90)); // same spot, looking along +Y: 153° away
+        var camera = new ValorantActorRef(99, "Pawn_Gumshoe_E_PossessableCamera", "Cypher", false, inTheOpen.Guid, inTheOpen.State, null);
+        enricher.Emit(new ValorantPlayerMovement(10f, 1, camera, new FVector(0, 1000, 0), null, 300, 0, ValorantMovementKeys.None, false, false, 0, 0));
         enricher.Emit(Kill(10.1f, killer, victim));
         enricher.Emit(Move(10.6f, behindWall, 0, 1500)); // steps out: the line passes the wall's end, killer 56° off
         enricher.Emit(Move(11.1f, behindWall, 0, 1500, yaw: 304)); // turns to the killer
@@ -70,6 +74,42 @@ public sealed class ValorantSightlineEventEnricherTests
             Assert.That(byPlayer[lookingAway.Guid].FirstSawKillerAfterSeconds, Is.Null);
             Assert.That(byPlayer[killerMate.Guid].SeesVictim, Is.True);
             Assert.That(byPlayer[killerMate.Guid].FirstSawKillerAfterSeconds, Is.Null, "not on the victim's team");
+        });
+    }
+
+    [Test]
+    public void Smoke_BlocksTheLine_AndIsNamed()
+    {
+        var sink = new CapturingSink();
+        var enricher = new ValorantSightlineEventEnricher(sink, new ValorantMapGeometryLibrary(_root));
+        Player killer = new(10, AttackTeam), victim = new(20, DefendTeam), watcher = new(21, DefendTeam);
+        enricher.Emit(new NetGuidExported(0, 1, 5, "/Game/Maps/Test/Test", 0));
+        foreach (var p in new[] { killer, victim, watcher })
+        {
+            enricher.Emit(new ValorantPlayerTeamAssigned(0, 1, p.State, null, p.Team));
+        }
+
+        // No wall between y = 2000 and the killer; a Ruse smoke sits on the line.
+        var ruse = ValorantSmokes.FromClass("GameObject_Smonk_NewSmoke_C")!;
+        var smoke = new ValorantSmokeDeployed(5f, 1, new ValorantActorRef(900, "GameObject_Smonk_NewSmoke_C", "Clove", false, 30, 130, null),
+            ruse, new FVector(500, 1000, 0));
+        enricher.Emit(smoke);
+        enricher.Emit(Move(10f, killer, 1000, 0, yaw: 180));
+        enricher.Emit(Move(10f, victim, 900, 0));
+        enricher.Emit(Move(10f, watcher, 0, 2000, yaw: 300));
+        enricher.Emit(Kill(10.1f, killer, victim));
+        enricher.Emit(new ValorantSmokeEnded(10.5f, 1, smoke.Smoke, ruse, smoke.Location, 5f));
+        enricher.Emit(Move(10.6f, watcher, 0, 2000, yaw: 300)); // smoke gone: now sees the killer
+        enricher.Complete();
+
+        var sight = sink.Events.OfType<ValorantKillSightlines>().Single().Players.Single(p => p.Player.ActorNetGuid == watcher.Guid);
+        Assert.Multiple(() =>
+        {
+            Assert.That(sight.SeesKiller, Is.False);
+            Assert.That(sight.HasLineToKiller, Is.False);
+            Assert.That(sight.KillerBlocker, Is.Null);
+            Assert.That(sight.KillerSmoke, Is.SameAs(smoke));
+            Assert.That(sight.FirstSawKillerAfterSeconds, Is.EqualTo(0.5f).Within(0.01));
         });
     }
 

@@ -101,6 +101,7 @@ internal sealed class TimelineRunner
             calloutByCharacter.GetValueOrDefault(character) ??
             (ValorantCallouts.Nearest(level, move.Position) is { } near ? "~" + near.Name : "?");
         var sightByKill = events.OfType<ValorantKillSightlines>().ToDictionary(sight => sight.Kill);
+        var smokeEnds = events.OfType<ValorantSmokeEnded>().ToDictionary(ended => ended.Smoke.ActorNetGuid + ":" + ended.DeployedAtSeconds);
         var orbHolds = events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var round = 0;
         float? live = null;
@@ -213,6 +214,14 @@ internal sealed class TimelineRunner
                     var closedNote = revealEnded.EndedByClose ? " (actor closed)" : "";
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(revealEnded.TimeSeconds)}] reveal of {Who(revealEnded.Target)} ended after {revealEnded.DurationSeconds:0.00}s{closedNote}");
+                    break;
+
+                case ValorantSmokeDeployed smoke:
+                    var smokeFor = smokeEnds.TryGetValue(smoke.Smoke.ActorNetGuid + ":" + smoke.TimeSeconds, out var smokeEnd)
+                        ? string.Create(CultureInfo.InvariantCulture, $" for {smokeEnd.DurationSeconds:0.0}s") : "";
+                    var smokeKind = smoke.Info.IsFake ? " (fake)" : smoke.Info.IsPostDeath ? " (cast while dead)" : "";
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(smoke.TimeSeconds)}] SMOKE {Owner(smoke.Smoke)} {smoke.Info.Ability}{smokeKind} {Where(level, smoke.Location)}, {smoke.Info.RadiusCm / 100:0.0#} m{smokeFor}");
                     break;
 
                 case ValorantLastSeenSnapshot lastSeen when lastSeen.Location is { } seenAt:
@@ -416,6 +425,7 @@ internal sealed class TimelineRunner
                 Owner(p.Player) + (p.FirstSawKillerAfterSeconds is { } after
                     ? after <= 0 ? " (had sight)" : string.Create(CultureInfo.InvariantCulture, $" (after {after:0.0}s)")
                     : p.HasLineToKiller ? string.Create(CultureInfo.InvariantCulture, $" (clear line, looking {p.KillerOffCentreDegrees:0}° away)")
+                    : p.KillerSmoke is { } smoke ? $" (no sight: {Owner(smoke.Smoke)}'s {smoke.Info.Ability} smoke)"
                     : p.KillerBlocker is { } blocker ? $" (no sight: {blocker})" : " (no sight)")
                 + (p.HasLineToKiller && p.FirstSawKillerAfterSeconds is > 0
                     ? string.Create(CultureInfo.InvariantCulture, $" [line at kill, looking {p.KillerOffCentreDegrees:0}° away]") : "")).ToList();

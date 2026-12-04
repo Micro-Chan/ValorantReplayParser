@@ -32,6 +32,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     private readonly ValorantUtilityEventEnricher _utility;
     private readonly ValorantVisionEventEnricher _vision;
     private readonly ValorantSightlineEventEnricher _sightlines;
+    private readonly ValorantSmokeEventEnricher _smokes;
     private readonly ValorantUltPointEventEnricher _ultPoints;
     private bool _completed;
 
@@ -50,7 +51,9 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _vision = new ValorantVisionEventEnricher(new ValorantTabletEventEnricher(_utility, _netGuidCache), _netGuidCache);
         // Sightlines follow combat (kills) and movement; they need no effects.
         _sightlines = new ValorantSightlineEventEnricher(_vision, maps);
-        _effects = new ValorantGameplayEffectEventEnricher(_sightlines, _netGuidCache);
+        // Smokes feed sightlines (a smoke blocks sight).
+        _smokes = new ValorantSmokeEventEnricher(_sightlines, _netGuidCache);
+        _effects = new ValorantGameplayEffectEventEnricher(_smokes, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
         _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(combat), _netGuidCache), _netGuidCache));
@@ -85,6 +88,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _nearsights.Complete();
         _walls.Complete();
         _effects.Complete();
+        _smokes.Complete();
         _sightlines.Complete();
         _vision.Complete();
         _utility.Complete();

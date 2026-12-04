@@ -184,6 +184,28 @@ boxes and thin walls), against 7% of unblocked hits; ~4% of all hits are blocked
 Summit's dynamic doors). Random pairs of real player spots: 93–94% blocked (Bind, Haven). 720-ray viewsheds drawn on
 the valorant-api minimaps (Bind A/B site, Haven mid) follow the walls.
 
+Field of view: VALORANT's is fixed at 103° horizontal on 16:9 (≈70.5° vertical). The movement view yaw follows UE
+(0 = +X, 90 = +Y): in 84e3c0a1 R1 Yoru's yaw at his kill was 1° from the bearing to Jett, and Jett had Yoru 10° left
+of centre. Only agent bodies (`ValorantActorRef.IsPlayerCharacter`) count as viewers: Cypher cameras, Yoru's decoy and
+fake teleporter, Gekko's creatures and Prowlers also send `ValorantPlayerMovement`.
+
+## Smokes
+
+Each smoke is its own actor, spawned (`ActorSpawned.Location`) at its final centre and closed when it ends; the owner
+arrives right after the spawn (`ValorantActorOwnerObserved`). Classes and sizes (`ValorantSmokes`) come from the 13.11
+blueprints (read-only CUE4Parse dump of the `.uasset`s, same setup as the map extractor): every smoke derives from
+`/Game/Characters/Global/Smoke/GameObject_NewSmokeZone_Parent`, whose `VisionBlockingSphere` (SphereComponent, radius
+1) is scaled to the radius in cm (parent 410), plus `SmokeDelayTime` / `SmokeExpandDuration` / `SmokeDuration` on the
+CDO (parent 0.5 / 0.5 / 15). Overrides: Jett `GameObject_Wushu_4_SmokeZone` 335 (0 / 0.6 / 2.5), Astra
+`GameObject_Rift_E_SmokeZone` and `_Fake` (Dissipate, 1.75 s) 475, Harbor `GameObject_Mage_E_WorldSmoke` 460 (19.25 s),
+Omen `Zone_Wraith_4_Smoke` 410 (0.3 / – / 14.7), Brimstone `GameObject_Sarge_4_Smoke_ProductionNEW` 410 (1 / 0.75 /
+19.25), Clove `GameObject_Smonk_NewSmoke` 410 (1 / 0.75 / 13.5; `_PDS` = cast while dead, 5.5), Miks
+`GameObject_Iris_E_Smoke` 410 (16.25). Actor lifetimes in replays match: Clove 15.0 s (7.0 dead), Brimstone 20.75,
+Omen 16.0, Jett 3.0, Harbor 20.2, Miks 18.2, Astra 15.5 (fake 2.24). The `HollowVisionBlockingSphere` mesh (hidden,
+scale ≈0.026) is the rendering shell, not the size. Viper's Poison Cloud (`GameObject_Pandemic_4_SmokeZone`, 470) is
+one actor for the whole time the orb is down (130 s seen); on/off is not in a decoded property (only effect-manager
+updates), so it is left out.
+
 ## Ability casts
 
 - Effect context `SourceObject` = the ability's `Ability_*` actor (spawned once per half per player, or per life for

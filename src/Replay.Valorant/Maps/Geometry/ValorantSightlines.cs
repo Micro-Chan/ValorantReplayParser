@@ -5,8 +5,29 @@ namespace Replay.Valorant.Maps.Geometry;
 
 /// <summary>Whether one player could see another, and what was in the way.</summary>
 /// <param name="Visible">True when the line from the observer's eyes to the target's head or chest is clear.</param>
-/// <param name="Blocker">The first thing in the way of the eye-to-head line, when not visible.</param>
-public sealed record ValorantSightCheck(bool Visible, ValorantMapHit? Blocker);
+/// <param name="Blocker">The first map mesh in the way of the eye-to-head line, when not visible.</param>
+/// <param name="Sphere">
+/// When not visible and the map itself was clear on the eye-to-head line: the sphere (smoke) in the way.
+/// </param>
+public sealed record ValorantSightCheck(bool Visible, ValorantMapHit? Blocker, ValorantSightSphere? Sphere = null);
+
+/// <summary>A sphere that blocks sight (a smoke), for <see cref="ValorantSightlines.Check"/>.</summary>
+/// <param name="Center">Centre.</param>
+/// <param name="Radius">Radius in cm.</param>
+/// <param name="Tag">Caller data, e.g. the smoke it stands for.</param>
+public sealed record ValorantSightSphere(FVector Center, double Radius, object? Tag = null)
+{
+    /// <summary>True when the segment from <paramref name="from"/> to <paramref name="to"/> enters the sphere.</summary>
+    public bool Intersects(FVector from, FVector to)
+    {
+        double dx = to.X - from.X, dy = to.Y - from.Y, dz = to.Z - from.Z;
+        double fx = from.X - Center.X, fy = from.Y - Center.Y, fz = from.Z - Center.Z;
+        var lengthSquared = dx * dx + dy * dy + dz * dz;
+        var t = lengthSquared <= 0 ? 0 : Math.Clamp(-(fx * dx + fy * dy + fz * dz) / lengthSquared, 0, 1);
+        double cx = fx + t * dx, cy = fy + t * dy, cz = fz + t * dz;
+        return cx * cx + cy * cy + cz * cz < Radius * Radius;
+    }
+}
 
 /// <summary>Where a point sits in a player's view, in degrees from the centre of the screen.</summary>
 /// <param name="Horizontal">Left/right of the crosshair (positive = right).</param>
@@ -90,27 +111,49 @@ public static class ValorantSightlines
 
     /// <summary>
     /// Whether an observer could see a target: the line from the observer's eyes to the target's head (eye height) or
-    /// chest is clear of anything that blocks sight. Smokes and ability walls are not included.
+    /// chest is clear of anything that blocks sight on the map and of every sphere in <paramref name="spheres"/>
+    /// (smokes). Ability walls are not included.
     /// </summary>
     public static ValorantSightCheck Check(
         ValorantMapGeometry geometry,
         FVector observer,
         double observerCrouch,
         FVector target,
-        double targetCrouch)
+        double targetCrouch,
+        IReadOnlyList<ValorantSightSphere>? spheres = null)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         var eye = Eye(observer, observerCrouch);
-        var head = geometry.Raycast(eye, Eye(target, targetCrouch), c => c.BlocksSight);
-        if (head is null)
+        var head = Line(geometry, eye, Eye(target, targetCrouch), spheres);
+        if (head.Visible)
         {
-            return new ValorantSightCheck(true, null);
+            return head;
         }
 
-        var chest = new FVector(target.X, target.Y, target.Z + ChestHeight);
-        return geometry.Raycast(eye, chest, c => c.BlocksSight) is null
-            ? new ValorantSightCheck(true, null)
-            : new ValorantSightCheck(false, head);
+        var chest = Line(geometry, eye, new FVector(target.X, target.Y, target.Z + ChestHeight), spheres);
+        return chest.Visible ? chest : head;
+    }
+
+    private static ValorantSightCheck Line(
+        ValorantMapGeometry geometry, FVector from, FVector to, IReadOnlyList<ValorantSightSphere>? spheres)
+    {
+        if (geometry.Raycast(from, to, c => c.BlocksSight) is { } hit)
+        {
+            return new ValorantSightCheck(false, hit);
+        }
+
+        if (spheres is not null)
+        {
+            foreach (var sphere in spheres)
+            {
+                if (sphere.Intersects(from, to))
+                {
+                    return new ValorantSightCheck(false, null, sphere);
+                }
+            }
+        }
+
+        return new ValorantSightCheck(true, null);
     }
 }
 
