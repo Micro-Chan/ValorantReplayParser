@@ -12,7 +12,12 @@ How this project is run. Follow it in every session.
 
 The user expects Claude to look things up in parser output first. Before asking "did X die / plant / get a kill?",
 check `ValorantKill`, `ValorantDamageDealt`, `ValorantSpikePlanted`, effects and the `timeline` command. Ask only for
-what the replay cannot answer (on-screen visuals, intent, game rules).
+what the replay cannot answer (on-screen visuals, intent).
+
+**Look game rules up online first** (user, 2026-12-04): ability behaviour, sizes, damage, timings and costs are
+published (wiki.playvalorant.com, Liquipedia, patch notes on playvalorant.com). Search before asking the user or
+guessing, compare the published numbers with the replay data, and cite the source in the docs. Ask the user only when
+sources disagree or say nothing, and say what was found.
 
 ## Verification requests
 

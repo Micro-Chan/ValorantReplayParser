@@ -89,8 +89,12 @@ Armageddon geometry (d7a4a708, 3 casts): `GameObject_Cashew_X_SegmentManager` sp
 `GameObject_Cashew_X_Segment` explosions spawn on the line toward the second point, 100 units after the start and then
 every 200 units, one every ~0.25 s, starting ~2.3 s after the confirm. They run past the second point when it is
 close (cast 1: second point 629 units away, blasts up to ~1,100). Every Armageddon hit (fresh positions, same tick)
-was within 450 units of the line: 8–19 units for a player standing on it, up to 444 units for the 60/40-damage hits of
-cast 3. Tablet coordinates are the same world space as player positions.
+was within 450 units of the line: 8–19 units for a player standing on it, up to 444 units in cast 3. Tablet coordinates
+are the same world space as player positions. Published numbers agree: 60 damage per tick, ~2.6–3.08 s windup
+(measured: segment manager +0.3 s, first blast +2.6 s), segments a quarter second apart (measured 0.25 s, 2 m apart),
+a strip ~12 m wide (hits up to 4.4 m off the line fit a 6 m half-width), max length 30–32 m, max deploy distance
+52.5 m (sources in GAME_SEMANTICS "Map tablets"). Segments spawning only near the recording player are probably
+network relevancy, so the replay need not hold every blast.
 - `MulticastStopClickedLocationsFXCs`: closed. Also sent right after every confirm, so a close with no confirm since
   the open is a cancel.
 
