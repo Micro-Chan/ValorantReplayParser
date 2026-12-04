@@ -173,6 +173,11 @@ everyone in the cone, allies too, is pushed away from Miks in the direction he l
 fake smoke is **Dissipate**: recalling a star with F leaves a fake smoke; E makes a real Nebula. Deadlock's Barrier
 Mesh really was used once.
 
+**Vision-blocking walls (user, 2026-12-05).** Phoenix's **Blaze** is a steerable wall like Harbor's High Tide, only
+shorter: its shape is a path the player curves while casting, not a fixed line. Deadlock's **Barrier Mesh does not
+block vision**, so it never cuts a sightline or view cone. Still to model as sight blockers: Blaze, High Tide, Viper
+Toxic Screen, Astra Cosmic Divide (path or line walls), Sage Barrier Orb, Neon Fast Lane (fixed shapes).
+
 | Effect | Meaning |
 |---|---|
 | `Buff_Smonk_Q_Decay` | Clove Meddle decay |
