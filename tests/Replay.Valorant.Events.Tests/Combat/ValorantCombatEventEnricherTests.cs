@@ -3,7 +3,9 @@ using Replay.Models.Descriptors;
 using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Valorant.Combat;
+using Replay.Valorant.Economy;
 using Replay.Valorant.Events.Combat;
+using Replay.Valorant.Events.Economy;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.GameState;
@@ -195,6 +197,115 @@ public sealed class ValorantCombatEventEnricherTests
         Assert.That(sink.Events.OfType<ValorantMapObjectBroken>(), Is.Empty);
     }
 
+    [Test]
+    public void Hit_CarriesTheVictimsHealthAndArmorBeforeAndAfter()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 30, taken: 30, killed: false, lifeChanges:
+        [
+            Section(91, "ShieldDamageSection", 0, 0),
+            Section(92, "AttachedDamageSection", 25, 5),
+            Section(90, "HealthDamageSection", 80, 70),
+        ]));
+
+        var hit = sink.Events.OfType<ValorantDamageDealt>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(hit.VictimBefore, Is.EqualTo(new ValorantVitals(80, 25, 0)));
+            Assert.That(hit.VictimAfter, Is.EqualTo(new ValorantVitals(70, 5, 0)));
+        });
+    }
+
+    [Test]
+    public void HitSoakedByTemporaryHealth_TakesHealthAndArmorFromEarlierHits()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 10, taken: 10, killed: false, lifeChanges:
+            [Section(92, "AttachedDamageSection", 50, 45), Section(90, "HealthDamageSection", 100, 95)]));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 20, taken: 20, killed: false, time: 11,
+            lifeChanges: [Section(93, "OverhealDamageSection", 30, 10)]));
+
+        var soaked = sink.Events.OfType<ValorantDamageDealt>().Last();
+        Assert.Multiple(() =>
+        {
+            Assert.That(soaked.VictimBefore, Is.EqualTo(new ValorantVitals(95, 45, 30)));
+            Assert.That(soaked.VictimAfter, Is.EqualTo(new ValorantVitals(95, 45, 10)));
+        });
+    }
+
+    [Test]
+    public void HitsBetweenTwoAgents_EndingInAKill_AreOneDuelCarryingTheKill()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 40, taken: 40, killed: false, time: 10, lifeChanges:
+            [Section(92, "AttachedDamageSection", 50, 24), Section(90, "HealthDamageSection", 100, 86)]));
+        enricher.Emit(Point(Cypher, attacker: Raze, dealt: 30, taken: 30, killed: false, time: 10.5f, lifeChanges:
+            [Section(82, "HealthDamageSection", 100, 70)]));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 160, taken: 110, killed: true, time: 11,
+            region: EAresRegionalDamage.RegionalDamage_Headshot, lifeChanges:
+            [Section(92, "AttachedDamageSection", 24, 0), Section(90, "HealthDamageSection", 86, 0)]));
+
+        var duel = sink.Events.OfType<ValorantDuel>().Single();
+        var kill = sink.Events.OfType<ValorantKill>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sink.Events.IndexOf(duel), Is.GreaterThan(sink.Events.IndexOf(kill)));
+            Assert.That(duel.Kill, Is.SameAs(kill));
+            Assert.That(duel.StartSeconds, Is.EqualTo(10));
+            Assert.That(duel.TimeSeconds, Is.EqualTo(11));
+            Assert.That(duel.Opener.Player.Agent, Is.EqualTo("Cypher"));
+            Assert.That((duel.Opener.Hits, duel.Opener.Headshots, duel.Opener.Damage), Is.EqualTo((2, 1, 150f)));
+            Assert.That(duel.Opener.Start, Is.EqualTo(new ValorantVitals(100, 0, 0)));
+            Assert.That(duel.Opener.End, Is.EqualTo(new ValorantVitals(70, 0, 0)));
+            Assert.That(duel.Opener.Died, Is.False);
+            Assert.That((duel.Other.Hits, duel.Other.Damage), Is.EqualTo((1, 30f)));
+            Assert.That(duel.Other.Start, Is.EqualTo(new ValorantVitals(100, 50, 0)));
+            Assert.That(duel.Other.Died, Is.True);
+            Assert.That(duel.Loser, Is.SameAs(duel.Other));
+            Assert.That(kill.KillerVitals, Is.EqualTo(new ValorantVitals(70, 0, 0)));
+        });
+    }
+
+    [Test]
+    public void Duel_WithoutAKill_ClosesAfterAPauseOfMoreThanThreeSeconds()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 26, taken: 26, killed: false, time: 10));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 26, taken: 26, killed: false, time: 12.5f));
+        enricher.Emit(Point(Reyna, attacker: Fade, dealt: 26, taken: 26, killed: false, time: 15));
+        Assert.That(sink.Events.OfType<ValorantDuel>(), Is.Empty, "2.5 s after the last hit the duel is still open");
+
+        enricher.Emit(Point(Reyna, attacker: Fade, dealt: 26, taken: 26, killed: false, time: 15.6f));
+        var duel = sink.Events.OfType<ValorantDuel>().Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(duel.Kill, Is.Null);
+            Assert.That(duel.Loser, Is.Null);
+            Assert.That(duel.TimeSeconds, Is.EqualTo(12.5f));
+            Assert.That(duel.Opener.Hits, Is.EqualTo(2));
+            Assert.That(duel.Other.Player.Agent, Is.EqualTo("Raze"));
+        });
+    }
+
+    [Test]
+    public void ArmorBoughtThisRound_IsFullUntilTheFirstHit_AndKeptArmorKeepsItsValue()
+    {
+        var (enricher, sink) = Create();
+        var heavy = ValorantShop.Find("HeavyArmorItem")!;
+        enricher.Emit(Loadout(Cypher, new ValorantLoadoutItem(heavy, null, BoughtThisRound: true)));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 160, taken: 100, killed: true, time: 10));
+        Assert.That(sink.Events.OfType<ValorantKill>().Single().KillerVitals, Is.EqualTo(new ValorantVitals(100, 50, 0)));
+
+        enricher.Emit(Point(Cypher, attacker: Reyna, dealt: 30, taken: 30, killed: false, time: 20, lifeChanges:
+            [Section(85, "AttachedDamageSection", 50, 30), Section(82, "HealthDamageSection", 100, 90)]));
+        enricher.Emit(Loadout(Cypher, new ValorantLoadoutItem(heavy, null, BoughtThisRound: false)));
+        enricher.Emit(Point(Fade, attacker: Cypher, dealt: 160, taken: 100, killed: true, time: 40));
+        Assert.That(sink.Events.OfType<ValorantKill>().Last().KillerVitals, Is.EqualTo(new ValorantVitals(90, 30, 0)));
+    }
+
+    private static ValorantPlayerLoadout Loadout(uint character, ValorantLoadoutItem? armor) =>
+        new(0, 1, new ValorantActorRef(character, null, null, true, character, null, null), 800, 0, null, null, armor);
+
     private static ActorSpawned PlacedInLevel(uint actor, string levelName) =>
         new(0, 1, actor, 1, false, levelName, 0, null, null, 0, null, null, null, null);
 
@@ -243,7 +354,7 @@ public sealed class ValorantCombatEventEnricherTests
     private static RpcReceived Point(uint victim, uint attacker, float dealt, float taken, bool killed,
         EAresRegionalDamage region = EAresRegionalDamage.RegionalDamage_Normal, uint creditState = 0,
         DamageAssist?[]? assists = null, NetObjectReference? icon = null, NetObjectReference? equippable = null,
-        NetObjectReference? causer = null)
+        NetObjectReference? causer = null, float time = 10, DamageLifeChangeEvent?[]? lifeChanges = null)
     {
         var parameters = new MulticastNotifyDamagePointParameters
         {
@@ -257,8 +368,9 @@ public sealed class ValorantCombatEventEnricherTests
             DamageIcon = icon,
             EquippableUsed = equippable,
             DamageCauser = causer ?? default,
+            LifeChangeEvents = lifeChanges,
         };
-        return Rpc(victim, "MulticastNotifyDamage_Point", parameters);
+        return Rpc(victim, "MulticastNotifyDamage_Point", parameters, time);
     }
 
     private static RpcReceived Base(uint victim, bool killed)
@@ -273,8 +385,17 @@ public sealed class ValorantCombatEventEnricherTests
         return Rpc(victim, "MulticastNotifyDamage_Base", parameters);
     }
 
-    private static RpcReceived Rpc(uint victim, string name, object parameters) =>
-        new(10, 1, victim, victim + 1, 1, "/Script/ShooterGame.DamageableComponent_ClassNetCache", name,
+    /// <summary>A section of an agent's health in a damage RPC: <paramref name="pool"/> is <c>HealthDamageSection</c>, ...</summary>
+    private static DamageLifeChangeEvent Section(uint section, string pool, float before, float after) => new()
+    {
+        ChangedComponent = new NetObjectReference(section, "/Game/Maps/X.X:PersistentLevel.Agent_PC_C_1." + pool),
+        LifeResult = after,
+        DeltaLife = after - before,
+        AliveAfterChange = after > 0,
+    };
+
+    private static RpcReceived Rpc(uint victim, string name, object parameters, float time = 10) =>
+        new(time, 1, victim, victim + 1, 1, "/Script/ShooterGame.DamageableComponent_ClassNetCache", name,
             "/Script/ShooterGame.DamageableComponent:" + name, 1, ExportCategory.Gunplay, 0, 0, true, parameters, 1, []);
 
     private sealed class CapturingReplayEventSink : IReplayEventSink

@@ -170,8 +170,11 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       2,756 of 2,761 kills named across 17 demos (the rest are spike detonations).
    2. ~~Economy per round~~ — done (2026-12-06): `ValorantPlayerLoadout` (`Economy/ValorantEconomyEventEnricher`,
       prices in `Replay.Valorant/Economy/ValorantShop`), timeline `economy` block under each barrier drop. Team buy type
-      uses vlr.gg's bands (eco <5k, semi-eco <10k, semi-buy <20k, full); **the user has not confirmed the bands yet**.
-   3. Health/armor: HP before the fight and HP left on kill lines; damage grouped per duel.
+      uses vlr.gg's bands (eco <5k, semi-eco <10k, semi-buy <20k, full); bands and the 84e3c0a1 R4 drop confirmed by
+      the user.
+   3. ~~Health/armor and duels~~ — done (2026-12-06): `ValorantDamageDealt.VictimBefore/VictimAfter`,
+      `ValorantKill.KillerVitals`, `ValorantDuel` (combat enricher; `ValorantVitalsTracker`, `ValorantDuelTracker`).
+      Timeline: a `fight` line under each kill and `FIGHT` lines for duels without a kill. **Not checked in the game yet.**
    4. Round summary (first blood, trades, untraded deaths, man advantage, plant, utility and damage per player) plus
       a coach view (effect on/off lines behind `--all`; effects on enemies folded into the use line).
    5. Machine-readable feed: `timeline --json`, the same events as JSON lines for the AI coach.
@@ -185,8 +188,11 @@ Undecoded on 13.11 (84e3c0a1; class-net-cache blocks whose RPCs decode are not c
 reload state), `Comp_AbilityStatisticsReplicator`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
 `PlayerMatchStatsComponent`, RNG and equip-transition bookkeeping.
 
+Health and armor come from the damage RPCs, not `AresAttributeSet` (its values never replicate; see
+docs/REVERSE_ENGINEERING_NOTES.md "Health and armor").
+
 Decoded on the wire but with no gameplay event yet: economy (`MoneyManagementComponent`, `PurchasedItemComponent`,
-`AresTeamEconomy`, round credits), health and shield (`AresAttributeSet`), ability charges (needed for Updraft,
+`AresTeamEconomy`, round credits), ability charges (needed for Updraft,
 Lightspeed and other abilities that spawn nothing), weapon in hand (equippable state), ammo from shots.
 
 The JSON `export` writes none of this fork's events (kills, damage, effects, utility, ult points, teams, scoreboard,

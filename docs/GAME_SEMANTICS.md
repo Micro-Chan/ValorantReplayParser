@@ -380,7 +380,14 @@ each team's current `TeamRole` (sides swap after round 12 and in overtime).
   - Team buy type (`ValorantBuyTypes`) is by summed loadout value, using vlr.gg's bands: eco <5k, semi-eco 5–10k,
     semi-buy 10–20k, full buy 20k+.
   - Rounds 1 and 13 are pistol rounds.
-  - **Not confirmed by the user yet.**
+  - Confirmed by the user (2026-12-06): the bands, and 84e3c0a1 R4 (Hush A paid for Fade A's Vandal; Team B
+    semi-eco, four Sheriffs and a Spectre).
+- Health and armor (`ValorantVitals`): health 100; armor is Light Armor 25, Heavy Armor 50, Regen Shield 25 (refills
+  from a 50-point reserve after a short delay; [patch 9.10](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-9-10)).
+  Temporary health (Clove's Pick-Me-Up overheal) sits on top and is hit first. Armor kept from the last round keeps its
+  damage.
+- Duels (`ValorantDuel`): the hits two agents land on each other with no pause over 3 s; a death or the round end
+  closes one. The 3 s gap is our choice, not a game rule.
 - 23658ed5 (Haven) ending 15–15 after round 30 was a draw (user).
 - Utility is damageable and appears as damage/destroyed events: Leers, Prowlers, Haunt eyes, Cypher cameras and trips,
   Vyse wires, Boom Bots.

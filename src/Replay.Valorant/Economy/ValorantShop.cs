@@ -18,7 +18,11 @@ public enum ValorantShopSlot
 /// <param name="Slot">Sidearm, primary or armor.</param>
 /// <param name="Cost">Price in credits (the Classic is free).</param>
 /// <param name="ItemClass">Short class of the item actor, e.g. <c>AssaultRifle_AK</c>, <c>PlasmaArmorItem</c>.</param>
-public sealed record ValorantShopItem(string Name, ValorantShopSlot Slot, int Cost, string ItemClass);
+/// <param name="ArmorPoints">
+/// For armor, the damage it absorbs when full: Light Armor and Regen Shield 25, Heavy Armor 50 (Regen Shield refills
+/// its 25 from a 50-point reserve); 0 for guns.
+/// </param>
+public sealed record ValorantShopItem(string Name, ValorantShopSlot Slot, int Cost, string ItemClass, int ArmorPoints = 0);
 
 /// <summary>
 /// The buy menu, prices from the 13.11 game files (each <c>*Purchase</c>/<c>*Purchasable</c> asset's <c>Cost</c>;
@@ -56,9 +60,9 @@ public static class ValorantShop
     {
         var map = new Dictionary<string, ValorantShopItem>(StringComparer.Ordinal);
 
-        void Add(string name, ValorantShopSlot slot, int cost, string itemClass, string purchaseClass)
+        void Add(string name, ValorantShopSlot slot, int cost, string itemClass, string purchaseClass, int armorPoints = 0)
         {
-            var item = new ValorantShopItem(name, slot, cost, itemClass);
+            var item = new ValorantShopItem(name, slot, cost, itemClass, armorPoints);
             map.Add(itemClass, item);
             map.Add(purchaseClass, item);
         }
@@ -84,9 +88,9 @@ public static class ValorantShop
         Add("Operator", P, 4700, "BoltSniper", "BoltSniperRiflePurchase");
         Add("Ares", P, 1600, "LightMachineGun", "LightMachineGunPurchase");
         Add("Odin", P, 3200, "HeavyMachineGun", "HeavyMachineGunPurchase");
-        Add("Light Armor", A, 400, "LightArmorItem", "LightArmorPurchasable");
-        Add("Regen Shield", A, 650, "PlasmaArmorItem", "PlasmaArmorPurchasable");
-        Add("Heavy Armor", A, 1000, "HeavyArmorItem", "HeavyArmorPurchasable");
+        Add("Light Armor", A, 400, "LightArmorItem", "LightArmorPurchasable", 25);
+        Add("Regen Shield", A, 650, "PlasmaArmorItem", "PlasmaArmorPurchasable", 25);
+        Add("Heavy Armor", A, 1000, "HeavyArmorItem", "HeavyArmorPurchasable", 50);
         return map;
     }
 }

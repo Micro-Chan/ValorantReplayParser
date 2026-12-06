@@ -24,6 +24,7 @@ namespace Replay.Valorant.Events;
 /// <remarks>Create one instance per replay. Call Complete only after a successful read.</remarks>
 public sealed class ValorantEventEnricher : IReplayEventSink
 {
+    private readonly ValorantCombatEventEnricher _combat;
     private readonly NetGuidCache _netGuidCache = new();
     private readonly IReplayEventSink _events;
     private readonly ValorantFlashEventEnricher _flashes;
@@ -56,8 +57,8 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _smokes = new ValorantSmokeEventEnricher(_sightlines, _netGuidCache);
         _effects = new ValorantGameplayEffectEventEnricher(_smokes, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
-        var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
-        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(new ValorantEconomyEventEnricher(combat, _netGuidCache)), _netGuidCache), _netGuidCache));
+        _combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
+        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(new ValorantEconomyEventEnricher(_combat, _netGuidCache)), _netGuidCache), _netGuidCache));
         _nearsights = new ValorantNearsightEventEnricher(_walls, _netGuidCache);
         _flashes = new ValorantFlashEventEnricher(_nearsights, _netGuidCache);
         _events = new ValorantMovementEventEnricher(new ValorantPlayerMovementEventEnricher(
@@ -88,6 +89,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _flashes.Complete();
         _nearsights.Complete();
         _walls.Complete();
+        _combat.Complete();
         _effects.Complete();
         _smokes.Complete();
         _sightlines.Complete();

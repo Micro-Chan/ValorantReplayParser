@@ -112,6 +112,28 @@ Checked 2026-12-06 on 84e3c0a1 and all 17 demos.
     of them comes before the round's first death.
   - In the custom game d7a4a708 only 2 players have money data.
 
+## Health and armor
+
+Checked 2026-12-06 on 84e3c0a1 and all 17 demos.
+
+- **`AresAttributeSet` carries no values.** Its `Health`/`Shield`/... fields never replicate (1,171 updates in 84e3c0a1,
+  all empty). Neither does the armor item's `MaximumAmount`, nor `MulticastNotifySetLife` on armor sections.
+- **Damage RPCs carry everything.** `LifeChangeEvents` lists each damage section of the victim with `LifeResult` (after)
+  and `DeltaLife` (after - before):
+  - `HealthDamageSection`: health.
+  - `AttachedDamageSection`: the armor item's section (first seen at 50 or 25 on 2,549 sections). This is armor.
+  - `ShieldDamageSection`: always 0 on 13.11.
+  - `OverhealDamageSection`: temporary health (Clove's Pick-Me-Up), hit first.
+  - A hit that reaches health lists every section, so the victim's values before and after the hit need no tracking.
+    A hit soaked by temporary health lists only that section.
+- **Other changes.** `MulticastNotifyHeal` (Health or Overheal sections, never armor), `MulticastNotifyOverhealDecay`,
+  and `MulticastSectionLifeChange` (each round start and revive: health 100, overheal 0; armor not listed).
+- **Armor between hits** is not on the wire. `ValorantVitalsTracker` keeps the last value seen per section; armor never
+  hit is the full value of the loadout's armor at barrier drop; armor kept from last round keeps its last value
+  (154 of 208 sections hit in two rounds came back at the same value).
+- **Validation.** First hit on each player per round, 17 demos: armor matched that rule on 2,995 of 3,057; the 62 others
+  were higher (Regen Shield refills, some kept armor refilled). Health was 100 on 3,051.
+
 ## Map tablets (`MapTargetingStateComponent`)
 
 Every tablet is a blueprint subclass of the native `/Script/ShooterGame.MapTargetingStateComponent`, carried as a

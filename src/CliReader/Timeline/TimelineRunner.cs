@@ -39,6 +39,13 @@ internal sealed class TimelineRunner
     /// <summary>Effects tagged Internal (per-hit heal block, utility actor properties) are hidden unless --all is given.</summary>
     private static bool IsNoisy(ValorantGameplayEffect effect) => effect.Info?.Category == ValorantEffectCategory.Internal;
 
+    /// <summary>A duel's last hit: time and the two agents in either order.</summary>
+    private static (float, uint, uint) FightKey(float time, uint a, uint b) => (time, Math.Min(a, b), Math.Max(a, b));
+
+    /// <summary><c>100 hp + 50 armor</c>; armor and temporary health only when there is some.</summary>
+    private static string Vitals(ValorantVitals vitals) => string.Create(CultureInfo.InvariantCulture,
+        $"{vitals.Health:0} hp{(vitals.Armor >= 0.5 ? $" + {vitals.Armor:0} armor" : "")}{(vitals.TempHealth >= 0.5 ? $" + {vitals.TempHealth:0} temp" : "")}");
+
     public int Run(TimelineOptions options)
     {
         var events = new List<ReplayEvent>();
@@ -153,6 +160,41 @@ internal sealed class TimelineRunner
         }
 
         var loadoutsByTime = events.OfType<ValorantPlayerLoadout>().ToLookup(loadout => loadout.TimeSeconds);
+        var duelByKill = new Dictionary<ValorantKill, ValorantDuel>(ReferenceEqualityComparer.Instance);
+        foreach (var duel in events.OfType<ValorantDuel>())
+        {
+            if (duel.Kill is { } duelKill)
+            {
+                duelByKill.TryAdd(duelKill, duel);
+            }
+        }
+
+        // Duels without a kill print at their last hit, so the line sits in clock order.
+        var openFights = events.OfType<ValorantDuel>().Where(duel => duel.Kill is null)
+            .GroupBy(duel => FightKey(duel.TimeSeconds, duel.Opener.Player.ActorNetGuid, duel.Other.Player.ActorNetGuid))
+            .ToDictionary(group => group.Key, group => group.ToList());
+
+        string DuelSide(ValorantDuelSide side)
+        {
+            var hits = side.Hits == 0
+                ? "no hits"
+                : string.Create(CultureInfo.InvariantCulture,
+                    $"{side.Hits} hit{(side.Hits == 1 ? "" : "s")}{(side.Headshots > 0 ? $" ({side.Headshots} head)" : "")} for {side.Damage:0}{(side.Sources.Count > 0 ? " with " + string.Join(", ", side.Sources) : "")}");
+            var start = Vitals(side.Start);
+            var health = side.Died ? $"{start} -> dead" : Vitals(side.End) == start ? $"at {start}" : $"{start} -> {Vitals(side.End)}";
+            return $"{Owner(side.Player)} {hits}, {health}";
+        }
+
+        // "0.4s: Chamber B opened, 2 hits for 80 with Vandal, 100 hp + 25 armor -> 85 hp; Fade A 1 hit ..."
+        string Fight(ValorantDuel duel)
+        {
+            var length = duel.TimeSeconds - duel.StartSeconds;
+            var opener = DuelSide(duel.Opener);
+            var name = Owner(duel.Opener.Player);
+            return string.Create(CultureInfo.InvariantCulture,
+                $"{(length < 0.05 ? "instant" : $"{length:0.0}s")}: {name} opened, {opener[(name.Length + 1)..]}; {DuelSide(duel.Other)}");
+        }
+
         foreach (var replayEvent in events)
         {
             switch (replayEvent)
@@ -277,6 +319,11 @@ internal sealed class TimelineRunner
                     var with = detonation ? "" : With(kill.FinalHit.Source);
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(kill.TimeSeconds)}] KILL  {killer} killed {Who(kill.Victim)}{with}{region}{assists}{credited}");
+                    if (duelByKill.TryGetValue(kill, out var fight))
+                    {
+                        output.AppendLine(CultureInfo.InvariantCulture, $"      fight     {Fight(fight)}");
+                    }
+
                     if (!detonation && kill.Killer?.PlayerCharacterNetGuid is { } killerCharacter &&
                         killerCharacter != kill.Victim.ActorNetGuid &&
                         lastMovement.TryGetValue(killerCharacter, out var killerMove) &&
@@ -322,9 +369,25 @@ internal sealed class TimelineRunner
                         $"[{Clock(destroyed.TimeSeconds)}] DESTROYED {Who(destroyed.Victim)} by {Who(destroyed.Attacker)}{With(destroyed.Source)}");
                     break;
 
-                case ValorantDamageDealt hit when includeAll && !hit.Killed:
-                    output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(hit.TimeSeconds)}] hit   {Who(hit.Attacker)} -> {Who(hit.Victim)} {hit.DamageTaken:0.#} dmg{With(hit.Source)}{Region(hit.Region)}");
+                case ValorantDamageDealt hit when !hit.Killed:
+                    if (includeAll)
+                    {
+                        var hp = hit.VictimBefore is { } was && hit.VictimAfter is { } now ? $" ({Vitals(was)} -> {Vitals(now)})" : "";
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"[{Clock(hit.TimeSeconds)}] hit   {Who(hit.Attacker)} -> {Who(hit.Victim)} {hit.DamageTaken:0.#} dmg{With(hit.Source)}{Region(hit.Region)}{hp}");
+                    }
+
+                    if (hit.Attacker?.PlayerCharacterNetGuid is { } hitter &&
+                        openFights.Remove(FightKey(hit.TimeSeconds, hitter, hit.Victim.ActorNetGuid), out var fights))
+                    {
+                        foreach (var duel in fights)
+                        {
+                            var ending = duel.Loser is { } loser ? $"{Owner(loser.Player)} died to someone else" : "no kill";
+                            output.AppendLine(CultureInfo.InvariantCulture,
+                                $"[{Clock(duel.TimeSeconds)}] FIGHT {ending}, {Fight(duel)}");
+                        }
+                    }
+
                     break;
 
                 case ValorantUtilityUsed used:

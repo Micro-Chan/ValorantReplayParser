@@ -3,6 +3,7 @@ using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.Combat;
+using Replay.Valorant.Events.Economy;
 using Replay.Valorant.Events.Rounds;
 
 namespace Replay.Valorant.Events.Combat;
@@ -10,27 +11,56 @@ namespace Replay.Valorant.Events.Combat;
 /// <summary>
 /// Turns <c>MulticastNotifyDamage_Base</c> / <c>_Point</c> RPCs into <see cref="ValorantDamageDealt"/> for every
 /// damageable actor and <see cref="ValorantKill"/> for agent deaths, with attackers and assisters resolved to players.
-/// Also emits <see cref="ValorantMapObjectBroken"/> when a breakable map object loses its last health.
+/// Also emits <see cref="ValorantMapObjectBroken"/> when a breakable map object loses its last health, tracks every
+/// agent's health and armor (<see cref="ValorantVitals"/>) and groups hits between two agents into
+/// <see cref="ValorantDuel"/>s.
 /// </summary>
 internal sealed class ValorantCombatEventEnricher : IReplayEventSink
 {
     private readonly IReplayEventSink _inner;
     private readonly ValorantActorDirectory _actors;
     private readonly HashSet<uint> _brokenMapObjects = [];
+    private readonly ValorantVitalsTracker _vitals = new();
+    private readonly ValorantDuelTracker _duels;
 
     public ValorantCombatEventEnricher(IReplayEventSink inner, NetGuidCache netGuidCache)
     {
         _inner = inner;
         _actors = new ValorantActorDirectory(netGuidCache);
+        _duels = new ValorantDuelTracker(_vitals.Current);
     }
 
     public void Emit(ReplayEvent replayEvent)
     {
         _inner.Emit(replayEvent);
         _actors.Observe(replayEvent);
-        if (replayEvent is ValorantRoundPhaseChanged { Phase: ValorantRoundPhase.BuyPhaseStarted })
+        if (_duels.HasOpen)
         {
-            _brokenMapObjects.Clear();
+            EmitAll(_duels.Expire(replayEvent.TimeSeconds, replayEvent.PacketId));
+        }
+
+        switch (replayEvent)
+        {
+            case ValorantRoundPhaseChanged { Phase: ValorantRoundPhase.BuyPhaseStarted or ValorantRoundPhase.RoundEnded } phase:
+                EmitAll(_duels.CloseAll(phase.PacketId));
+                if (phase.Phase == ValorantRoundPhase.BuyPhaseStarted)
+                {
+                    _brokenMapObjects.Clear();
+                }
+
+                return;
+            case ValorantPlayerLoadout { Player.PlayerCharacterNetGuid: { } character } loadout:
+                _vitals.OnLoadout(character, loadout.Armor);
+                return;
+            case RpcReceived { WasDecoded: true, Payload: MulticastSectionLifeChangeParameters life } lifeRpc:
+                _vitals.Apply(lifeRpc.ActorNetGuid, Changes(life.LifeChanges?.OfType<object>().Select(Entry)), isHit: false);
+                return;
+            case RpcReceived { WasDecoded: true, Payload: MulticastNotifyHealParameters heal } healRpc:
+                _vitals.Apply(healRpc.ActorNetGuid, Changes(heal.LifeChanges?.OfType<object>().Select(Entry)), isHit: false);
+                return;
+            case RpcReceived { WasDecoded: true, Payload: MulticastNotifyOverhealDecayParameters decay } decayRpc:
+                _vitals.Apply(decayRpc.ActorNetGuid, Changes(decay.LifeChanges?.OfType<object>().Select(Entry)), isHit: false);
+                return;
         }
 
         if (replayEvent is not RpcReceived { WasDecoded: true } rpc)
@@ -49,10 +79,24 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
             return;
         }
 
+        var sections = Changes(hit.LifeChanges?.OfType<object>().Select(Entry));
+        var victim = _actors.Describe(rpc.ActorNetGuid);
+        var isAgent = victim.IsPlayerCharacter && !(victim.ClassName?.Contains("PostDeath", StringComparison.Ordinal) ?? false);
+        // A hit lists every section only when it reaches health; one soaked by temporary health lists only that pool,
+        // so the other pools come from the tracker.
+        var before = ValorantSectionChange.Sum(sections, before: true) ??
+                     (isAgent ? ValorantSectionChange.Overlay(_vitals.Current(victim.ActorNetGuid), sections, before: true) : null);
+        if (sections.Count > 0)
+        {
+            _vitals.Apply(victim.ActorNetGuid, sections, isHit: true);
+        }
+
+        var after = ValorantSectionChange.Sum(sections, before: false) ??
+                    (isAgent ? ValorantSectionChange.Overlay(_vitals.Current(victim.ActorNetGuid), sections, before: false) : null);
         var damage = new ValorantDamageDealt(
             rpc.TimeSeconds,
             rpc.PacketId,
-            _actors.Describe(rpc.ActorNetGuid),
+            victim,
             hit.AttackerPawn is { } pawn ? _actors.Describe(pawn) : null,
             hit.Parameters.DamageDealt,
             hit.Parameters.DamageTaken,
@@ -61,7 +105,14 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
             hit.Parameters.EquippableUsed is { NetGuid: > 0 } equippable ? equippable : null,
             hit.Parameters.DamageType is { NetGuid: > 0 } damageType ? damageType : null,
             hit.IsPoint,
-            Source(hit.Parameters));
+            Source(hit.Parameters),
+            before,
+            after);
+        if (isAgent && damage.Attacker?.PlayerCharacterNetGuid is { } attacker && attacker != victim.ActorNetGuid)
+        {
+            _duels.OnHit(damage, _actors.Describe(attacker), victim);
+        }
+
         _inner.Emit(damage);
         if (damage.Victim.IsMapObject)
         {
@@ -71,8 +122,7 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
 
         // Clove's post-death form (Smonk_PostDeath_PC) is also "killed", for 0 damage by herself, when it expires.
         // That is not a kill; it stays visible as a ValorantDamageDealt.
-        if (!damage.Killed || !damage.Victim.IsPlayerCharacter ||
-            (damage.Victim.ClassName?.Contains("PostDeath", StringComparison.Ordinal) ?? false))
+        if (!damage.Killed || !isAgent)
         {
             return;
         }
@@ -84,15 +134,47 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
                 assist.AssistType,
                 assist.AssistingEquippableClass is { NetGuid: > 0 } equippable ? equippable : null))
             .ToArray();
-        _inner.Emit(new ValorantKill(
+        var killerCharacter = damage.Attacker?.PlayerCharacterNetGuid;
+        var kill = new ValorantKill(
             rpc.TimeSeconds,
             rpc.PacketId,
             damage.Victim,
             damage.Attacker,
             hit.Parameters.KillCreditPlayerState.NetGuid is > 0 and var credit ? (uint?)credit : null,
             assists,
-            damage));
+            damage,
+            killerCharacter is { } k && k != damage.Victim.ActorNetGuid ? _vitals.Current(k) : null);
+        _inner.Emit(kill);
+        EmitAll(_duels.OnDeath(damage.Victim.ActorNetGuid, kill, rpc.PacketId));
     }
+
+    /// <summary>Closes the duels still open when the replay ends.</summary>
+    public void Complete() => EmitAll(_duels.CloseAll(0));
+
+    private static (NetObjectReference Component, float Result, float Delta) Entry(object change) => change switch
+    {
+        DamageLifeChangeEvent d => (d.ChangedComponent, d.LifeResult, d.DeltaLife),
+        SectionLifeChangeEvent l => (l.ChangedComponent, l.LifeResult, l.DeltaLife),
+        HealLifeChangeEvent h => (h.ChangedComponent, h.LifeResult, h.DeltaLife),
+        _ => default,
+    };
+
+    private void EmitAll(IReadOnlyList<ReplayEvent> events)
+    {
+        foreach (var replayEvent in events)
+        {
+            _inner.Emit(replayEvent);
+        }
+    }
+
+    /// <summary>Section values of a damage, heal or life-change RPC, for agent pools the tracker knows.</summary>
+    private List<ValorantSectionChange> Changes(IEnumerable<(NetObjectReference Component, float Result, float Delta)>? entries) =>
+        (entries ?? [])
+        .Where(entry => entry.Component.NetGuid > 0)
+        .Select(entry => (entry, pool: ValorantSectionChange.PoolOf(_actors.GetClassName(entry.Component))))
+        .Where(x => x.pool is not null)
+        .Select(x => new ValorantSectionChange(x.entry.Component.NetGuid, x.pool!.Value, x.entry.Result - x.entry.Delta, x.entry.Result))
+        .ToList();
 
     /// <summary>
     /// The damage icon (a <c>DmgType_*</c> class, 13.10+) names guns and abilities; older releases and hits without
@@ -171,11 +253,12 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
                 parameters.RegionalDamage,
                 parameters.DamageIcon,
                 parameters.DamageCauser),
+            parameters.LifeChangeEvents,
             assists,
             isPoint,
             parameters.EventInstigatorPawn.NetGuid is > 0 and var pawn ? (uint?)pawn : null);
 
-    private sealed record Hit(DamageFields Parameters, DamageAssist?[]? Assists, bool IsPoint, uint? AttackerPawn);
+    private sealed record Hit(DamageFields Parameters, DamageLifeChangeEvent?[]? LifeChanges, DamageAssist?[]? Assists, bool IsPoint, uint? AttackerPawn);
 
     /// <summary>The fields shared by both damage RPC parameter types.</summary>
     private sealed record DamageFields(

@@ -4,6 +4,15 @@
 
 ### Added
 
+- Health, armor and duels.
+  - `ValorantDamageDealt.VictimBefore` / `VictimAfter` (`ValorantVitals`: health, armor, temporary health) from the
+    damage RPC's per-section life results.
+  - `ValorantKill.KillerVitals`: the killer's health and armor at the kill.
+  - `ValorantDuel`: hits between two agents with no pause over 3 s, closed by a death or the round end. It records who
+    opened, hits, headshots, damage and weapons per side, and each side's health and armor at the start and end.
+  - `ValorantShopItem.ArmorPoints` (Light Armor and Regen Shield 25, Heavy Armor 50).
+  - The timeline prints a `fight` line under every kill and a `FIGHT` line for duels without a kill; `hit` lines
+    (`--all`) show the victim's health before and after.
 - Economy: `ValorantPlayerLoadout` at each barrier drop.
   - Per player: credits at buy start and left, primary, sidearm and armor carried, who paid (drops), kept items.
   - `ValorantShop` holds the 13.11 prices. `ValorantBuyTypes` gives the team buy type (eco / semi-eco / semi-buy /

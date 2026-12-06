@@ -20,6 +20,8 @@ namespace Replay.Valorant.Events.Combat;
 /// The gun, ability or cause (spike, fall), from the hit's damage icon (13.10+), else the equippable's or the damage
 /// causer's class; null when the replay names none (e.g. Clove's own Not Dead Yet running out on some hits).
 /// </param>
+/// <param name="VictimBefore">The victim's health, armor and temporary health just before the hit, from the hit itself.</param>
+/// <param name="VictimAfter">The victim's health, armor and temporary health after the hit.</param>
 public sealed record ValorantDamageDealt(
     float TimeSeconds,
     int PacketId,
@@ -32,7 +34,9 @@ public sealed record ValorantDamageDealt(
     NetObjectReference? Equippable,
     NetObjectReference? DamageType,
     bool IsPointDamage,
-    ValorantDamageSource? Source = null)
+    ValorantDamageSource? Source = null,
+    ValorantVitals? VictimBefore = null,
+    ValorantVitals? VictimAfter = null)
     : ReplayEvent(TimeSeconds, PacketId);
 
 /// <summary>
@@ -107,6 +111,7 @@ public sealed record ValorantKillAssist(
 /// <param name="KillCreditPlayerStateNetGuid">The player state the game credited with the kill, when sent.</param>
 /// <param name="Assists">Assisting players as credited by the game.</param>
 /// <param name="FinalHit">The killing hit.</param>
+/// <param name="KillerVitals">The killer's health, armor and temporary health at the kill; null for self-kills and unknown killers.</param>
 public sealed record ValorantKill(
     float TimeSeconds,
     int PacketId,
@@ -114,8 +119,54 @@ public sealed record ValorantKill(
     ValorantActorRef? Killer,
     uint? KillCreditPlayerStateNetGuid,
     IReadOnlyList<ValorantKillAssist> Assists,
-    ValorantDamageDealt FinalHit)
+    ValorantDamageDealt FinalHit,
+    ValorantVitals? KillerVitals = null)
     : ReplayEvent(TimeSeconds, PacketId);
+
+/// <summary>One player's part in a <see cref="ValorantDuel"/>.</summary>
+/// <param name="Player">The agent.</param>
+/// <param name="Hits">Hits this player landed on the other (guns and abilities).</param>
+/// <param name="Headshots">Of those, hits to the head.</param>
+/// <param name="Damage">Health and armor this player removed from the other.</param>
+/// <param name="Sources">Guns and abilities this player hit with, in first-use order (labels such as <c>Vandal</c>, <c>Shock Bolt (Q)</c>).</param>
+/// <param name="Start">Health, armor and temporary health when the duel started (before the first hit this player took).</param>
+/// <param name="End">Health, armor and temporary health after the duel's last hit; zero health when the player died.</param>
+/// <param name="Died">True when this player died as the duel ended (to the other, or to someone else).</param>
+public sealed record ValorantDuelSide(
+    ValorantActorRef Player,
+    int Hits,
+    int Headshots,
+    float Damage,
+    IReadOnlyList<string> Sources,
+    ValorantVitals Start,
+    ValorantVitals End,
+    bool Died);
+
+/// <summary>
+/// The damage two agents dealt each other in one exchange: hits between them with no gap over
+/// <see cref="GapSeconds"/>, ended by that gap, a death of either, or the round ending. Emitted when it ends.
+/// </summary>
+/// <param name="TimeSeconds">Replay time the duel ended (its last hit, or the death).</param>
+/// <param name="PacketId">Packet of the event that closed it.</param>
+/// <param name="StartSeconds">Replay time of the first hit.</param>
+/// <param name="Opener">The side that landed the first hit.</param>
+/// <param name="Other">The other side; it may have landed no hits.</param>
+/// <param name="Kill">The kill that ended it, when one of the two killed the other.</param>
+public sealed record ValorantDuel(
+    float TimeSeconds,
+    int PacketId,
+    float StartSeconds,
+    ValorantDuelSide Opener,
+    ValorantDuelSide Other,
+    ValorantKill? Kill)
+    : ReplayEvent(TimeSeconds, PacketId)
+{
+    /// <summary>Longest pause between hits inside one duel.</summary>
+    public const float GapSeconds = 3;
+
+    /// <summary>The side that died, if either did.</summary>
+    public ValorantDuelSide? Loser => Opener.Died ? Opener : Other.Died ? Other : null;
+}
 
 /// <summary>
 /// A breakable map object (Haven Garage door panel, Summit wall switch) was broken: the hit that removed its last

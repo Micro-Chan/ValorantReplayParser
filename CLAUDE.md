@@ -70,7 +70,7 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
    `Movement/ValorantPlayerMovementEventEnricher` turns each 128 Hz move into view angles and keys) that turn native events into gameplay events.
    `ValorantActorDirectory` resolves any actor to `ValorantActorRef` (agent, player state, PUUID; utility → owner).
    `Rounds/ValorantTeamEventEnricher` (teams, player teams, round decided) feeds
-   `Combat/ValorantCombatEventEnricher` (damage, kills, assists), which feeds `Effects/ValorantGameplayEffectEventEnricher`
+   `Combat/ValorantCombatEventEnricher` (damage, kills, assists, health/armor `ValorantVitals`, duels), which feeds `Effects/ValorantGameplayEffectEventEnricher`
    (buffs/debuffs, spike planted), then `Vision/ValorantSmokeEventEnricher` (smokes, sizes in `Replay.Valorant/Vision/ValorantSmokes`; Blaze, High Tide and Toxic Screen wall segments and switches, `ValorantWalls`, `ValorantVisionWall`), then `Sight/ValorantSightlineEventEnricher` (kill sightlines; needs a `ValorantMapGeometryLibrary`), then `Vision/ValorantVisionEventEnricher` (ability reveals, minimap last-seen markers), then `Abilities/ValorantTabletEventEnricher` (map tablets), then `Abilities/ValorantUtilityEventEnricher` (utility used), then `Rounds/ValorantUltPointEventEnricher` (ult points with a cause), then the consumer.
    `Replay.Valorant/Abilities/ValorantAbilities` is the ability lookup (class → agent, key, name, role).
    `Replay.Valorant/Abilities/ValorantEffects` is the confirmed effect-meaning lookup (`ValorantGameplayEffect.Info`).
