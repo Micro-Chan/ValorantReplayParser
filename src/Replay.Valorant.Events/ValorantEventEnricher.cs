@@ -24,6 +24,7 @@ namespace Replay.Valorant.Events;
 /// <remarks>Create one instance per replay. Call Complete only after a successful read.</remarks>
 public sealed class ValorantEventEnricher : IReplayEventSink
 {
+    private readonly ValorantRoundSummaryEventEnricher _summary;
     private readonly ValorantCombatEventEnricher _combat;
     private readonly NetGuidCache _netGuidCache = new();
     private readonly IReplayEventSink _events;
@@ -47,7 +48,9 @@ public sealed class ValorantEventEnricher : IReplayEventSink
     {
         ArgumentNullException.ThrowIfNull(sink);
         // Ult points come last: their causes (kills, orbs, plants, round results) are derived upstream.
-        _ultPoints = new ValorantUltPointEventEnricher(sink);
+        // The round summary is last of all: it sums up everything the other enrichers derived.
+        _summary = new ValorantRoundSummaryEventEnricher(sink);
+        _ultPoints = new ValorantUltPointEventEnricher(_summary);
         _utility = new ValorantUtilityEventEnricher(_ultPoints, _netGuidCache);
         // Vision follows effects so a reveal can name the effect behind it.
         _vision = new ValorantVisionEventEnricher(new ValorantTabletEventEnricher(_utility, _netGuidCache), _netGuidCache);
@@ -96,5 +99,6 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _vision.Complete();
         _utility.Complete();
         _ultPoints.Complete();
+        _summary.Complete();
     }
 }

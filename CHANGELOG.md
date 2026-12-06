@@ -4,6 +4,14 @@
 
 ### Added
 
+- Round summaries and a coach view of the timeline.
+  - `ValorantRoundSummary` per round: result, kills (first blood, trade, players alive after, after the result),
+    revives, plant and defuser, per player kills, deaths, damage, utility and loadout, what each utility did to other
+    agents (`ValorantUtilityEffect`: blinded, concussed, slowed, healed, ...), and where everyone was 15 s after
+    barrier drop, at first contact and at the plant.
+  - The timeline prints a `ROUND n SUMMARY` block per round, and USE lines say what the utility did
+    (`USE Yoru A Blindside (Q) -> blinded Clove B 1.5s, Hush A 0.6s (own team)`).
+  - Effect start/stop lines and generic interact lines are now behind `--all`; effects with no use print as `EFFECT`.
 - Health, armor and duels.
   - `ValorantDamageDealt.VictimBefore` / `VictimAfter` (`ValorantVitals`: health, armor, temporary health) from the
     damage RPC's per-section life results.

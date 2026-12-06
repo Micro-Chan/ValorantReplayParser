@@ -39,6 +39,10 @@ internal sealed class TimelineRunner
     /// <summary>Effects tagged Internal (per-hit heal block, utility actor properties) are hidden unless --all is given.</summary>
     private static bool IsNoisy(ValorantGameplayEffect effect) => effect.Info?.Category == ValorantEffectCategory.Internal;
 
+    /// <summary>Outcomes that hurt the target; on a teammate they are worth flagging.</summary>
+    private static bool IsHarmful(string outcome) =>
+        outcome is not ("healed" or "given temporary health" or "sped up" or "revived");
+
     /// <summary>A duel's last hit: time and the two agents in either order.</summary>
     private static (float, uint, uint) FightKey(float time, uint a, uint b) => (time, Math.Min(a, b), Math.Max(a, b));
 
@@ -195,10 +199,59 @@ internal sealed class TimelineRunner
                 $"{(length < 0.05 ? "instant" : $"{length:0.0}s")}: {name} opened, {opener[(name.Length + 1)..]}; {DuelSide(duel.Other)}");
         }
 
+        // What each use of utility did (from the round summaries); effects with no use print as EFFECT lines.
+        var outcomesByUse = new Dictionary<ValorantUtilityUsed, List<ValorantUtilityEffect>>(ReferenceEqualityComparer.Instance);
+        var looseEffects = new List<ValorantUtilityEffect>();
+        foreach (var utilityEffect in events.OfType<ValorantRoundSummary>().SelectMany(summary => summary.UtilityEffects))
+        {
+            if (utilityEffect.Use is { } use)
+            {
+                if (!outcomesByUse.TryGetValue(use, out var list))
+                {
+                    outcomesByUse[use] = list = [];
+                }
+
+                list.Add(utilityEffect);
+            }
+            else
+            {
+                looseEffects.Add(utilityEffect);
+            }
+        }
+
+        var nextLoose = 0;
+
+        // "blinded Jett B 1.6s, Sova B; healed Sage A"
+        string Outcomes(IEnumerable<ValorantUtilityEffect> effects) => string.Join("; ", effects
+            .GroupBy(effect => effect.Outcome)
+            .Select(group => group.Key + " " + string.Join(", ", group.Select(effect =>
+                Owner(effect.Target) +
+                (effect.Seconds is { } seconds ? string.Create(CultureInfo.InvariantCulture, $" {seconds:0.0}s") : "") +
+                (!effect.OnEnemy && IsHarmful(effect.Outcome) ? " (own team)" : "")))));
+
+        void FlushLooseEffects(float until)
+        {
+            while (nextLoose < looseEffects.Count && looseEffects[nextLoose].TimeSeconds <= until)
+            {
+                var first = looseEffects[nextLoose];
+                var group = looseEffects.Skip(nextLoose).TakeWhile(effect =>
+                    effect.TimeSeconds - first.TimeSeconds <= 1 &&
+                    effect.Caster?.ActorNetGuid == first.Caster?.ActorNetGuid && effect.Ability?.Name == first.Ability?.Name).ToList();
+                nextLoose += group.Count;
+                output.AppendLine(CultureInfo.InvariantCulture,
+                    $"[{Clock(first.TimeSeconds)}] EFFECT {(first.Caster is { } caster ? Owner(caster) : "?")} {first.Ability?.Label ?? "?"}: {Outcomes(group)}");
+            }
+        }
+
         foreach (var replayEvent in events)
         {
+            FlushLooseEffects(replayEvent.TimeSeconds);
             switch (replayEvent)
             {
+                case ValorantRoundSummary summary:
+                    AppendSummary(summary);
+                    break;
+
                 case ValorantRoundPhaseChanged phase:
                     if (phase.Phase == lastPhase && phase.TimeSeconds - lastPhaseTime < 5)
                     {
@@ -391,8 +444,9 @@ internal sealed class TimelineRunner
                     break;
 
                 case ValorantUtilityUsed used:
+                    var useOutcome = outcomesByUse.TryGetValue(used, out var outcomes) ? $" -> {Outcomes(outcomes)}" : "";
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(used.TimeSeconds)}] USE   {Owner(used.Utility)} {used.Ability.Label}{(used.Note is { } note ? $" - {note}" : "")}");
+                        $"[{Clock(used.TimeSeconds)}] USE   {Owner(used.Utility)} {used.Ability.Label}{(used.Note is { } note ? $" - {note}" : "")}{useOutcome}");
                     break;
 
                 case ValorantTabletUsed tablet:
@@ -447,7 +501,7 @@ internal sealed class TimelineRunner
                     plantingTeam = TeamOf(plant.Planter);
                     break;
 
-                case ValorantGameplayEffectStarted started when includeAll || !IsNoisy(started.Effect):
+                case ValorantGameplayEffectStarted started when includeAll:
                     if (started.Effect.Kind is ValorantGameplayEffectKind.SpikePlantInteraction or ValorantGameplayEffectKind.Interaction)
                     {
                         break; // reported on end, with its outcome
@@ -458,7 +512,10 @@ internal sealed class TimelineRunner
                         $"{By(started.Effect)}{Duration(started.Effect.DeclaredDuration)}{(started.Effect.TargetWasDead ? "  (target already dead)" : "")}");
                     break;
 
-                case ValorantGameplayEffectEnded ended when includeAll || !IsNoisy(ended.Effect):
+                // The coach view keeps plants and defuses; other effect lines are behind --all (what utility did to
+                // others is on its USE line).
+                case ValorantGameplayEffectEnded ended when includeAll ||
+                                                            ended.Effect.Kind is ValorantGameplayEffectKind.SpikePlantInteraction or ValorantGameplayEffectKind.Interaction:
                     if (ended.Effect.Kind == ValorantGameplayEffectKind.SpikePlantInteraction)
                     {
                         var outcome = ended.Reason == ValorantGameplayEffectEndReason.RoundTransition
@@ -477,8 +534,12 @@ internal sealed class TimelineRunner
 
                     if (ended.Effect.Kind == ValorantGameplayEffectKind.Interaction)
                     {
-                        output.AppendLine(CultureInfo.InvariantCulture,
-                            $"[{Clock(ended.TimeSeconds)}] {Interaction(ended)}");
+                        var interaction = Interaction(ended);
+                        if (includeAll || !interaction.StartsWith("interact key", StringComparison.Ordinal))
+                        {
+                            output.AppendLine(CultureInfo.InvariantCulture, $"[{Clock(ended.TimeSeconds)}] {interaction}");
+                        }
+
                         break;
                     }
 
@@ -489,8 +550,87 @@ internal sealed class TimelineRunner
             }
         }
 
+        FlushLooseEffects(float.PositiveInfinity);
         AppendScoreboard(output, events, teams);
         return output.ToString();
+
+        // Round clock of a moment in a summarised round: "1:32.1", "spike 0:41.2", or "buy".
+        string RoundClock(ValorantRoundSummary summary, float time) =>
+            summary.Plant is { } plant && time >= plant.TimeSeconds ? "spike " + Format(SpikeSeconds - (time - plant.TimeSeconds))
+            : summary.LiveSeconds is { } start && time >= start ? Format(RoundSeconds - (time - start))
+            : "buy";
+
+        string PlaceOf(ValorantPlayerPlace place) =>
+            place.Callout ?? (place.Position is { } position && ValorantCallouts.Nearest(level, position) is { } near ? "~" + near.Name : "?");
+
+        void AppendSummary(ValorantRoundSummary summary)
+        {
+            var result = summary.Result is { } decided
+                ? $"{(decided.WinningTeamNetGuid is { } winnerTeam && teams.TeamLetters.TryGetValue(winnerTeam, out var won) ? $"Team {won}" : decided.WinningTeamName ?? "?")} ({Side(decided.WinningRole)}) won by {Outcome(decided.Outcome)}"
+                : "no result sent";
+            output.AppendLine(CultureInfo.InvariantCulture, $"===== ROUND {summary.Round} SUMMARY: {result} =====");
+            string KillText(ValorantKill kill) => $"{(kill.Killer is { } k ? Owner(k) : "?")} killed {Owner(kill.Victim)} ({RoundClock(summary, kill.TimeSeconds)})";
+            if (summary.FirstBlood is { } first)
+            {
+                output.AppendLine(CultureInfo.InvariantCulture,
+                    $"  first blood    {KillText(first.Kill)}{(first.TradedBy is { } trade ? $", traded by {Owner(trade.Killer!)} {trade.TimeSeconds - first.Kill.TimeSeconds:0.0}s later" : ", untraded")}");
+            }
+
+            // Players alive from team A's side: "5v5 -> 4v5 (1:32.1) -> ...".
+            var aIsAttack = summary.Players.FirstOrDefault(p => TeamOf(p.Player) == 'A')?.Role == AresTeamRole.Attacker;
+            string Count(ValorantRoundKill kill) => aIsAttack ? $"{kill.AttackersAlive}v{kill.DefendersAlive}" : $"{kill.DefendersAlive}v{kill.AttackersAlive}";
+            var steps = summary.Kills.Where(kill => !kill.AfterRoundDecided).Select(kill => $"{Count(kill)} ({RoundClock(summary, kill.Kill.TimeSeconds)})").ToList();
+            if (steps.Count > 0)
+            {
+                output.AppendLine(CultureInfo.InvariantCulture, $"  alive A v B    start -> {string.Join(" -> ", steps)}");
+            }
+
+            var trades = summary.Kills.Where(kill => kill.TradedBy is not null).Select(kill =>
+                string.Create(CultureInfo.InvariantCulture, $"{Owner(kill.TradedBy!.Killer!)} traded {Owner(kill.Kill.Victim)} ({kill.TradedBy.TimeSeconds - kill.Kill.TimeSeconds:0.0}s)")).ToList();
+            var untraded = summary.Kills.Where(kill => kill.TradedBy is null && !kill.AfterRoundDecided && kill.Kill.Killer?.Subject != kill.Kill.Victim.Subject)
+                .Select(kill => $"{Owner(kill.Kill.Victim)} ({RoundClock(summary, kill.Kill.TimeSeconds)})").ToList();
+            output.AppendLine($"  trades         {(trades.Count == 0 ? "none" : string.Join(", ", trades))}");
+            output.AppendLine($"  untraded       {(untraded.Count == 0 ? "none" : string.Join(", ", untraded))}");
+            foreach (var late in summary.Kills.Where(kill => kill.AfterRoundDecided))
+            {
+                output.AppendLine($"  after result   {KillText(late.Kill)}");
+            }
+
+            foreach (var revive in summary.Revives)
+            {
+                output.AppendLine($"  revived        {Owner(revive.Player)} ({RoundClock(summary, revive.TimeSeconds)})");
+            }
+
+            output.AppendLine(summary.Plant is { } plant
+                ? $"  spike          planted {(plant.Location is { } at ? Where(level, at) : "?")} by {(plant.Planter is { } planter ? Owner(planter) : "?")} at {RoundClock(summary, plant.TimeSeconds)}" +
+                  (summary.Defuser is { } defuser ? $", defused by {Owner(defuser)}" : "")
+                : "  spike          not planted");
+            foreach (var team in new[] { 'A', 'B' })
+            {
+                var members = summary.Players.Where(p => TeamOf(p.Player) == team).ToList();
+                if (members.Count == 0)
+                {
+                    continue;
+                }
+
+                output.AppendLine(CultureInfo.InvariantCulture, $"  Team {team} ({Side(members[0].Role)})  kills  died      damage  utility");
+                foreach (var player in members)
+                {
+                    var died = player.Died ? player.DeathTraded ? "traded" : "yes" : player.Deaths > 0 ? "revived" : "";
+                    var utility = string.Join(", ", player.Utility.GroupBy(label => label).Select(g => g.Count() > 1 ? $"{g.Key} x{g.Count()}" : g.Key));
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"    {player.Player.Agent ?? "?",-12} {player.Kills,5}  {died,-8} {player.DamageDealt,6:0}  {utility}");
+                }
+            }
+
+            foreach (var snapshot in summary.Snapshots)
+            {
+                var places = new[] { 'A', 'B' }.Select(team => $"{team}: " + string.Join(", ",
+                    snapshot.Places.Where(place => TeamOf(place.Player) == team).Select(place => $"{place.Player.Agent} {PlaceOf(place)}")));
+                output.AppendLine(CultureInfo.InvariantCulture,
+                    $"  at {snapshot.Moment} ({RoundClock(summary, snapshot.TimeSeconds)}): {string.Join(" | ", places)}");
+            }
+        }
 
         // "B (5)" when every viewer is on one team, else "everyone (10)".
         string Audience(IReadOnlyList<ValorantActorRef> viewers)

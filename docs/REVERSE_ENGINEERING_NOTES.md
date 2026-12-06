@@ -134,6 +134,19 @@ Checked 2026-12-06 on 84e3c0a1 and all 17 demos.
 - **Validation.** First hit on each player per round, 17 demos: armor matched that rule on 2,995 of 3,057; the 62 others
   were higher (Regen Shield refills, some kept armor refilled). Health was 100 on 3,051.
 
+## Round summary (what utility did)
+
+- An effect belongs to the `ValorantUtilityUsed` whose actor is the effect's `EffectCauser`, else to the caster's
+  latest use of the same ability. The use's actor can arrive after the first effect (Dizzy's blind marker 0.1 s
+  before the Dizzy actor), so effects are matched when the round closes, allowing a use up to 1 s later.
+- Flash hits (`ValorantFlashPlayerHit`) name the flash actor (`FlashActorNetGuid`), which is the use's actor.
+  `InitialDurationSeconds` was 0 on 195 of 503 hits across the 17 demos, and all 195 got the game's blind assist marker
+  within 1.5 s, so 0 does not mean "not blinded" (open question 12).
+- Sage's Healing Orb and other abilities that spawn no actor have no `ValorantUtilityUsed`; their effects print as
+  `EFFECT` lines.
+- A buy phase can follow the last one within 5 s in custom games (d7a4a708 rounds 9 and 10), so a buy phase after a
+  round result always starts a new round.
+
 ## Map tablets (`MapTargetingStateComponent`)
 
 Every tablet is a blueprint subclass of the native `/Script/ShooterGame.MapTargetingStateComponent`, carried as a

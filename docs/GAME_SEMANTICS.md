@@ -386,6 +386,15 @@ each team's current `TeamRole` (sides swap after round 12 and in overtime).
   from a 50-point reserve after a short delay; [patch 9.10](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-9-10)).
   Temporary health (Clove's Pick-Me-Up overheal) sits on top and is hit first. Armor kept from the last round keeps its
   damage.
+- Round summary (`ValorantRoundSummary`), our definitions:
+  - A death is traded when a teammate of the victim kills the killer within 3 s (the same window as the kill
+    sightlines). First blood is the round's first kill of an enemy.
+  - Deaths count as the scoreboard counts them: revived deaths count, spike detonations do not (some detonations carry
+    a kill credit). Kills count for the player the game credited. Checked: all 160 players of the 16 competitive demos
+    match the final scoreboard.
+  - What utility did: the effect's own meaning (`ValorantEffects`) or the game's assist marker (`Blind`/`BlindLong`
+    blinded, `Concuss`, `Slow_Level`, `Heal`, `Resurrection`); smoke and reveal markers are left to SMOKE/REVEAL
+    lines. Own buffs are left out.
 - Duels (`ValorantDuel`): the hits two agents land on each other with no pause over 3 s; a death or the round end
   closes one. The 3 s gap is our choice, not a game rule.
 - 23658ed5 (Haven) ending 15–15 after round 30 was a draw (user).

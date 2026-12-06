@@ -88,6 +88,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
     need a 13.11 replay. `MapDoorDescriptor` (door state, `IsAlive`) exists but is not registered and the
     actors' export groups arrive under their level names, so door/switch state is not decoded yet.
 11. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
+12. **Flash hit duration** (`ValorantFlashPlayerHit.InitialDurationSeconds`): 0 on 195 of 503 hits, and every one of
+    those still got the game's blind assist marker, so it is not the blind time as such. The timeline shows it only
+    when above 0. Settle with the user in the replay viewer.
 
 ## Next steps (agreed order)
 
@@ -175,8 +178,14 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    3. ~~Health/armor and duels~~ — done (2026-12-06): `ValorantDamageDealt.VictimBefore/VictimAfter`,
       `ValorantKill.KillerVitals`, `ValorantDuel` (combat enricher; `ValorantVitalsTracker`, `ValorantDuelTracker`).
       Timeline: a `fight` line under each kill and `FIGHT` lines for duels without a kill. **Not checked in the game yet.**
-   4. Round summary (first blood, trades, untraded deaths, man advantage, plant, utility and damage per player) plus
-      a coach view (effect on/off lines behind `--all`; effects on enemies folded into the use line).
+   4. ~~Round summary and coach view~~ — done (2026-12-06): `ValorantRoundSummary`
+      (`Rounds/ValorantRoundSummaryEventEnricher`, last in the chain): result, kills with first blood, trades (3 s),
+      players alive after each kill, revives, plant and defuser, per player kills/deaths/damage/utility/loadout, what
+      each utility did (`ValorantUtilityEffect`), and positions at 15 s after barrier drop, first contact and the plant.
+      Kills and deaths match the game's scoreboard for all 160 players of the 16 competitive demos. Timeline: a
+      `ROUND n SUMMARY` block per round; USE lines end with what the utility did (`-> blinded Jett B 1.5s`); effect
+      on/off lines and generic interact lines moved behind `--all`; effects with no use print as `EFFECT` lines.
+      Timelines are about a third shorter. **Not checked in the game yet.**
    5. Machine-readable feed: `timeline --json`, the same events as JSON lines for the AI coach.
    Later: ability charges, plant/defuse progress, a draw event, the shelved walls.
 
