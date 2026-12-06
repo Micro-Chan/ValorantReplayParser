@@ -66,6 +66,27 @@ and KAY/O's NULL/cmd effects 1.1–1.3 s after, so `ValorantUtilityEventEnricher
 effect of the same ability within 1.5 s. Miks's Harmonize spawns no actor at all; its use is the start of
 `Buff_Iris_Harmonize_Empower` (one use per instigator within 0.5 s: an ally cast starts it on both).
 
+## Weapons (what dealt a hit)
+
+Checked 2026-12-06 on all 17 demos (13.10/13.11). Each damage RPC carries four candidate fields:
+
+| Field | What it holds | Use |
+|---|---|---|
+| `DamageIcon` (13.10+) | A `DmgType_*` class, the kill-feed icon, e.g. `DmgType_AK` = Vandal, `DmgType_Hunter_4_Molotov` = Sova's Shock Bolt (its causer is `GameObject_Hunter_4_ExplosiveBolt_Explosion`). | Primary. Present on every killing hit except Clove dying to her own Not Dead Yet (some hits, causer = Clove) and a few with no causer. |
+| `EquippableUsed` | A NetGUID of the gun or ability-gun actor, with no path. Its `ActorSpawned` archetype names it (`AssaultRifle_ACR_C`, `Ability_Wushu_X_Dagger_Production_C`). 0 for projectile and creature kills (Shock Bolt, Paint Shells, Trailblazer). | Fallback 1. It "looked empty" (open question 6) only because it has no path. |
+| `DamageCauser` | The actor that hit: ability actors (`GameObject_Sarge_X_OrbitalStrike_Production`), the character for guns. | Fallback 2. |
+| `DamageType` | Always 0 on these releases. | — |
+
+- `DmgType_Instant` removes objects outright (Thorne wall segments, Barrier Mesh, Shear, Prowlers) and the engine's
+  base `DamageType` appears on hits with no kill, so neither names a source.
+- `DmgType_Eradication` = a map kill volume (`BP_PlayerKillVolume`).
+- The game's full list of 104 damage types came from the read-only dumper (`find` `DmgType`, `DamageType_`).
+  `ValorantDamageSources` names every gun type and every ability type tied to a known ability. Unknown types keep
+  their asset name.
+- Cross-check against the killer's last shot (`ValorantShot.Equippable`), 84e3c0a1: every kill within 1.5 s of a shot
+  agrees with the spawned equippable.
+- Result over the 17 demos: 2,756 of 2,761 timeline kills name a source. The other 5 are spike detonations.
+
 ## Map tablets (`MapTargetingStateComponent`)
 
 Every tablet is a blueprint subclass of the native `/Script/ShooterGame.MapTargetingStateComponent`, carried as a

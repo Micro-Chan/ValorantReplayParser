@@ -270,8 +270,9 @@ internal sealed class TimelineRunner
                                      planted is { } plantTime && kill.TimeSeconds - plantTime >= SpikeSeconds - 0.5f;
                     var killer = detonation ? "spike detonation" : Who(kill.Killer);
                     var region = detonation ? "" : Region(kill.FinalHit.Region);
+                    var with = detonation ? "" : With(kill.FinalHit.Source);
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(kill.TimeSeconds)}] KILL  {killer} killed {Who(kill.Victim)}{region}{assists}{credited}");
+                        $"[{Clock(kill.TimeSeconds)}] KILL  {killer} killed {Who(kill.Victim)}{with}{region}{assists}{credited}");
                     if (!detonation && kill.Killer?.PlayerCharacterNetGuid is { } killerCharacter &&
                         killerCharacter != kill.Victim.ActorNetGuid &&
                         lastMovement.TryGetValue(killerCharacter, out var killerMove) &&
@@ -314,12 +315,12 @@ internal sealed class TimelineRunner
 
                 case ValorantDamageDealt { Killed: true, Victim.IsPlayerCharacter: false } destroyed:
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(destroyed.TimeSeconds)}] DESTROYED {Who(destroyed.Victim)} by {Who(destroyed.Attacker)}");
+                        $"[{Clock(destroyed.TimeSeconds)}] DESTROYED {Who(destroyed.Victim)} by {Who(destroyed.Attacker)}{With(destroyed.Source)}");
                     break;
 
                 case ValorantDamageDealt hit when includeAll && !hit.Killed:
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(hit.TimeSeconds)}] hit   {Who(hit.Attacker)} -> {Who(hit.Victim)} {hit.DamageTaken:0.#} dmg{Region(hit.Region)}");
+                        $"[{Clock(hit.TimeSeconds)}] hit   {Who(hit.Attacker)} -> {Who(hit.Victim)} {hit.DamageTaken:0.#} dmg{With(hit.Source)}{Region(hit.Region)}");
                     break;
 
                 case ValorantUtilityUsed used:
@@ -643,6 +644,9 @@ internal sealed class TimelineRunner
         0 => "",
         { } value => $"  ({value:0.#}s)",
     };
+
+    /// <summary>" with Vandal", " with Shock Bolt (Q)"; empty when the replay names no source.</summary>
+    private static string With(ValorantDamageSource? source) => source is null ? "" : $" with {source.Label}";
 
     private static string Region(EAresRegionalDamage? region) => region switch
     {

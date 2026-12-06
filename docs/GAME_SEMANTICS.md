@@ -371,6 +371,9 @@ each team's current `TeamRole` (sides swap after round 12 and in overtime).
   Leer, Prowler, Dizzy, Seekers, Paranoia), 7 concuss (Relay Bolt, Trailblazer, Hush pull), 9 decay (Meddle), 10 reveal
   (Haunt, Recon Bolt, Nightfall, Neural Theft, Spycam, Owl Drone), 12 slow (Razorvine, Trademark, Cyber Cage, Time
   Slow), 13 suppression (KAY/O), 14 smoke, 15 Vyse Steel Garden / Shear (unnamed). 8 and 11 not seen.
+- Weapon per hit (`ValorantDamageDealt.Source`, `ValorantDamageSources`): the game's damage icon names the gun or
+  ability (Vandal, Shock Bolt (Q), Spike, Fall, Out of the map). Ability guns count as abilities (Headhunter, Tour de
+  Force, Blade Storm, Overdrive). Clove's Not Dead Yet running out is a self-kill "with Not Dead Yet (X)".
 - Holding Regrowth leaves no trace (user); only the heal area (left click) shows.
 - 23658ed5 (Haven) ending 15–15 after round 30 was a draw (user).
 - Utility is damageable and appears as damage/destroyed events: Leers, Prowlers, Haunt eyes, Cypher cameras and trips,

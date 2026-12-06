@@ -68,8 +68,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 4. ~~Teams~~ — done: `BaseTeamState` decoded; `ValorantTeamUpdated`, `ValorantPlayerTeamAssigned`. Open: 23658ed5
    (Haven) ends 15–15 after round 30: a draw (user). No draw event yet.
 5. ~~`Debuff_GrievousWounds`~~ — confirmed heal block after damage.
-6. **`EquippableUsed` / `DamageType`** on 13.10 damage RPCs are mostly empty; the weapon is available elsewhere
-   (shots, effect `SourceObject`). Investigate before relying on them.
+6. ~~`EquippableUsed` / `DamageType`~~ — settled (2026-12-06): `EquippableUsed` is a path-less gun actor NetGUID named by
+   its spawn; `DamageIcon` names gun or ability on every hit (13.10+); `DamageType` is always 0
+   (REVERSE_ENGINEERING_NOTES "Weapons").
 7. **Ability names/keys** for all agents except Hush: proposed in GAME_SEMANTICS, user to confirm.
 8. **Effect tagging, round 2**: docs/EFFECT_TAGGING.md lists the 111 effects still unconfirmed in the six watchable
    13.11 replays (77 in the custom game d7a4a708, 23 in 84e3c0a1, the rest in four more), plus a table of ability
@@ -162,6 +163,18 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    Timeline kill lines show both players' movement. To build on it: recoil per shot, crosshair placement vs enemy
    head height, flick/reaction time, counter-strafing at the shot. The user has not checked kill-line movement in the
    viewer yet.
+
+6. **Timeline for the coach** (agreed with the user 2026-12-06, in this order; branch `feat/timeline-coach`):
+   1. ~~Weapon on kills and damage~~ — done (2026-12-06): `ValorantDamageDealt.Source` from the damage icon (fallbacks:
+      equippable spawn, damage causer); timeline `KILL ... with Vandal (head)`, also on `DESTROYED` and `hit` lines.
+      2,756 of 2,761 kills named across 17 demos (the rest are spike detonations).
+   2. Economy per round: credits, gun, armor, buys per player at barrier drop; team buy type (thresholds to confirm
+      with the user).
+   3. Health/armor: HP before the fight and HP left on kill lines; damage grouped per duel.
+   4. Round summary (first blood, trades, untraded deaths, man advantage, plant, utility and damage per player) plus
+      a coach view (effect on/off lines behind `--all`; effects on enemies folded into the use line).
+   5. Machine-readable feed: `timeline --json`, the same events as JSON lines for the AI coach.
+   Later: ability charges, plant/defuse progress, a draw event, the shelved walls.
 
 ## Still missing (measured 2026-12-03)
 

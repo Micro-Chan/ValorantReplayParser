@@ -1,6 +1,7 @@
 using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
+using Replay.Valorant.Abilities;
 using Replay.Valorant.Combat;
 using Replay.Valorant.Events.Rounds;
 
@@ -59,7 +60,8 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
             hit.Parameters.DamageKilledTarget,
             hit.Parameters.EquippableUsed is { NetGuid: > 0 } equippable ? equippable : null,
             hit.Parameters.DamageType is { NetGuid: > 0 } damageType ? damageType : null,
-            hit.IsPoint);
+            hit.IsPoint,
+            Source(hit.Parameters));
         _inner.Emit(damage);
         if (damage.Victim.IsMapObject)
         {
@@ -92,6 +94,50 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
             damage));
     }
 
+    /// <summary>
+    /// The damage icon (a <c>DmgType_*</c> class, 13.10+) names guns and abilities; older releases and hits without
+    /// one fall back to the equippable actor's class (a gun or ability gun) and then the damage causer's class
+    /// (an ability actor). Neither fallback is used when the icon is <c>DmgType_Instant</c> or the engine default.
+    /// </summary>
+    private ValorantDamageSource? Source(DamageFields hit)
+    {
+        var icon = _actors.GetClassName(hit.DamageIcon);
+        if (ValorantDamageSources.FromDamageType(icon) is { } named)
+        {
+            return named;
+        }
+
+        if (icon is not null)
+        {
+            return null;
+        }
+
+        foreach (var className in new[] { _actors.GetClassName(hit.EquippableUsed), _actors.GetClassName(hit.DamageCauser) })
+        {
+            if (className is null)
+            {
+                continue;
+            }
+
+            if (ValorantEquippableResolver.TryResolve(0, ["Default__" + className + "_C"], out var gun) && gun.Name is { } gunName)
+            {
+                return new ValorantDamageSource(gunName, gun.Category switch
+                {
+                    ValorantEquippableCategory.Melee => ValorantDamageSourceKind.Melee,
+                    ValorantEquippableCategory.Ability => ValorantDamageSourceKind.Ability,
+                    _ => ValorantDamageSourceKind.Gun,
+                }, gun.Category == ValorantEquippableCategory.Ability ? ValorantAbilities.Find(className) : null);
+            }
+
+            if (ValorantAbilities.Find(className) is { } ability)
+            {
+                return new ValorantDamageSource(ability.Name, ValorantDamageSourceKind.Ability, ability);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Health removed below the damage dealt means the hit took the object's last health.</summary>
     private void OnMapObjectHit(ValorantDamageDealt hit)
     {
@@ -122,7 +168,9 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
                 parameters.EquippableUsed,
                 parameters.DamageType,
                 parameters.KillCreditPlayerState,
-                parameters.RegionalDamage),
+                parameters.RegionalDamage,
+                parameters.DamageIcon,
+                parameters.DamageCauser),
             assists,
             isPoint,
             parameters.EventInstigatorPawn.NetGuid is > 0 and var pawn ? (uint?)pawn : null);
@@ -137,5 +185,7 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
         NetObjectReference? EquippableUsed,
         NetObjectReference DamageType,
         NetObjectReference KillCreditPlayerState,
-        EAresRegionalDamage? RegionalDamage);
+        EAresRegionalDamage? RegionalDamage,
+        NetObjectReference? DamageIcon,
+        NetObjectReference DamageCauser);
 }

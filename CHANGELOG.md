@@ -4,6 +4,11 @@
 
 ### Added
 
+- The weapon behind every hit: `ValorantDamageDealt.Source` (`ValorantDamageSource`: name, kind, ability) from the damage
+  RPC's `DamageIcon` (13.10+), else the equippable's spawned class or the damage causer's class.
+  `ValorantDamageSources` names all guns, the knife, spike, fall, kill volumes and the ability damage types. The
+  timeline shows `KILL Vyse A killed Reyna B with Vandal (head)`, and `DESTROYED` / `hit` lines name it too.
+
 - Character buffs and debuffs. Each character's `AbilitiesAndBuffsComponent` subobject now resolves to
   `AresAbilitySystemComponent`, and its `ActiveGameplayEffects` FastArray decodes to `ActiveGameplayEffectsDelta`
   (`ReplicationId`, `Definition`/`EffectName` such as `Buff_Sarge_E_SpeedStim`, `Duration`, `Period`, `StackCount`,

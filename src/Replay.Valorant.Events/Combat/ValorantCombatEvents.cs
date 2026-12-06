@@ -16,6 +16,10 @@ namespace Replay.Valorant.Events.Combat;
 /// <param name="Equippable">The weapon or ability used, when the replay names it.</param>
 /// <param name="DamageType">The damage type object, when named.</param>
 /// <param name="IsPointDamage">True for <c>MulticastNotifyDamage_Point</c> (bullets), false for area damage.</param>
+/// <param name="Source">
+/// The gun, ability or cause (spike, fall), from the hit's damage icon (13.10+), else the equippable's or the damage
+/// causer's class; null when the replay names none (e.g. Clove's own Not Dead Yet running out on some hits).
+/// </param>
 public sealed record ValorantDamageDealt(
     float TimeSeconds,
     int PacketId,
@@ -27,7 +31,8 @@ public sealed record ValorantDamageDealt(
     bool Killed,
     NetObjectReference? Equippable,
     NetObjectReference? DamageType,
-    bool IsPointDamage)
+    bool IsPointDamage,
+    ValorantDamageSource? Source = null)
     : ReplayEvent(TimeSeconds, PacketId);
 
 /// <summary>

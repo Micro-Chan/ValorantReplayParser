@@ -54,6 +54,44 @@ public sealed class ValorantCombatEventEnricherTests
     }
 
     [Test]
+    public void DamageIcon_NamesTheGun()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 160, taken: 100, killed: true,
+            icon: new NetObjectReference(77, "/Game/Equippables/Guns/Rifles/AK/DmgType_AK.DmgType_AK_C")));
+
+        var source = sink.Events.OfType<ValorantKill>().Single().FinalHit.Source;
+        Assert.That(source, Is.EqualTo(new ValorantDamageSource("Vandal", ValorantDamageSourceKind.Gun)));
+    }
+
+    [Test]
+    public void WithoutIcon_TheEquippableActorNamesTheGun_AndTheCauserTheAbility()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(5804, "Default__AssaultRifle_ACR_C"));
+        enricher.Emit(Spawn(6000, "Default__GameObject_Hunter_4_ExplosiveBolt_Explosion_C"));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 40, taken: 40, killed: false,
+            equippable: new NetObjectReference(5804, null)));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 75, taken: 60, killed: true,
+            causer: new NetObjectReference(6000, null)));
+
+        var sources = sink.Events.OfType<ValorantDamageDealt>().Select(hit => hit.Source?.Label).ToArray();
+        Assert.That(sources, Is.EqualTo(new[] { "Phantom", "Shock Bolt (Q)" }));
+    }
+
+    [Test]
+    public void InstantIcon_NamesNoSource()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(5804, "Default__AssaultRifle_ACR_C"));
+        enricher.Emit(Point(Raze, attacker: Cypher, dealt: 1000, taken: 100, killed: true,
+            equippable: new NetObjectReference(5804, null),
+            icon: new NetObjectReference(78, "/Game/X/DmgType_Instant.DmgType_Instant_C")));
+
+        Assert.That(sink.Events.OfType<ValorantDamageDealt>().Single().Source, Is.Null);
+    }
+
+    [Test]
     public void NonLethalHit_EmitsOnlyDamage()
     {
         var (enricher, sink) = Create();
@@ -204,7 +242,8 @@ public sealed class ValorantCombatEventEnricherTests
 
     private static RpcReceived Point(uint victim, uint attacker, float dealt, float taken, bool killed,
         EAresRegionalDamage region = EAresRegionalDamage.RegionalDamage_Normal, uint creditState = 0,
-        DamageAssist?[]? assists = null)
+        DamageAssist?[]? assists = null, NetObjectReference? icon = null, NetObjectReference? equippable = null,
+        NetObjectReference? causer = null)
     {
         var parameters = new MulticastNotifyDamagePointParameters
         {
@@ -215,6 +254,9 @@ public sealed class ValorantCombatEventEnricherTests
             KillCreditPlayerState = new NetObjectReference(creditState, null),
             RegionalDamage = region,
             AssistsList = assists,
+            DamageIcon = icon,
+            EquippableUsed = equippable,
+            DamageCauser = causer ?? default,
         };
         return Rpc(victim, "MulticastNotifyDamage_Point", parameters);
     }
