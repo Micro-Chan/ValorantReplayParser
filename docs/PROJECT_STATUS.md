@@ -129,8 +129,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    `ProjectileLocation`, `ValveDistance`, `CreatingProjectile`). **Toxic Screen and High Tide** done (2026-12-05,
    d7a4a708): same segment events, `ValorantWallToggled` (Viper on/off) and `ValorantWallRemoved`;
    `ValorantVisionWall` says when a wall blocks; timeline `WALL UP` / `WALL DOWN`; viewer draws blue (High Tide) and
-   green (Toxic Screen; faint when off). Not verified in the game yet: the d7a4a708 walls. Astra's Cosmic Divide and
-   Sage/Vyse/Neon walls are not sight blockers yet. **Smokes paused** (user,
+   green (Toxic Screen; faint when off). User-checked (2026-12-06): d7a4a708 R11 High Tide loop with its gap and R17
+   Toxic Screen on/off times match the game. **TODO (shelved by the user, 2026-12-06):** Astra Cosmic Divide, Vyse
+   Shear, Neon Fast Lane and Sage Barrier Orb as sight blockers. **Smokes paused** (user,
    2026-12-04; away from the PC). Open viewer check for when they are back: 84e3c0a1 R9 round clock 0:58.3 (replay
    13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
    Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Is that right? Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,

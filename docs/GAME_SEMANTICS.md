@@ -182,7 +182,8 @@ runs straight from A Art to A Cave as parsed; the two points ~4 m higher are whe
 heights follow what the wall runs over). **Blaze and High Tide follow set durations; the caster dying does not drop
 them early** (user, 2026-12-05). High Tide stands 15 s after its last point; Viper's Toxic Screen goes up 1.0 s after
 she switches it on and stops blocking 1.8 s after she switches it off (game files; matches the assist effects in
-d7a4a708 R17 to 0.2 s). Still to model as sight blockers: Astra Cosmic Divide, Sage Barrier Orb (the physical-wall
+d7a4a708 R17 to 0.2 s). Confirmed by the user in the viewer (2026-12-06): d7a4a708 R11 High Tide path (loop, with a
+break) and R17 Toxic Screen switch times. Still to model as sight blockers: Astra Cosmic Divide, Sage Barrier Orb (the physical-wall
 enricher already has its ends), Neon Fast Lane.
 
 | Effect | Meaning |
