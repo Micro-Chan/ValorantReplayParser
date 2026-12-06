@@ -163,6 +163,13 @@
 
 ### Fixed
 
+- Replicated movement locations of projectiles, smokes, zones and weapon drops were 100 times too small (a Blindside
+  spawned at x 8498 read 84.98). Location precision is a per-actor setting the replay does not record: ability pawns
+  (turrets, Prowlers, Boom Bot, Wingman, decoys) pack two decimals, every other actor whole centimetres (Unreal's
+  default). `ReplicatedMovement(rotation, location)` now takes both quantizations (`EVectorQuantization`) and every
+  descriptor states them; `PrimitiveDecoders.RepMovement(rotation, location)` replaces `RepMovement` /
+  `RepMovementByte` / `RepMovementWithRotation`. Fixes flash and nearsight paths and explosion points
+  (`ValorantFlashPathUpdated`, `ValorantFlashExploded`, `ValorantNearsight*`) and the raw export.
 - Clove revived by Not Dead Yet is alive again: effects after `Buff_Smonk_X_FightingStateTracker` no longer set
   `TargetWasDead`.
 

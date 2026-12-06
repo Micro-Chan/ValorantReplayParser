@@ -72,7 +72,7 @@ public sealed class SentinelDescriptorTests
     [Test]
     public void NamedFlagsAndObjectReferencesPreserveMissingAndFalse()
     {
-        var actor = new AbilityActorDescriptor("/Game/Test", new HashSet<string> { "IsBurrowed", "Target" }, ERotatorQuantization.ByteComponents);
+        var actor = new AbilityActorDescriptor("/Game/Test", new HashSet<string> { "IsBurrowed", "Target" }, ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
         Assert.That(actor.IsBurrowed, Is.Null);
         Assert.That(actor.Target, Is.Null);
         Assert.That(actor.Fields.Any(f => f.PropertyName == "Owner"), Is.False);

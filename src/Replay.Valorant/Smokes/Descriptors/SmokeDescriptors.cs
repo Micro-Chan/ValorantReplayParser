@@ -39,7 +39,7 @@ public abstract class MovingSmokeActorDescriptor<TDescriptor> : SmokeOwnedActorD
 
     protected override void ConfigureBeforeOwnership() =>
         AddPropertyHandle(10, x => x.ReplicatedMovement, ExportCategory.Movement)
-            .ReplicatedMovement(ERotatorQuantization.ByteComponents);
+            .ReplicatedMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
 }
 
 public abstract class SmokeAbilityDescriptor<TDescriptor> : SmokeOwnedActorDescriptor<TDescriptor>

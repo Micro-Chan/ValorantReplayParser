@@ -151,7 +151,7 @@ public class PrimitiveDecodersVectorTests
         });
         var context = new FieldDecodeContext();
 
-        var value = PrimitiveDecoders.RepMovement.Decode(ref context, archive);
+        var value = PrimitiveDecoders.RepMovement(ERotatorQuantization.ShortComponents, EVectorQuantization.RoundTwoDecimals).Decode(ref context, archive);
         var movement = value.RepMovementValue;
 
         Assert.Multiple(() =>
@@ -189,7 +189,7 @@ public class PrimitiveDecodersVectorTests
         });
         var context = new FieldDecodeContext();
 
-        var value = PrimitiveDecoders.RepMovement.Decode(ref context, archive);
+        var value = PrimitiveDecoders.RepMovement(ERotatorQuantization.ShortComponents, EVectorQuantization.RoundTwoDecimals).Decode(ref context, archive);
         var movement = value.RepMovementValue;
 
         Assert.Multiple(() =>
@@ -224,7 +224,7 @@ public class PrimitiveDecodersVectorTests
         var context = new FieldDecodeContext();
 
         var value = PrimitiveDecoders
-            .RepMovementWithRotation(ERotatorQuantization.ByteComponents)
+            .RepMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundTwoDecimals)
             .Decode(ref context, archive);
         var movement = value.RepMovementValue;
 
@@ -239,10 +239,47 @@ public class PrimitiveDecodersVectorTests
     }
 
     [Test]
-    public void RepMovementWithRotation_UnsupportedQuantization_Throws()
+    public void RepMovement_UnsupportedQuantization_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            PrimitiveDecoders.RepMovementWithRotation((ERotatorQuantization)int.MaxValue));
+            PrimitiveDecoders.RepMovement((ERotatorQuantization)int.MaxValue, EVectorQuantization.RoundWholeNumber));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            PrimitiveDecoders.RepMovement(ERotatorQuantization.ByteComponents, (EVectorQuantization)int.MaxValue));
+    }
+
+    /// <summary>
+    /// VALORANT projectiles pack their location in whole centimetres (Unreal's default <c>RoundWholeNumber</c>): Yoru's
+    /// Blindside in 84e3c0a1 spawns at (8498.1, 4276.3, 262.6) and its first movement update carries (8498, 4276, 263)
+    /// in 15 bits. Read as two decimals it would be 100 times too small, near the map origin.
+    /// </summary>
+    [TestCase(EVectorQuantization.RoundWholeNumber, 8498, 4276, 263)]
+    [TestCase(EVectorQuantization.RoundOneDecimal, 849.8, 427.6, 26.3)]
+    [TestCase(EVectorQuantization.RoundTwoDecimals, 84.98, 42.76, 2.63)]
+    public void RepMovement_ScalesLocationByTheActorsQuantization(EVectorQuantization quantization, double x, double y, double z)
+    {
+        var archive = CreateArchive(writer =>
+        {
+            writer.WriteBit(false);
+            writer.WriteBit(false);
+            writer.WriteBit(false);
+            writer.WriteBit(false);
+            writer.WriteQuantizedVector(8498, 4276, 263, scaleFactor: 1, componentBitCount: 15);
+            writer.WriteCompressedByteRotatorComponent(0);
+            writer.WriteCompressedByteRotatorComponent(0);
+            writer.WriteCompressedByteRotatorComponent(0);
+            writer.WriteQuantizedVector(-2739, 749, -832, scaleFactor: 1, componentBitCount: 13);
+        });
+        var context = new FieldDecodeContext();
+
+        var movement = PrimitiveDecoders.RepMovement(ERotatorQuantization.ByteComponents, quantization)
+            .Decode(ref context, archive).RepMovementValue;
+
+        Assert.Multiple(() =>
+        {
+            AssertVector(movement.Location!.Value, x, y, z);
+            AssertVector(movement.LinearVelocity!.Value, -2739, 749, -832);
+            Assert.That(archive.AtEnd, Is.True);
+        });
     }
 
     [TestCase(1, 10.0, -2.0, 3.0, 6)]

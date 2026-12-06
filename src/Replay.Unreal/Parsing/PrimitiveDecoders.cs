@@ -32,23 +32,26 @@ public static class PrimitiveDecoders
     public static readonly IFieldDecoder NormalizedQuaternion = new NormalizedQuaternionDecoder();
     public static readonly IFieldDecoder EnumRemainingBits = new EnumRemainingBitsDecoder();
     public static readonly IFieldDecoder GameplayTag = new GameplayTagDecoder();
-    public static readonly IFieldDecoder RepMovement = new ReplicatedMovementDecoder(
-        ERotatorQuantization.ShortComponents);
-    public static readonly IFieldDecoder RepMovementByte = new ReplicatedMovementDecoder(
-        ERotatorQuantization.ByteComponents);
     public static readonly IFieldDecoder Skip = new SkipDecoder();
 
     public static IFieldDecoder SerializedInt(int maxValue) => new SerializedIntDecoder(maxValue);
     public static IFieldDecoder ByteArray(int maxBytes) => new ByteArrayDecoder(maxBytes);
 
-    public static IFieldDecoder RepMovementWithRotation(ERotatorQuantization rotationQuantization) =>
-        rotationQuantization switch
-        {
-            ERotatorQuantization.ByteComponents => RepMovementByte,
-            ERotatorQuantization.ShortComponents => RepMovement,
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(rotationQuantization), rotationQuantization, null),
-        };
+    private static readonly Dictionary<(ERotatorQuantization, EVectorQuantization), IFieldDecoder> RepMovementDecoders =
+        (from rotation in Enum.GetValues<ERotatorQuantization>()
+         from location in Enum.GetValues<EVectorQuantization>()
+         select (rotation, location))
+        .ToDictionary(key => key, key => (IFieldDecoder)new ReplicatedMovementDecoder(key.rotation, key.location));
+
+    /// <summary>
+    /// <c>FRepMovement</c> with the actor's rotation and location quantization (per-actor settings the replay does not
+    /// record).
+    /// </summary>
+    public static IFieldDecoder RepMovement(ERotatorQuantization rotationQuantization, EVectorQuantization locationQuantization) =>
+        RepMovementDecoders.TryGetValue((rotationQuantization, locationQuantization), out var decoder)
+            ? decoder
+            : throw new ArgumentOutOfRangeException(nameof(rotationQuantization),
+                $"Unsupported quantization '{rotationQuantization}' / '{locationQuantization}'.");
 
     private sealed class FloatVectorDecoder : IFieldDecoder
     {
@@ -231,10 +234,18 @@ public static class PrimitiveDecoders
     private sealed class ReplicatedMovementDecoder : IFieldDecoder
     {
         private readonly ERotatorQuantization _rotationQuantization;
+        private readonly IFieldDecoder _location;
 
-        public ReplicatedMovementDecoder(ERotatorQuantization rotationQuantization)
+        public ReplicatedMovementDecoder(ERotatorQuantization rotationQuantization, EVectorQuantization locationQuantization)
         {
             _rotationQuantization = rotationQuantization;
+            _location = locationQuantization switch
+            {
+                EVectorQuantization.RoundWholeNumber => VectorNetQuantize,
+                EVectorQuantization.RoundOneDecimal => VectorNetQuantize10,
+                EVectorQuantization.RoundTwoDecimals => VectorNetQuantize100,
+                _ => throw new ArgumentOutOfRangeException(nameof(locationQuantization), locationQuantization, null),
+            };
         }
 
         public DecodedFieldValue Decode(ref FieldDecodeContext context, FBitArchive archive)
@@ -243,7 +254,7 @@ public static class PrimitiveDecoders
             var bRepPhysics = archive.ReadBit();
             var bRepServerFrame = archive.ReadBit();
             var bRepServerHandle = archive.ReadBit();
-            var location = VectorNetQuantize100.Decode(ref context, archive).VectorValue;
+            var location = _location.Decode(ref context, archive).VectorValue;
             var rotation = _rotationQuantization switch
             {
                 ERotatorQuantization.ByteComponents => ArchiveVectorReaders.ReadRotationByte(archive),

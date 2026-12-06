@@ -18,7 +18,7 @@ public class ProjectileSmokeScreenDescriptor : ExportGroupDescriptor<ProjectileS
     {
         AddProperty(x => x.Owner).ObjectNetGuid();
         AddProperty(x => x.ReplicatedMovement)
-            .ReplicatedMovement(ERotatorQuantization.ByteComponents);
+            .ReplicatedMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
         AddProperty(x => x.Instigator).ObjectNetGuid();
     }
 }

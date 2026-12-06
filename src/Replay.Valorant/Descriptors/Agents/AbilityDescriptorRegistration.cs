@@ -15,11 +15,14 @@ internal static class AbilityDescriptorRegistration
     ];
 
     public static AbilityActorDescriptor Actor(string path, string[] fields) =>
-        ActorWithRotation(path, fields, ERotatorQuantization.ByteComponents);
+        ActorWithRotation(path, fields, ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
 
-    /// <summary>Actor whose class path names a pawn; its replicated rotation uses short components.</summary>
+    /// <summary>
+    /// Actor whose class path names a pawn; its replicated rotation uses short components and its location two decimals
+    /// (every <c>Pawn_</c>/<c>AIPawn_</c> class across the 13.10/13.11 demos; other actors use whole numbers).
+    /// </summary>
     public static AbilityActorDescriptor PawnActor(string path, string[] fields) =>
-        ActorWithRotation(path, fields, ERotatorQuantization.ShortComponents);
+        ActorWithRotation(path, fields, ERotatorQuantization.ShortComponents, EVectorQuantization.RoundTwoDecimals);
 
     public static AbilityActorDescriptor Equipment(string path, params string[] additionalFields) =>
         Actor(path, [.. EquipmentFields, .. additionalFields]);
@@ -69,6 +72,7 @@ internal static class AbilityDescriptorRegistration
         return new ClassNetCacheDescriptor(path, functions);
     }
 
-    private static AbilityActorDescriptor ActorWithRotation(string path, string[] fields, ERotatorQuantization rotation) =>
-        new(path, fields.ToHashSet(StringComparer.Ordinal), rotation);
+    private static AbilityActorDescriptor ActorWithRotation(string path, string[] fields, ERotatorQuantization rotation,
+        EVectorQuantization location) =>
+        new(path, fields.ToHashSet(StringComparer.Ordinal), rotation, location);
 }

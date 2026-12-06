@@ -19,7 +19,7 @@ public abstract class AbilityProjectileDescriptor<TDescriptor> : ExportGroupDesc
     protected override void Configure()
     {
         AddProperty(x => x.ReplicatedMovement)
-            .ReplicatedMovement(ERotatorQuantization.ByteComponents);
+            .ReplicatedMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
         AddProperty(x => x.Owner).ObjectNetGuid();
         AddProperty(x => x.Instigator).ObjectNetGuid();
     }

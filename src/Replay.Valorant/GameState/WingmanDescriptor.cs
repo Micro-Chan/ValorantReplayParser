@@ -17,7 +17,7 @@ public sealed class WingmanDescriptor : ExportGroupDescriptor<WingmanDescriptor>
     public NetObjectReference Instigator { get; set; }
     protected override void Configure()
     {
-        AddProperty(x => x.ReplicatedMovement, ExportCategory.Movement).ReplicatedMovement(ERotatorQuantization.ShortComponents);
+        AddProperty(x => x.ReplicatedMovement, ExportCategory.Movement).ReplicatedMovement(ERotatorQuantization.ShortComponents, EVectorQuantization.RoundTwoDecimals);
         AddProperty(x => x.Owner).ObjectNetGuid();
         AddProperty(x => x.Instigator).ObjectNetGuid();
     }

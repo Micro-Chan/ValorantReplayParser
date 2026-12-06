@@ -32,7 +32,7 @@ public sealed class EquippablePickupProjectileDescriptor : ExportGroupDescriptor
     protected override void Configure()
     {
         AddProperty(x => x.MyEquippable).ObjectNetGuid();
-        AddProperty(x => x.ReplicatedMovement).ReplicatedMovement(ERotatorQuantization.ByteComponents);
+        AddProperty(x => x.ReplicatedMovement).ReplicatedMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
     }
 }
 

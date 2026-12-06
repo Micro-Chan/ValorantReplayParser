@@ -14,13 +14,14 @@ namespace Replay.Valorant.Descriptors.Agents;
 public sealed class AbilityActorDescriptor(
     string path,
     IReadOnlySet<string> exportedFields,
-    ERotatorQuantization rotatorQuantization)
+    ERotatorQuantization rotatorQuantization,
+    EVectorQuantization locationQuantization)
     : ExportGroupDescriptor<AbilityActorDescriptor>, IFlashProjectilePayload
 {
     public override string Path => path;
     public override ExportCategory Categories => ExportCategory.Ability | ExportCategory.Effects;
     public override ExportGroupKind Kind => ExportGroupKind.Actor;
-    public override object CreatePayloadInstance() => new AbilityActorDescriptor(path, exportedFields, rotatorQuantization);
+    public override object CreatePayloadInstance() => new AbilityActorDescriptor(path, exportedFields, rotatorQuantization, locationQuantization);
     public NetObjectReference? Owner { get; set; }
     public NetObjectReference? Instigator { get; set; }
     public NetObjectReference? CreatedByCharacter { get; set; }
@@ -102,6 +103,6 @@ public sealed class AbilityActorDescriptor(
             AddProperty("RewindPath", x => x.RewindPath).RepLayoutDynamicArray<WaylayRewindPathPointDescriptor>();
         if (exportedFields.Contains("EndingStrikeLocation")) AddProperty("EndingStrikeLocation", x => x.EndingStrikeLocation).FVector();
         if (exportedFields.Contains("ReplicatedMovement"))
-            AddProperty(x => x.ReplicatedMovement, ExportCategory.Movement).ReplicatedMovement(rotatorQuantization);
+            AddProperty(x => x.ReplicatedMovement, ExportCategory.Movement).ReplicatedMovement(rotatorQuantization, locationQuantization);
     }
 }

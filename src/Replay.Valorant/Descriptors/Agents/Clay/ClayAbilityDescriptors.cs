@@ -35,7 +35,8 @@ public abstract class ClayActorDescriptor : ExportGroupDescriptor<ClayActorDescr
         AddPropertyHandle(13, x => x.Instigator).ObjectNetGuid();
         if (IsMoving)
             AddPropertyHandle(10, x => x.ReplicatedMovement, ExportCategory.Movement)
-                .ReplicatedMovement(this is ClayBoomBotPawnDescriptor ? ERotatorQuantization.ShortComponents : ERotatorQuantization.ByteComponents);
+                .ReplicatedMovement(this is ClayBoomBotPawnDescriptor ? ERotatorQuantization.ShortComponents : ERotatorQuantization.ByteComponents,
+                    this is ClayBoomBotPawnDescriptor ? EVectorQuantization.RoundTwoDecimals : EVectorQuantization.RoundWholeNumber);
         if (IsAbility || this is ClaySatchelProjectileDescriptor)
         {
             AddPropertyHandle(4, x => x.AttachParent).ObjectNetGuid();

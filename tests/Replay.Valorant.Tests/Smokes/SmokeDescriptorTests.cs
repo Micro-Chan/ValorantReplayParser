@@ -6,6 +6,7 @@ using Replay.Valorant.Descriptors.Agents.Rift;
 using Replay.Valorant.Descriptors.Agents.Sarge;
 using Replay.Valorant.Descriptors.Agents.Smonk;
 using Replay.Valorant.Descriptors.Agents.Wushu;
+using Replay.Models.Unreal;
 using Replay.Unreal.Parsing;
 
 namespace Replay.Valorant.Tests.Smokes;
@@ -101,7 +102,7 @@ public class SmokeDescriptorTests
             .Single(candidate => candidate.Path == new ProjectileSmokeScreenDescriptor().Path);
         var movement = descriptor.Fields.Single(field => field.PropertyName == "ReplicatedMovement");
 
-        Assert.That(movement.Decoder, Is.SameAs(PrimitiveDecoders.RepMovementByte));
+        Assert.That(movement.Decoder, Is.SameAs(PrimitiveDecoders.RepMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber)));
     }
 
     private static void AssertAgentOwns(IEnumerable<ExportGroupDescriptor> descriptors, params string[] paths)

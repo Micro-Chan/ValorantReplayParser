@@ -18,6 +18,6 @@ public class DarkCoverAbilityDescriptor : ExportGroupDescriptor<DarkCoverAbility
     {
         AddProperty(x => x.Owner).ObjectNetGuid();
         AddProperty(x => x.Instigator).ObjectNetGuid();
-        AddProperty(x => x.ReplicatedMovement).ReplicatedMovement();
+        AddProperty(x => x.ReplicatedMovement).ReplicatedMovement(ERotatorQuantization.ShortComponents, EVectorQuantization.RoundWholeNumber);
     }
 }

@@ -19,7 +19,7 @@ public abstract class SparseAbilityProjectileDescriptor<TDescriptor> : ExportGro
     protected override void Configure()
     {
         AddPropertyHandle(10, x => x.ReplicatedMovement, ExportCategory.Movement)
-            .ReplicatedMovement(ERotatorQuantization.ByteComponents);
+            .ReplicatedMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
         AddPropertyHandle(11, x => x.Owner, ExportCategory.Ability).ObjectNetGuid();
         AddPropertyHandle(13, x => x.Instigator, ExportCategory.Ability).ObjectNetGuid();
     }

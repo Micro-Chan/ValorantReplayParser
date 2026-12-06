@@ -60,10 +60,16 @@ public static class DescriptorBuilderDecoderExtensions
     public static FieldDescriptorBuilder NormalizedQuaternion(this FieldDescriptorBuilder builder) =>
         builder.Decode(PrimitiveDecoders.NormalizedQuaternion);
 
+    /// <summary>
+    /// <c>FRepMovement</c>. Both quantizations are per-actor settings the replay does not record, so every descriptor
+    /// states them: VALORANT ability pawns use short rotation components and two-decimal locations; other actors
+    /// (projectiles, smokes, zones, weapon drops) whole-number locations.
+    /// </summary>
     public static FieldDescriptorBuilder ReplicatedMovement(
         this FieldDescriptorBuilder builder,
-        ERotatorQuantization rotationQuantization = ERotatorQuantization.ShortComponents) =>
-        builder.Decode(PrimitiveDecoders.RepMovementWithRotation(rotationQuantization));
+        ERotatorQuantization rotationQuantization,
+        EVectorQuantization locationQuantization) =>
+        builder.Decode(PrimitiveDecoders.RepMovement(rotationQuantization, locationQuantization));
 
     public static FieldDescriptorBuilder FVectorNetQuantize(this FieldDescriptorBuilder builder) =>
         builder.Decode(PrimitiveDecoders.VectorNetQuantize);

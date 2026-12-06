@@ -52,7 +52,7 @@ public class ValorantFlashEventEnricherTests
         enricher.Emit(Export(1, 1, 100, initial));
         var movement = new BreachFlashProjectileDescriptor
         {
-            ReplicatedMovement = Movement(new FVector(14.90, -87.91, 4.51) { ScaleFactor = 100 }),
+            ReplicatedMovement = Movement(new FVector(1490, -8791, 451) { ScaleFactor = 1 }),
         };
         movement.MarkDecoded(nameof(movement.ReplicatedMovement));
         enricher.Emit(Export(1.1f, 2, 100, movement));
@@ -574,7 +574,7 @@ public class ValorantFlashEventEnricherTests
     {
         var projectile = new AbilityActorDescriptor(path,
             new HashSet<string>(StringComparer.Ordinal) { "Owner", "Instigator", "ReplicatedMovement" },
-            ERotatorQuantization.ByteComponents)
+            ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber)
         {
             Instigator = instigator,
             ReplicatedMovement = movement,

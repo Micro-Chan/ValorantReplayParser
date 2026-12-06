@@ -350,6 +350,23 @@ Plant key hold = `BombInteractionBuff` on the planter.
 - `BombGameState.RoundResults` (already decoded upstream) carries winner name, winning role and outcome per round;
   each update re-sends changed entries, so dedupe by round number.
 
+## Replicated movement precision (`FRepMovement`)
+
+`FRepMovement` packs its location with `WritePackedVector<Scale>`; the "scaled" bit in the header is set for any scale,
+so the stream does not say which scale was used. It is the actor's `LocationQuantizationLevel` (Unreal default
+`RoundWholeNumber`), a class setting. Measured (2026-12-06) on all 17 13.10/13.11 demos and the 7 fixtures, 84 classes,
+two independent checks: first movement update vs the `ActorSpawned` location, and displacement per second vs the
+replicated linear velocity:
+
+- every `Pawn_` / `AIPawn_` class (Fade Prowler, Killjoy turret and Alarmbot, Raze Boom Bot, Gekko Wingman, Skye seeker,
+  Yoru decoy and tether, Tejo missile, Veto interceptor): **two decimals** (`RoundTwoDecimals`), 16–22 bits;
+- every other class (projectiles, smoke and zone actors, `EquippablePickupProjectile` weapon drops): **whole
+  centimetres** (`RoundWholeNumber`), 9–17 bits. Read as two decimals they were exactly 100 times too small (spawn ratio
+  100.00, velocity ratio 0.01); after the fix both ratios are 1.00 for every class.
+
+Velocity is whole numbers for all of them (unchanged). Every `.ReplicatedMovement(rotation, location)` call states
+both; a new actor class must be measured the same way (scratch probe: spawn ratio and velocity ratio per class).
+
 ## Movement (`ReplaysClientReceiveRemoteCharacterUpdatesSingleArrayNoAutonomous`)
 
 The remote-character RPC carries, per character, a component stream of up to 16 moves (upstream decoder,

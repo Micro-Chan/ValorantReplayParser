@@ -31,7 +31,7 @@ public abstract class GumshoeActorDescriptor : ExportGroupDescriptor<GumshoeActo
             AddProperty(x => x.AttachComponent).ObjectNetGuid();
         }
         if (IsMoving)
-            AddProperty(x => x.ReplicatedMovement, ExportCategory.Movement).ReplicatedMovement(ERotatorQuantization.ByteComponents);
+            AddProperty(x => x.ReplicatedMovement, ExportCategory.Movement).ReplicatedMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber);
         ConfigureAdditional();
     }
     protected virtual void ConfigureAdditional() { }

@@ -1,5 +1,6 @@
 using Replay.Encoding.Archives;
 using Replay.Models.Descriptors;
+using Replay.Models.Unreal;
 using Replay.Unreal.Parsing;
 using Replay.Valorant.Descriptors;
 using Replay.Valorant.Descriptors.Agents.Clay;
@@ -33,14 +34,15 @@ public sealed class ClayDescriptorTests
     }
 
     [Test]
-    public void BoomBotUsesShortRotationAndProjectilesUseByteRotation()
+    public void BoomBotUsesShortRotationAndTwoDecimals_ProjectilesUseByteRotationAndWholeNumbers()
     {
         foreach (var actor in ClayDescriptors.CreateDescriptors().OfType<ClayActorDescriptor>())
         {
             var field = actor.Fields.SingleOrDefault(f => f.PropertyName == "ReplicatedMovement");
             if (field is null) continue;
             Assert.That(field.Decoder, Is.SameAs(actor is ClayBoomBotPawnDescriptor
-                ? PrimitiveDecoders.RepMovement : PrimitiveDecoders.RepMovementByte), actor.Path);
+                ? PrimitiveDecoders.RepMovement(ERotatorQuantization.ShortComponents, EVectorQuantization.RoundTwoDecimals)
+                : PrimitiveDecoders.RepMovement(ERotatorQuantization.ByteComponents, EVectorQuantization.RoundWholeNumber)), actor.Path);
         }
     }
 

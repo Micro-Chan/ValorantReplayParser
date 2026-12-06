@@ -70,16 +70,16 @@ public sealed class GumshoeDescriptorTests
     [Test]
     public void RecordedProjectileAndZoneMovementUsesByteRotation()
     {
-        // Packets 8929 and 183688. Packed locations are meters; analyser converts to Unreal centimeters.
+        // Packets 8929 and 183688. Projectile and zone locations are packed in whole centimetres (RoundWholeNumber).
         var projectile = Decode(new CageTrapProjectileDescriptor(), "ReplicatedMovement", "4HSs1k1poX0STGb6LgcH", 115).RepMovementValue;
-        Assert.That(projectile.Location!.Value.X, Is.EqualTo(55.18).Within(0.001));
-        Assert.That(projectile.Location.Value.ScaleFactor, Is.EqualTo(100));
+        Assert.That(projectile.Location!.Value.X, Is.EqualTo(5518).Within(0.001));
+        Assert.That(projectile.Location.Value.ScaleFactor, Is.EqualTo(1));
         var zone = Decode(new CageZoneDescriptor(), "ReplicatedMovement", "4BSp81eWQGBBAA==", 74).RepMovementValue;
-        Assert.That(zone.Location!.Value.X, Is.EqualTo(-27.82).Within(0.001));
+        Assert.That(zone.Location!.Value.X, Is.EqualTo(-2782).Within(0.001));
         Assert.That(zone.Rotation!.Value.Yaw, Is.EqualTo(270));
         Assert.Throws<ArchiveReadException>(() => Decode(new CageZoneDescriptor(), "ReplicatedMovement", "4BSp81eWQGBBAA==", 73));
         var dart = Decode(new CameraDartProjectileDescriptor(), "ReplicatedMovement", "4CysBcrmYvwf0NSARSSGcQ==", 127).RepMovementValue;
-        Assert.That(dart.Location!.Value.X, Is.EqualTo(-26.83).Within(0.001));
+        Assert.That(dart.Location!.Value.X, Is.EqualTo(-2683).Within(0.001));
     }
 
     [Test]

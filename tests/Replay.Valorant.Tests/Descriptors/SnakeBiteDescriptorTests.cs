@@ -71,7 +71,7 @@ public sealed class SnakeBiteDescriptorTests
         const string raw = "F0DCE34CB31402F7C76A3A70147BE801";
         var movement = Decode(projectile, nameof(projectile.ReplicatedMovement), raw, 121).RepMovementValue;
         Assert.That(movement.Location, Is.Not.Null);
-        Assert.That(movement.Location!.Value.ScaleFactor, Is.EqualTo(100));
+        Assert.That(movement.Location!.Value.ScaleFactor, Is.EqualTo(1), "projectiles pack whole centimetres");
         Assert.Throws<ArchiveReadException>(() => Decode(projectile, nameof(projectile.ReplicatedMovement), raw, 120));
     }
 
