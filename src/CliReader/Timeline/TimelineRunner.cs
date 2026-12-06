@@ -22,7 +22,7 @@ using Replay.Valorant.Maps.Geometry;
 
 namespace CliReader.Timeline;
 
-internal sealed record TimelineOptions(string ReplayPath, string? OutputPath, bool IncludeAll, string? MapsFolder = null);
+internal sealed record TimelineOptions(string ReplayPath, string? OutputPath, bool IncludeAll, string? MapsFolder = null, bool Json = false);
 
 /// <summary>
 /// Prints a human-readable, round-by-round match timeline for checking parser output against the replay viewer:
@@ -31,20 +31,20 @@ internal sealed record TimelineOptions(string ReplayPath, string? OutputPath, bo
 internal sealed class TimelineRunner
 {
     /// <summary>Round clock in seconds after the barriers drop.</summary>
-    private const float RoundSeconds = 100;
+    internal const float RoundSeconds = 100;
 
     /// <summary>Spike timer in seconds after a plant.</summary>
-    private const float SpikeSeconds = 45;
+    internal const float SpikeSeconds = 45;
 
     /// <summary>Effects tagged Internal (per-hit heal block, utility actor properties) are hidden unless --all is given.</summary>
     private static bool IsNoisy(ValorantGameplayEffect effect) => effect.Info?.Category == ValorantEffectCategory.Internal;
 
     /// <summary>Outcomes that hurt the target; on a teammate they are worth flagging.</summary>
-    private static bool IsHarmful(string outcome) =>
+    internal static bool IsHarmful(string outcome) =>
         outcome is not ("healed" or "given temporary health" or "sped up" or "revived");
 
     /// <summary>A duel's last hit: time and the two agents in either order.</summary>
-    private static (float, uint, uint) FightKey(float time, uint a, uint b) => (time, Math.Min(a, b), Math.Max(a, b));
+    internal static (float, uint, uint) FightKey(float time, uint a, uint b) => (time, Math.Min(a, b), Math.Max(a, b));
 
     /// <summary><c>100 hp + 50 armor</c>; armor and temporary health only when there is some.</summary>
     private static string Vitals(ValorantVitals vitals) => string.Create(CultureInfo.InvariantCulture,
@@ -62,6 +62,21 @@ internal sealed class TimelineRunner
         }
 
         enricher.Complete();
+        if (options.Json)
+        {
+            using (var stream = options.OutputPath is { } jsonPath ? File.Create(jsonPath) : Console.OpenStandardOutput())
+            {
+                TimelineJsonWriter.Write(stream, result, events, options.IncludeAll);
+            }
+
+            if (options.OutputPath is { } written)
+            {
+                Console.WriteLine($"Timeline written to {Path.GetFullPath(written)}");
+            }
+
+            return 0;
+        }
+
         var text = Render(result, events, options.IncludeAll);
         if (options.OutputPath is { } output)
         {
@@ -821,7 +836,7 @@ internal sealed class TimelineRunner
 
     /// <summary>A player's movement on their last tick, e.g. <c>moving 540 (W+D), crouched</c> or <c>still</c>.</summary>
     /// <summary>A map point by its nearest callout (an estimate: callouts are points) and its coordinates.</summary>
-    private static string Where(string? level, FVector location) =>
+    internal static string Where(string? level, FVector location) =>
         string.Create(CultureInfo.InvariantCulture,
             $"{(ValorantCallouts.Nearest(level, location) is { } near ? $"near {near.Name} " : "")}({location.X:0}, {location.Y:0})");
 
@@ -852,13 +867,13 @@ internal sealed class TimelineRunner
         return text;
     }
 
-    private static string Keys(ValorantMovementKeys keys) => string.Join("+", new[]
+    internal static string Keys(ValorantMovementKeys keys) => string.Join("+", new[]
     {
         (ValorantMovementKeys.Forward, "W"), (ValorantMovementKeys.Left, "A"), (ValorantMovementKeys.Back, "S"),
         (ValorantMovementKeys.Right, "D"),
     }.Where(key => keys.HasFlag(key.Item1)).Select(key => key.Item2));
 
-    private static string UltCause(ValorantUltPointCause cause) => cause switch
+    internal static string UltCause(ValorantUltPointCause cause) => cause switch
     {
         ValorantUltPointCause.Kill => "kill",
         ValorantUltPointCause.Death => "death",
@@ -872,7 +887,7 @@ internal sealed class TimelineRunner
         _ => "unknown cause",
     };
 
-    private static string Side(AresTeamRole? role) => role switch
+    internal static string Side(AresTeamRole? role) => role switch
     {
         AresTeamRole.Attacker => "attack",
         AresTeamRole.Defender => "defence",
@@ -918,7 +933,7 @@ internal sealed class TimelineRunner
     };
 
     /// <summary><c>/Game/X/Ability_Foo.Default__Ability_Foo_C</c> becomes <c>Ability_Foo</c>.</summary>
-    private static string ShortName(string? path)
+    internal static string ShortName(string? path)
     {
         if (string.IsNullOrEmpty(path))
         {
@@ -930,21 +945,21 @@ internal sealed class TimelineRunner
     }
 
     /// <summary>An ability object as its ability and role, e.g. <c>Shear (Q) wall raised</c>; other classes as <see cref="Pretty"/>.</summary>
-    private static string Thing(string? className) => ValorantAbilities.FindObject(className) is { } known
+    internal static string Thing(string? className) => ValorantAbilities.FindObject(className) is { } known
         ? known.Ability.Label + (known.Note is { } note ? $" {note}" : "")
         : Pretty(className);
 
-    private static string FormatReplay(float seconds)
+    internal static string FormatReplay(float seconds)
     {
         var clamped = TimeSpan.FromSeconds(Math.Max(0, seconds));
         return clamped.TotalHours >= 1 ? clamped.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : clamped.ToString(@"m\:ss", CultureInfo.InvariantCulture);
     }
 
-    private static string Pretty(string? className) => className is null
+    internal static string Pretty(string? className) => className is null
         ? "?"
         : className.Replace("Default__", "", StringComparison.Ordinal).Replace("Pawn_", "", StringComparison.Ordinal);
 
-    private static string Format(float seconds)
+    internal static string Format(float seconds)
     {
         var clamped = Math.Max(0, seconds);
         return string.Create(CultureInfo.InvariantCulture, $"{(int)clamped / 60}:{clamped % 60:00.0}");

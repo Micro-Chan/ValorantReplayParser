@@ -186,7 +186,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       `ROUND n SUMMARY` block per round; USE lines end with what the utility did (`-> blinded Jett B 1.5s`); effect
       on/off lines and generic interact lines moved behind `--all`; effects with no use print as `EFFECT` lines.
       Timelines are about a third shorter. **Not checked in the game yet.**
-   5. Machine-readable feed: `timeline --json`, the same events as JSON lines for the AI coach.
+   5. ~~Machine-readable feed~~ — done (2026-12-06): `timeline --json` (`CliReader/Timeline/TimelineJsonWriter`), the
+      coach view as JSON lines; players named once in the `match` line, then by `"Agent T"`. Kill, use and summary
+      counts match the text timeline on every demo. About 465 KB for a 23-round match (twice the text; kills' fight and
+      sight blocks are a third of it).
    Later: ability charges, plant/defuse progress, a draw event, the shelved walls.
 
 ## Still missing (measured 2026-12-03)
@@ -205,7 +208,7 @@ Decoded on the wire but with no gameplay event yet: economy (`MoneyManagementCom
 Lightspeed and other abilities that spawn nothing), weapon in hand (equippable state), ammo from shots.
 
 The JSON `export` writes none of this fork's events (kills, damage, effects, utility, ult points, teams, scoreboard,
-`ValorantPlayerMovement`); only `timeline` shows them.
+`ValorantPlayerMovement`); `timeline` shows them as text and `timeline --json` as JSON lines (no per-tick movement).
 
 ## Skipped-data picture (before this work: 13.9% of export-group updates, 2.6% of bits)
 

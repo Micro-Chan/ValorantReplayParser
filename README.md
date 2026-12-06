@@ -252,6 +252,28 @@ Print a round-by-round match timeline (round/spike clock, each team's buy and lo
 dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\replay.vrf" --output "timeline.txt"
 ```
 
+`--json` writes the same coach view as JSON lines (one object per line, in replay order) for an AI coach or other
+programs:
+
+```powershell
+dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\replay.vrf" --json --output "timeline.jsonl"
+```
+
+- The first line (`"type":"match"`) gives the map, version, diagnostics and every player once: `name` (`"Jett A"`;
+  team A started on defence, B on attack), agent, team and PUUID. Later lines name players only by `name`.
+- Every event line has `type`, `t` (replay seconds), `round`, `phase` (`buy`, `live`, `spike`) and `clock` (the round
+  timer from 1:40, or the spike timer from 0:45 after a plant; absent in the buy phase).
+- An actor that is not the agent itself is its owner's name plus a `<field>_object` (`"player":"Sage B"`,
+  `"player_object":"Barrier Orb (C) wall"`). Places are `{"near":"A Site","x":..,"y":..,"z":..}`.
+- Types: `buy_phase`; `barrier_drop` (ult points and per-team `economy`: buy type, loadout value, each player's gear and
+  credits); `use` (ability, place, `effects`: what it did to whom and for how long); `effect` (abilities that spawn
+  nothing); `smoke`, `wall`, `wall_switch`, `reveal`, `last_seen_marker`, `tablet`; `kill` (weapon, hit region, assists,
+  `killer_left` health and armor, `fight`, both players' movement, `sight` with map geometry); `fight` (a duel without
+  a kill); `utility_destroyed`, `map_object_broken`, `ult_orb`; `spike_planted`, `plant_attempt`, `defuse_attempt`;
+  `round_decided`, `round_transition`; `round_summary` (result, kills with first blood, trades and players alive,
+  revives, spike, per-player kills, deaths, damage, utility and loadout value, positions at key moments); and a final
+  `scoreboard`. `--all` adds `hit`, `ult_points` and `place` (callout region changes).
+
 Write a 2D replay page: every player's position (agent minimap icon) and view direction on the minimap, smokes as
 circles at their sight-blocking size, kills, an in-game style kill feed with assists, the spike, the kill and utility
 feed per round, round jumps, kill jumps and 0.5-16x

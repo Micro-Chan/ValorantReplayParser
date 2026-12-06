@@ -80,17 +80,24 @@ internal static class CliCommandFactory
             Description = "Folder of locally extracted map geometry (one folder per map codename). Adds who could see whom at each kill. Default: the ValorantMaps folder in Documents when it exists.",
         };
 
+        var json = new Option<bool>("--json")
+        {
+            Description = "Write the timeline as JSON lines (one event per line, players named once in the first line) for an AI coach or other programs.",
+        };
+
         var command = new Command("timeline",
             "Print a round-by-round timeline (kills, assists, plants, utility, buffs/debuffs) for checking against the replay viewer.");
         command.Arguments.Add(replayPath);
         command.Options.Add(output);
         command.Options.Add(all);
         command.Options.Add(maps);
+        command.Options.Add(json);
         command.SetAction(parseResult => new Timeline.TimelineRunner().Run(new Timeline.TimelineOptions(
             parseResult.GetRequiredValue(replayPath).FullName,
             parseResult.GetValue(output)?.FullName,
             parseResult.GetValue(all),
-            parseResult.GetValue(maps)?.FullName ?? DefaultMapsFolder())));
+            parseResult.GetValue(maps)?.FullName ?? DefaultMapsFolder(),
+            parseResult.GetValue(json))));
         return command;
     }
 

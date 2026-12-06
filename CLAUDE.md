@@ -34,7 +34,7 @@ Keep those files current: when a fact is confirmed, a question settled or work l
 ```powershell
 dotnet build ValorantReplayParser.sln -c Release
 dotnet test ValorantReplayParser.sln -c Release
-dotnet run --project src/CliReader/CliReader.csproj -c Release -- timeline "<file.vrf>" -o timeline.txt   # human-readable match timeline
+dotnet run --project src/CliReader/CliReader.csproj -c Release -- timeline "<file.vrf>" -o timeline.txt   # human-readable match timeline (--json: JSON lines for the coach)
 dotnet run --project src/CliReader/CliReader.csproj -c Release -- viewer "<file.vrf>" -o match.html  # 2D replay page (minimap, players, smokes, walls)
 dotnet run --project src/CliReader/CliReader.csproj -c Release -- log    "<file.vrf>"
 dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.vrf>" --output "<dir>"
@@ -77,7 +77,7 @@ dotnet run --project src/CliReader/CliReader.csproj -c Release -- export "<file.
    `Replay.Valorant/Maps/ValorantMapObjects` names map objects (panels, switches) and map codenames;
    `Maps/Geometry` loads locally extracted map geometry (never committed) for raycasts and sightlines;
    `Maps/ValorantCallouts` names callout regions and points (`Maps/ValorantPlayerRegionEventEnricher` emits region changes).
-7. `CliReader` — `log`, `export`, `timeline`, `viewer` (`Viewer/ViewerRunner` builds compact JSON; `Viewer/viewer.html`
+7. `CliReader` — `log`, `export`, `timeline` (text `TimelineRunner`; `--json` `TimelineJsonWriter`), `viewer` (`Viewer/ViewerRunner` builds compact JSON; `Viewer/viewer.html`
    is the embedded page template; `Viewer/Minimaps` caches valorant-api.com minimaps and their world->image transform).
 
 ## Supporting a new VALORANT patch

@@ -4,6 +4,10 @@
 
 ### Added
 
+- `timeline --json`: the coach view as JSON lines for an AI coach. A `match` line names every player once
+  (`"Jett A"`, team, PUUID); each event line carries replay time, round, phase and round/spike clock. Kills carry the
+  weapon, assists, fight, movement and sightlines; uses carry what the utility did; each round ends with a
+  `round_summary`. README lists the line types.
 - Round summaries and a coach view of the timeline.
   - `ValorantRoundSummary` per round: result, kills (first blood, trade, players alive after, after the result),
     revives, plant and defuser, per player kills, deaths, damage, utility and loadout, what each utility did to other
