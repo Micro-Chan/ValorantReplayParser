@@ -140,12 +140,36 @@ Checked 2026-12-06 on 84e3c0a1 and all 17 demos.
   latest use of the same ability. The use's actor can arrive after the first effect (Dizzy's blind marker 0.1 s
   before the Dizzy actor), so effects are matched when the round closes, allowing a use up to 1 s later.
 - Flash hits (`ValorantFlashPlayerHit`) name the flash actor (`FlashActorNetGuid`), which is the use's actor.
-  `InitialDurationSeconds` was 0 on 195 of 503 hits across the 17 demos, and all 195 got the game's blind assist marker
-  within 1.5 s, so 0 does not mean "not blinded" (open question 12).
+  `InitialDurationSeconds` is the blind time the game gave (see "Flash blind time"); under 0.1 s the summary says
+  `turned away`, and the blind assist marker for the same flash and player is dropped.
 - Sage's Healing Orb and other abilities that spawn no actor have no `ValorantUtilityUsed`; their effects print as
   `EFFECT` lines.
 - A buy phase can follow the last one within 5 s in custom games (d7a4a708 rounds 9 and 10), so a buy phase after a
   round result always starts a new round.
+
+## Flash blind time
+
+`ValorantFlashPlayerHit.InitialDurationSeconds` is the blind the game gave that player, set by where the flash popped
+relative to their view (2026-12-06, 17 demos, 394 hits on other players with map geometry; explosion point vs the
+player's eye and view direction from movement at the pop):
+
+| Angle off view centre | Hits at 0 s | Mean blind |
+|---|---|---|
+| 0–60° | 0% | 1.55 s (up to the ability's maximum: 2.25 Skye/KAY/O, 2.0 Vyse, 1.5 Phoenix/Yoru/Hush) |
+| 60–90° | 45% | 0.29 s |
+| 90°+ | 88% | 0.04 s (0 or 0.04–0.06 s) |
+
+Distance barely matters in view (1.4–1.6 s from 5 to 30 m). A wall between the pop and the player means no hit at all:
+of players looking toward a pop (< 60°) within 30 m, 51–81% got a hit with a clear line and 0–4% with a wall between
+(Vyse 13%, through hanging vines). Why about half of the clear-line players got no hit is open (smokes are not in the
+check; the soft edge starts inside 60°). Players who flashed themselves: 96 hits, 70 at 0 s.
+
+**Explosion points.** Flash projectiles' movement is whole centimetres ("Replicated movement precision"; before that fix
+every projectile flash read near the map origin). Phoenix's Curveball (`FlareCurve_Synced`) replicates no movement after
+the throw: the server sends the whole curve once as `PrecalculatedProjectileMovementComponent.MulticastSetPath` (16
+points, elapsed seconds + location + velocity, ~0.64 s), and `MulticastStopProjectile` comes ~0.60 s after the throw.
+The explosion point is that path at the stop time; the last replicated sample is the throw point. With it, Curveballs
+behave like every other flash (clear line 61% hit, wall 0%; before: 16% and 23%, no better than chance).
 
 ## Map tablets (`MapTargetingStateComponent`)
 

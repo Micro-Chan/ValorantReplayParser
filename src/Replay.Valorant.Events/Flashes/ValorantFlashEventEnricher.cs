@@ -214,6 +214,20 @@ internal sealed class ValorantFlashEventEnricher : IReplayEventSink
 
     private void TrackRpc(RpcReceived rpc)
     {
+        // Phoenix's Curveball flies a precalculated curve that clients simulate: its replicated movement stops at the
+        // throw, so the explosion point comes from this path at the stop time.
+        if (rpc.Payload is PrecalculatedProjectileSetPathParameters { NetworkedProjectilePath: { } points } &&
+            _flashes.TryGetValue(rpc.ActorNetGuid, out var pathed))
+        {
+            pathed.PathStartSeconds = rpc.TimeSeconds;
+            pathed.Path = points
+                .Where(point => point is { ElapsedSeconds: not null, Location: not null })
+                .Select(point => (Elapsed: (double)point!.ElapsedSeconds!.Value, Location: point.Location!.Value))
+                .OrderBy(point => point.Elapsed)
+                .ToList();
+            return;
+        }
+
         if (rpc.FunctionName == "MulticastStopProjectile" &&
             _flashes.TryGetValue(rpc.ActorNetGuid, out var projectile))
         {
@@ -669,7 +683,7 @@ internal sealed class ValorantFlashEventEnricher : IReplayEventSink
         state.ExplosionTimeSeconds = timeSeconds;
         // StopProjectile can precede the final movement sample. Breach's wall-exit
         // result is already replicated at spawn and remains authoritative.
-        state.LastLocation = state.BreachExitLocation ?? location ?? state.LastLocation;
+        state.LastLocation = state.BreachExitLocation ?? state.PathLocationAt(timeSeconds) ?? location ?? state.LastLocation;
         _inner.Emit(new ValorantFlashExploded(
             timeSeconds,
             packetId,
@@ -806,6 +820,41 @@ internal sealed class ValorantFlashEventEnricher : IReplayEventSink
         public double? MaxFlashDurationSeconds { get; set; }
         public ulong? WindupEffectId { get; set; }
         public bool IsReusableSource => Kind == ValorantFlashKind.VyseArcRose;
+
+        /// <summary>Points of a precalculated flight (<c>MulticastSetPath</c>), elapsed seconds from <see cref="PathStartSeconds"/>.</summary>
+        public List<(double Elapsed, FVector Location)>? Path { get; set; }
+
+        public float PathStartSeconds { get; set; }
+
+        /// <summary>Where the precalculated flight is at a replay time (interpolated); null without a path.</summary>
+        public FVector? PathLocationAt(float timeSeconds)
+        {
+            if (Path is not { Count: > 0 } path)
+            {
+                return null;
+            }
+
+            var elapsed = timeSeconds - PathStartSeconds;
+            if (elapsed <= path[0].Elapsed)
+            {
+                return path[0].Location;
+            }
+
+            for (var i = 1; i < path.Count; i++)
+            {
+                if (path[i].Elapsed < elapsed)
+                {
+                    continue;
+                }
+
+                var (startElapsed, start) = path[i - 1];
+                var (endElapsed, end) = path[i];
+                var f = endElapsed > startElapsed ? (elapsed - startElapsed) / (endElapsed - startElapsed) : 1;
+                return new FVector(start.X + (end.X - start.X) * f, start.Y + (end.Y - start.Y) * f, start.Z + (end.Z - start.Z) * f);
+            }
+
+            return path[^1].Location;
+        }
     }
 
     private sealed record EffectFallbackCandidate(

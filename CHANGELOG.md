@@ -163,6 +163,12 @@
 
 ### Fixed
 
+- Flash results: a flash hit under 0.1 s of blind is now `turned away` instead of `blinded`, and the blind assist marker
+  no longer counts as a blind when the same flash hit that player (the game sends both even for a 0 s hit, which
+  happens when the flash pops beside or behind the player's view). The thrower turning away from their own flash is
+  left out. `ValorantUtilityEffect.TurnedAwayBelowSeconds`.
+- Phoenix's Curveball explodes where its precalculated path (`MulticastSetPath`) is at the stop, not at the throw
+  point (its replicated movement ends at the throw).
 - Replicated movement locations of projectiles, smokes, zones and weapon drops were 100 times too small (a Blindside
   spawned at x 8498 read 84.98). Location precision is a per-actor setting the replay does not record: ability pawns
   (turrets, Prowlers, Boom Bot, Wingman, decoys) pack two decimals, every other actor whole centimetres (Unreal's

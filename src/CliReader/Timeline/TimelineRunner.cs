@@ -41,7 +41,7 @@ internal sealed class TimelineRunner
 
     /// <summary>Outcomes that hurt the target; on a teammate they are worth flagging.</summary>
     internal static bool IsHarmful(string outcome) =>
-        outcome is not ("healed" or "given temporary health" or "sped up" or "revived");
+        outcome is not ("healed" or "given temporary health" or "sped up" or "revived" or "turned away");
 
     /// <summary>A duel's last hit: time and the two agents in either order.</summary>
     internal static (float, uint, uint) FightKey(float time, uint a, uint b) => (time, Math.Min(a, b), Math.Max(a, b));

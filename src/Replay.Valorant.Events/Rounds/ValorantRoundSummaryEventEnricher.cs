@@ -189,10 +189,20 @@ internal sealed class ValorantRoundSummaryEventEnricher(IReplayEventSink inner) 
             return;
         }
 
-        round.Effects.Add(new EffectBuilder(flash.TimeSeconds, Agent(use.Utility), use.Ability, target, "blinded", use)
+        // The blind time the game gave this player: full when the flash went off in front of them, falling to 0 between
+        // about 60 and 90 degrees off their view. Under the threshold they had turned away (the game still sends the
+        // hit and its blind assist marker).
+        var seconds = flash.InitialDurationSeconds ?? 0;
+        var blinded = seconds >= ValorantUtilityEffect.TurnedAwayBelowSeconds;
+        if (!blinded && use.Utility.PlayerStateNetGuid == state)
         {
-            // 0.0 on 195 of 503 hits that all got the game's blind marker: not the blind time, so only shown above 0.
-            Seconds = flash.InitialDurationSeconds is >= 0.05f and var seconds ? seconds : null,
+            return; // the thrower turning away from their own flash is the normal throw; blinding themselves is kept
+        }
+
+        round.Effects.Add(new EffectBuilder(flash.TimeSeconds, Agent(use.Utility), use.Ability, target,
+            blinded ? "blinded" : "turned away", use)
+        {
+            Seconds = blinded ? seconds : null,
             IsFlashHit = true,
         });
     }
@@ -338,11 +348,19 @@ internal sealed class ValorantRoundSummaryEventEnricher(IReplayEventSink inner) 
     /// to the use whose actor caused it, else to the caster's latest use of the same ability (the use's actor can
     /// arrive up to a second after the first effect, e.g. Dizzy's blind marker).
     /// </summary>
-    private List<ValorantUtilityEffect> Effects(Round round) =>
-        round.Effects
+    private List<ValorantUtilityEffect> Effects(Round round)
+    {
+        var resolved = round.Effects
             .Select(e => e.Use is not null ? e : FindUse(round, e) is { } use
                 ? e with { Use = use, Caster = Agent(use.Utility), Ability = use.Ability }
                 : e)
+            .ToList();
+        // A flash hit says how long the player was blinded (or that they turned away); the game's blind assist marker
+        // for the same flash and player says nothing more, and comes even for 0-second hits.
+        var flashed = resolved.Where(e => e is { IsFlashHit: true, Use: not null })
+            .Select(e => (e.Use!, e.Target.ActorNetGuid)).ToHashSet();
+        return resolved
+            .Where(e => !(e.IsAssistMarker && e.Outcome == "blinded" && e.Use is { } use && flashed.Contains((use, e.Target.ActorNetGuid))))
             .GroupBy(e => (Use: e.Use is { } use ? (object)use : (e.Caster?.ActorNetGuid, e.Ability?.Name), e.Target.ActorNetGuid, e.Outcome))
             .Select(group => group.OrderByDescending(e => e.IsFlashHit).ThenByDescending(e => e.Seconds ?? -1).First() with { })
             .OrderBy(e => e.TimeSeconds)
@@ -356,6 +374,7 @@ internal sealed class ValorantRoundSummaryEventEnricher(IReplayEventSink inner) 
                 e.Seconds is > 0 ? e.Seconds : null,
                 e.Use))
             .ToList();
+    }
 
     private static ValorantUtilityUsed? FindUse(Round round, EffectBuilder effect)
     {

@@ -343,6 +343,14 @@ breaking hit is the one whose health removed is capped below the damage dealt (`
   Razorvine is.
 - Vyse Arc Rose stays after flashing; the flash then has a 20 s cooldown. Picking the rose up does not reset that
   cooldown. If the rose is destroyed at any point, the cooldown becomes 45 s.
+- Flashes (user, 2026-12-06; the replay data agrees, REVERSE_ENGINEERING_NOTES "Flash blind time"): how long a flash
+  blinds depends on where it pops relative to the player's view. In view: the full blind. Popping right behind them:
+  barely anything. Out of view: 0 s. A flash that pops behind a wall or corner edge (e.g. a Curveball popping just
+  before the player peeks the edge) does not flash them at all: no flash hit, not a 0 s hit. Viper has no nearsight
+  projectile: her smoke orb, once activated, nearsights players inside it.
+- Flash outcomes in the round summary: `blinded <s>` when the game gave at least 0.1 s of blind, `turned away` below
+  that (the game still sends the hit and its blind assist marker, so a marker alone does not mean the flash worked).
+  The thrower turning away from their own flash is left out; the thrower blinding themselves is kept.
 
 ## Round signals
 

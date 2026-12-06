@@ -15,15 +15,17 @@ namespace Replay.Valorant.Events.Rounds;
 /// <param name="Ability">The ability, when known.</param>
 /// <param name="Target">The agent affected.</param>
 /// <param name="Outcome">
-/// What happened to them: <c>blinded</c>, <c>concussed</c>, <c>slowed</c>, <c>nearsighted</c>, <c>decayed</c>,
+/// What happened to them: <c>blinded</c>, <c>turned away</c> (a flash hit them while it was beside or behind their view,
+/// so the game gave under <see cref="ValorantUtilityEffect.TurnedAwayBelowSeconds"/> of blind), <c>concussed</c>, <c>slowed</c>, <c>nearsighted</c>, <c>decayed</c>,
 /// <c>suppressed</c>, <c>deafened</c>, <c>displaced</c>, <c>made vulnerable</c>, <c>burned</c>, <c>healed</c>,
 /// <c>given temporary health</c>, <c>sped up</c>, <c>revived</c>.
 /// </param>
 /// <param name="OnEnemy">True when the target is on the other team; false for teammates (heals, stims, own flashes).</param>
 /// <param name="Seconds">
-/// How long it lasted: the effect's active time, or the flash hit's <c>InitialDurationSeconds</c> (meaning not
-/// confirmed; 0 on many hits the game still counts as blinds, so left out when 0); null when only the game's assist
-/// marker shows it (its own length is fixed, not the effect's).
+/// How long it lasted: the effect's active time, or the blind time the game gave on a flash hit
+/// (<c>InitialDurationSeconds</c>: full when the flash went off in front of the player, falling to 0 between about 60
+/// and 90 degrees off their view); null for <c>turned away</c> and when only the game's assist marker shows it (its own
+/// length is fixed, not the effect's).
 /// </param>
 /// <param name="Use">The <see cref="ValorantUtilityUsed"/> it came from; null when no use was seen (abilities that spawn nothing).</param>
 public sealed record ValorantUtilityEffect(
@@ -34,7 +36,14 @@ public sealed record ValorantUtilityEffect(
     string Outcome,
     bool OnEnemy,
     float? Seconds,
-    ValorantUtilityUsed? Use);
+    ValorantUtilityUsed? Use)
+{
+    /// <summary>
+    /// A flash hit with less blind than this is <c>turned away</c>: flashes beside or behind the view give 0 or
+    /// 0.04-0.06 s, ones in view 1-2.25 s (503 hits, 17 demos).
+    /// </summary>
+    public const float TurnedAwayBelowSeconds = 0.1f;
+}
 
 /// <summary>A kill in a round, with what it meant for the round.</summary>
 /// <param name="Kill">The kill.</param>

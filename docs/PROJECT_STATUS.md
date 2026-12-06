@@ -88,9 +88,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
     need a 13.11 replay. `MapDoorDescriptor` (door state, `IsAlive`) exists but is not registered and the
     actors' export groups arrive under their level names, so door/switch state is not decoded yet.
 11. **Friendly fire ratio**: read it from damage events (attacker and victim on the same team) instead of looking it up.
-12. **Flash hit duration** (`ValorantFlashPlayerHit.InitialDurationSeconds`): 0 on 195 of 503 hits, and every one of
-    those still got the game's blind assist marker, so it is not the blind time as such. The timeline shows it only
-    when above 0. Settle with the user in the replay viewer.
+12. ~~Flash hit duration~~ — settled (2026-12-06): it is the blind time the game gave, set by the angle between the
+    player's view and the pop (0 out of view); flashes blocked by a wall produce no hit (the user's rule, matched by
+    the data). Summary outcome `blinded <s>` or `turned away` (< 0.1 s). REVERSE_ENGINEERING_NOTES "Flash blind time".
+    Open: about half of the players with a clear line to a pop in view got no hit (smokes? the 60° edge?).
 
 ## Next steps (agreed order)
 

@@ -98,6 +98,48 @@ public sealed class ValorantRoundSummaryEventEnricherTests
         });
     }
 
+    /// <summary>
+    /// A flash hit carries the blind time the game gave: in front of the player it is a blind with seconds, beside or
+    /// behind them (0 s) the player turned away. The game's blind assist marker for the same flash adds nothing.
+    /// </summary>
+    [Test]
+    public void FlashHits_AreBlindsWithTheirTime_OrTurnedAway()
+    {
+        var sink = new CapturingSink();
+        var enricher = new ValorantRoundSummaryEventEnricher(sink);
+        foreach (var replayEvent in Setup())
+        {
+            enricher.Emit(replayEvent);
+        }
+
+        const uint flashActor = 6000;
+        var blindside = ValorantAbilities.Find("Projectile_Stealth_Q_BounceFlash")!;
+        var use = new ValorantUtilityUsed(12, 1, new ValorantActorRef(flashActor, "Projectile_Stealth_Q_BounceFlash_C", "Raze", false,
+            Raze.ActorNetGuid, Raze.PlayerStateNetGuid, Raze.Subject), blindside, null, null);
+        enricher.Emit(Phase(10, ValorantRoundPhase.RoundLive));
+        enricher.Emit(use);
+        enricher.Emit(FlashHit(12.6f, flashActor, Sage, 1.4f));
+        enricher.Emit(FlashHit(12.6f, flashActor, Omen, 0f));
+        foreach (var target in new[] { Sage, Omen })
+        {
+            var marker = new ValorantGameplayEffect(8, "AssistEligible_Blind", ValorantGameplayEffectKind.AssistEligible, "Blind", target, Raze,
+                new NetObjectReference(flashActor, null), null, 5, null, null, 12.6f, false, blindside);
+            enricher.Emit(new ValorantGameplayEffectStarted(12.6f, 1, marker));
+        }
+
+        enricher.Complete();
+
+        var effects = sink.Events.OfType<ValorantRoundSummary>().Single().UtilityEffects;
+        Assert.That(effects.Select(e => (e.Target.Agent, e.Outcome, e.Seconds)),
+            Is.EquivalentTo(new (string?, string, float?)[] { ("Sage", "blinded", 1.4f), ("Omen", "turned away", null) }));
+        Assert.That(effects, Has.All.Matches<ValorantUtilityEffect>(e => ReferenceEquals(e.Use, use)));
+    }
+
+    private static Replay.Valorant.Events.Flashes.ValorantFlashPlayerHit FlashHit(float time, uint flashActor, ValorantActorRef target, float seconds) =>
+        new(time, 1, flashActor, Replay.Valorant.Events.Flashes.ValorantFlashKind.YoruBlindside, target.ActorNetGuid, target.PlayerStateNetGuid,
+            target.Subject, seconds, 1, 1, null, flashActor, null, Replay.Valorant.Events.Flashes.ValorantFlashHitCorrelation.CausingProjectile,
+            Replay.Valorant.Events.Flashes.ValorantFlashDurationSource.BlindManagerInitialDuration);
+
     private static IEnumerable<ReplayEvent> Setup()
     {
         yield return new ValorantTeamUpdated(0, 1, new ValorantTeam(AttackTeam, AresTeamRole.Attacker, AresTeamRole.Attacker, 0, 0, 0));

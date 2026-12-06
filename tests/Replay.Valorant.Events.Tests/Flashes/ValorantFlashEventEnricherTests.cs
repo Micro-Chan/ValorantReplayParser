@@ -75,6 +75,33 @@ public class ValorantFlashEventEnricherTests
         });
     }
 
+    /// <summary>
+    /// Phoenix's Curveball replicates no movement after the throw; its curve arrives as a precalculated path
+    /// (<c>MulticastSetPath</c>) and the explosion point is that path at the stop time, not the throw point.
+    /// </summary>
+    [Test]
+    public void Emit_CurveballExplodesWhereItsPrecalculatedPathIsAtTheStop()
+    {
+        var sink = new CapturingReplayEventSink();
+        var enricher = new ValorantFlashEventEnricher(sink, new NetGuidCache());
+        enricher.Emit(SpawnFlash(1, 100, FlashPaths.PhoenixLeftProjectile));
+        enricher.Emit(Rpc(1, 2, 100, "MulticastSetPath", new PrecalculatedProjectileSetPathParameters
+        {
+            NetworkedProjectilePath =
+            [
+                new PrecalculatedProjectilePathPoint { ElapsedSeconds = 0, Location = new FVector(0, 0, 0) },
+                new PrecalculatedProjectilePathPoint { ElapsedSeconds = 0.5f, Location = new FVector(1000, 0, 0) },
+                new PrecalculatedProjectilePathPoint { ElapsedSeconds = 0.6f, Location = new FVector(1100, 100, 0) },
+            ],
+        }));
+        enricher.Emit(StopRpc(1.55f, 3, 100));
+        enricher.Complete();
+
+        var explosion = sink.Events.OfType<ValorantFlashExploded>().Single();
+        Assert.That(explosion.Location!.Value.X, Is.EqualTo(1050).Within(0.5));
+        Assert.That(explosion.Location.Value.Y, Is.EqualTo(50).Within(0.5));
+    }
+
     // Possessable pawn IDs from 29d55558-4d67-4f60-a028-7c9bf03e4fae:
     // Cypher camera, Gekko ult, Skye dog, Sova drone, Tejo drone.
     [TestCase(412u, true)]
