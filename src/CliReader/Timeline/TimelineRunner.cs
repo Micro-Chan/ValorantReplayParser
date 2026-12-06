@@ -5,9 +5,11 @@ using Replay.Models.Unreal;
 using Replay.Valorant;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.Combat;
+using Replay.Valorant.Economy;
 using Replay.Valorant.Events;
 using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
+using Replay.Valorant.Events.Economy;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Maps;
 using Replay.Valorant.Events.Movement;
@@ -150,6 +152,7 @@ internal sealed class TimelineRunner
                 : $"{owner}'s {Thing(actor.ClassName)}";
         }
 
+        var loadoutsByTime = events.OfType<ValorantPlayerLoadout>().ToLookup(loadout => loadout.TimeSeconds);
         foreach (var replayEvent in events)
         {
             switch (replayEvent)
@@ -178,6 +181,7 @@ internal sealed class TimelineRunner
                             output.AppendLine(CultureInfo.InvariantCulture,
                                 $"----- barriers drop (replay {Format(phase.TimeSeconds)}) -----");
                             AppendUltPoints(output, ultPoints, subjectByPlayerState, teams);
+                            AppendEconomy(output, loadoutsByTime[phase.TimeSeconds], teams, round);
                             break;
                         case ValorantRoundPhase.RoundEnded:
                             output.AppendLine(decidedByGame
@@ -537,6 +541,60 @@ internal sealed class TimelineRunner
                 output.AppendLine(CultureInfo.InvariantCulture,
                     $"  {agent,-10} ({line.Subject![..8]})  {line.Kills,2} / {line.Deaths,2} / {line.Assists,2}   score {line.Score,5}   ACS {line.Score / (float)rounds,5:0}");
             }
+        }
+    }
+
+    /// <summary>
+    /// Each team's buy at the barrier drop: buy type and loadout value, then per player the gear carried (who paid
+    /// for a dropped item, which were kept from last round) and credits at buy start -> left.
+    /// </summary>
+    private static void AppendEconomy(StringBuilder output, IEnumerable<ValorantPlayerLoadout> loadouts, TeamSplit teams, int round)
+    {
+        var players = loadouts
+            .Where(loadout => loadout.Player.Subject is { } subject && teams.Players.ContainsKey(subject))
+            .Select(loadout => (Loadout: loadout, Player: teams.Players[loadout.Player.Subject!]))
+            .ToList();
+        foreach (var team in new[] { 'A', 'B' })
+        {
+            var members = players.Where(p => p.Player.Team == team).ToList();
+            if (members.Count == 0)
+            {
+                continue;
+            }
+
+            var value = members.Sum(p => p.Loadout.LoadoutValue);
+            var left = members.Sum(p => p.Loadout.CreditsLeft ?? 0);
+            var type = round is 1 or 13 ? "pistol round" : ValorantBuyTypes.FromTeamLoadoutValue(value).Label();
+            output.AppendLine(CultureInfo.InvariantCulture,
+                $"      economy   Team {team}: {type} (loadout value {value:N0}, {left:N0} credits left)");
+            foreach (var (loadout, player) in members)
+            {
+                var gear = new[] { loadout.Primary, loadout.Sidearm, loadout.Armor }
+                    .Where(item => item is not null)
+                    .Select(item => item!.Item.Name + Provenance(item!, loadout.Player))
+                    .ToList();
+                output.AppendLine(CultureInfo.InvariantCulture,
+                    $"                {player.Agent,-10} {(gear.Count == 0 ? "nothing" : string.Join(", ", gear)),-58} " +
+                    $"credits {loadout.CreditsAtRoundStart?.ToString("N0", CultureInfo.InvariantCulture) ?? "?"} -> " +
+                    $"{loadout.CreditsLeft?.ToString("N0", CultureInfo.InvariantCulture) ?? "?"}");
+            }
+        }
+
+        string Provenance(ValorantLoadoutItem item, ValorantActorRef holder)
+        {
+            if (item.Item.Cost == 0)
+            {
+                return "";
+            }
+
+            if (!item.BoughtThisRound)
+            {
+                return " (kept)";
+            }
+
+            return item.BoughtBy?.Subject is { } buyer && buyer != holder.Subject && teams.Players.TryGetValue(buyer, out var payer)
+                ? $" (dropped by {payer.Agent} {payer.Team})"
+                : "";
         }
     }
 

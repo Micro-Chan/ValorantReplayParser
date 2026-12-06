@@ -4,6 +4,11 @@
 
 ### Added
 
+- Economy: `ValorantPlayerLoadout` at each barrier drop.
+  - Per player: credits at buy start and left, primary, sidearm and armor carried, who paid (drops), kept items.
+  - `ValorantShop` holds the 13.11 prices. `ValorantBuyTypes` gives the team buy type (eco / semi-eco / semi-buy /
+    full buy).
+  - The timeline prints an `economy` block per team under every barrier drop.
 - The weapon behind every hit: `ValorantDamageDealt.Source` (`ValorantDamageSource`: name, kind, ability) from the damage
   RPC's `DamageIcon` (13.10+), else the equippable's spawned class or the damage causer's class.
   `ValorantDamageSources` names all guns, the knife, spike, fall, kill volumes and the ability damage types. The

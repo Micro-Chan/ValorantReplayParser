@@ -5,6 +5,7 @@ using Replay.Valorant.Maps.Geometry;
 using Replay.Valorant.Events.Abilities;
 using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Crosshair;
+using Replay.Valorant.Events.Economy;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Flashes;
 using Replay.Valorant.Events.Maps;
@@ -56,7 +57,7 @@ public sealed class ValorantEventEnricher : IReplayEventSink
         _effects = new ValorantGameplayEffectEventEnricher(_smokes, _netGuidCache);
         // Combat feeds effects so effects can tell when a target was already dead.
         var combat = new ValorantCombatEventEnricher(_effects, _netGuidCache);
-        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(combat), _netGuidCache), _netGuidCache));
+        _walls = new ValorantWallEventEnricher(new ValorantFootstepEventEnricher(new ValorantCrosshairEventEnricher(new ValorantTeamEventEnricher(new ValorantEconomyEventEnricher(combat, _netGuidCache)), _netGuidCache), _netGuidCache));
         _nearsights = new ValorantNearsightEventEnricher(_walls, _netGuidCache);
         _flashes = new ValorantFlashEventEnricher(_nearsights, _netGuidCache);
         _events = new ValorantMovementEventEnricher(new ValorantPlayerMovementEventEnricher(

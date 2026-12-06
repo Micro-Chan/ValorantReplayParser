@@ -87,6 +87,31 @@ Checked 2026-12-06 on all 17 demos (13.10/13.11). Each damage RPC carries four c
   agrees with the spawned equippable.
 - Result over the 17 demos: 2,756 of 2,761 timeline kills name a source. The other 5 are spike detonations.
 
+## Economy
+
+Checked 2026-12-06 on 84e3c0a1 and all 17 demos.
+
+- **Credits.** `MoneyManagementComponent` is a component on the `BombPlayerState`:
+  - `Money` is the live balance and updates at every buy, ability buys included (e.g. -100 / -200 steps).
+  - `StartOfRoundMoney` arrives just after the buy phase opens.
+  - `TotalMoneyGranted` counts credits earned.
+  - Fields are sent only when they change.
+- **Guns and armor.** Each is an actor. Its `PurchasedItemComponent` has `Purchaseable` (the `*Purchase` class),
+  `PurchasingPlayerState` (who paid) and `PurchasableTransactionSource` (`OtherGrant` for the free Classic).
+- **Who carries an item.** The item actor's owner (`ValorantActorOwnerObserved`): the character while carried, a
+  pickup actor while on the ground. A buyer different from the holder means a drop.
+- **Sales.** A sold item's channel closes as `Destroyed`. Channels can also close for `Dormancy`, which keeps the item.
+- **Kept items.** Items kept from last round keep their actor and buyer.
+- **Prices.** Read-only dump of every `*Purchase` / `*Purchasable` asset's `Cost` (13.11):
+  - Classic is free, Shorty 300, Frenzy 450, Ghost 500, Bandit 600, Sheriff 800.
+  - Stinger 1100, Spectre 1600, Bucky 850, Judge 1850, Bulldog 2050, Guardian 2250.
+  - Phantom, Vandal and Warden 2900; Marshal 950, Outlaw 2400, Operator 4700, Ares 1600, Odin 3200.
+  - Light Armor 400, Regen Shield (`PlasmaArmorItem`) 650, Heavy Armor 1000.
+- **Validation.**
+  - 2,349 of 2,578 gun kills use a gun in the killer's barrier-drop loadout. The rest are mid-round pickups: only 1
+    of them comes before the round's first death.
+  - In the custom game d7a4a708 only 2 players have money data.
+
 ## Map tablets (`MapTargetingStateComponent`)
 
 Every tablet is a blueprint subclass of the native `/Script/ShooterGame.MapTargetingStateComponent`, carried as a

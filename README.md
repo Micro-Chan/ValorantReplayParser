@@ -246,7 +246,7 @@ Export replay events and movement as JSON:
 dotnet run --project "src\CliReader\CliReader.csproj" -- export "C:\path\to\replay.vrf" --output "C:\path\to\export"
 ```
 
-Print a round-by-round match timeline (round/spike clock, kills with the weapon or ability and assists, plants, utility destroyed, buffs/debuffs with who caused them) for checking against the in-game replay viewer. `--all` adds every damage hit and internal effects:
+Print a round-by-round match timeline (round/spike clock, each team's buy and loadouts, kills with the weapon or ability and assists, plants, utility destroyed, buffs/debuffs with who caused them) for checking against the in-game replay viewer. `--all` adds every damage hit and internal effects:
 
 ```powershell
 dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\replay.vrf" --output "timeline.txt"

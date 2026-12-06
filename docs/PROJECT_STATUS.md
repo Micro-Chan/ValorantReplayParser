@@ -168,8 +168,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    1. ~~Weapon on kills and damage~~ — done (2026-12-06): `ValorantDamageDealt.Source` from the damage icon (fallbacks:
       equippable spawn, damage causer); timeline `KILL ... with Vandal (head)`, also on `DESTROYED` and `hit` lines.
       2,756 of 2,761 kills named across 17 demos (the rest are spike detonations).
-   2. Economy per round: credits, gun, armor, buys per player at barrier drop; team buy type (thresholds to confirm
-      with the user).
+   2. ~~Economy per round~~ — done (2026-12-06): `ValorantPlayerLoadout` (`Economy/ValorantEconomyEventEnricher`,
+      prices in `Replay.Valorant/Economy/ValorantShop`), timeline `economy` block under each barrier drop. Team buy type
+      uses vlr.gg's bands (eco <5k, semi-eco <10k, semi-buy <20k, full); **the user has not confirmed the bands yet**.
    3. Health/armor: HP before the fight and HP left on kill lines; damage grouped per duel.
    4. Round summary (first blood, trades, untraded deaths, man advantage, plant, utility and damage per player) plus
       a coach view (effect on/off lines behind `--all`; effects on enemies folded into the use line).

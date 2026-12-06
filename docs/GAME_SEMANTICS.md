@@ -375,6 +375,12 @@ each team's current `TeamRole` (sides swap after round 12 and in overtime).
   ability (Vandal, Shock Bolt (Q), Spike, Fall, Out of the map). Ability guns count as abilities (Headhunter, Tour de
   Force, Blade Storm, Overdrive). Clove's Not Dead Yet running out is a self-kill "with Not Dead Yet (X)".
 - Holding Regrowth leaves no trace (user); only the heal area (left click) shows.
+- Economy (`ValorantPlayerLoadout` at each barrier drop): credits at buy start and left, primary, sidearm and armor
+  carried, who paid for each item (a drop) and whether it was kept from an earlier round.
+  - Team buy type (`ValorantBuyTypes`) is by summed loadout value, using vlr.gg's bands: eco <5k, semi-eco 5–10k,
+    semi-buy 10–20k, full buy 20k+.
+  - Rounds 1 and 13 are pistol rounds.
+  - **Not confirmed by the user yet.**
 - 23658ed5 (Haven) ending 15–15 after round 30 was a draw (user).
 - Utility is damageable and appears as damage/destroyed events: Leers, Prowlers, Haunt eyes, Cypher cameras and trips,
   Vyse wires, Boom Bots.
