@@ -133,6 +133,16 @@ Checked 2026-12-06 on 84e3c0a1 and all 17 demos.
   (154 of 208 sections hit in two rounds came back at the same value).
 - **Validation.** First hit on each player per round, 17 demos: armor matched that rule on 2,995 of 3,057; the 62 others
   were higher (Regen Shield refills, some kept armor refilled). Health was 100 on 3,051.
+- **Regen Shield refills** (2026-12-08). Not in the armor sections until the next hit, but the agent's
+  `ActiveGameplayEffects` carry `Buff_PlasmaArmor_Regening` (declared duration -1) while it refills: it starts
+  3.00-3.01 s after the last hit (a few 2.4-2.9 s, likely damage the probe did not count), runs 1.24-1.25 s for a
+  full 25, and the next hit's armor before matched min(25 - armor, 20 x seconds active) on every refill that ended
+  on its own. Refills cut short by damage sometimes read 0 on the next hit (the interrupting hit took it); the hit
+  then gives the exact value anyway. Kept Regen Shields read 25 on their first hit of the next round 98 of 98 times,
+  and per-round refills never passed 50 (without a per-round reset they would have three times). The combat enricher
+  reads the effect itself (it runs before the effect enricher). With this, the tracker's armor matched the wire on
+  9,852 of 9,913 hits that list armor; all 61 others are Heavy Armor read back at 50 (an unmodelled refill: picked up
+  or re-bought armor).
 
 ## Round summary (what utility did)
 

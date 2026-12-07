@@ -182,8 +182,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       `ValorantKill.KillerVitals`, `ValorantDuel` (combat enricher; `ValorantVitalsTracker`, `ValorantDuelTracker`).
       Timeline: a `fight` line under each kill and `FIGHT` lines for duels without a kill. User-checked (2026-12-08,
       84e3c0a1): R1 1:19.9 Clove A kills Cypher B (4 Classic hits for 100; Clove left 90 hp + 5 armor) and R3 1:17
-      Fade A left on 8 hp. The user notes Fade had Regen Shield, which would have refilled 25 after a delay: refills
-      are not modelled yet.
+      Fade A left on 8 hp. The user noted Fade's Regen Shield would have refilled 25: modelled since 2026-12-08
+      (`ValorantVitals.RegenPending`, refills from `Buff_PlasmaArmor_Regening`; REVERSE_ENGINEERING_NOTES "Health and
+      armor"). Open: Heavy Armor that comes back at 50 mid-match (61 hits).
    4. ~~Round summary and coach view~~ — done (2026-12-06): `ValorantRoundSummary`
       (`Rounds/ValorantRoundSummaryEventEnricher`, last in the chain): result, kills with first blood, trades (3 s),
       players alive after each kill, revives, plant and defuser, per player kills/deaths/damage/utility/loadout, what

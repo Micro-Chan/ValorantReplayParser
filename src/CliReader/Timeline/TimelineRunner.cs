@@ -201,6 +201,11 @@ internal sealed class TimelineRunner
                     $"{side.Hits} hit{(side.Hits == 1 ? "" : "s")}{(side.Headshots > 0 ? $" ({side.Headshots} head)" : "")} for {side.Damage:0}{(side.Sources.Count > 0 ? " with " + string.Join(", ", side.Sources) : "")}");
             var start = Vitals(side.Start);
             var health = side.Died ? $"{start} -> dead" : Vitals(side.End) == start ? $"at {start}" : $"{start} -> {Vitals(side.End)}";
+            if (!side.Died && side.End.RegenPending >= 0.5)
+            {
+                health += string.Create(CultureInfo.InvariantCulture, $" (Regen Shield refills {side.End.RegenPending:0} after 3 s unhurt)");
+            }
+
             return $"{Owner(side.Player)} {hits}, {health}";
         }
 

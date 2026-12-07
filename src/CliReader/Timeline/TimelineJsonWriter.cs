@@ -1061,6 +1061,11 @@ internal sealed class TimelineJsonWriter
             Number(json, "temp", vitals.TempHealth, 0);
         }
 
+        if (vitals.RegenPending >= 0.5 && vitals.Health > 0)
+        {
+            Number(json, "regen_pending", vitals.RegenPending, 0);
+        }
+
         json.WriteEndObject();
     }
 

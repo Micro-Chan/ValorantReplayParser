@@ -4,6 +4,10 @@
 
 ### Added
 
+- Regen Shield refills: armor rises while the game's refill effect runs (20 per second up to 25, 50 per round), a kept
+  Regen Shield starts each round full, and `ValorantVitals.RegenPending` says how much a player still gets back after
+  3 s without damage. Timeline fight lines show it for survivors (`(Regen Shield refills 25 after 3 s unhurt)`);
+  JSON `regen_pending`.
 - `timeline --json`: the coach view as JSON lines for an AI coach. A `match` line names every player once
   (`"Jett A"`, team, PUUID); each event line carries replay time, round, phase and round/spike clock. Kills carry the
   weapon, assists, fight, movement and sightlines; uses carry what the utility did; each round ends with a

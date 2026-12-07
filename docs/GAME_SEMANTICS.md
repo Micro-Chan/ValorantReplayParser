@@ -394,7 +394,11 @@ each team's current `TeamRole` (sides swap after round 12 and in overtime).
 - Health and armor (`ValorantVitals`): health 100; armor is Light Armor 25, Heavy Armor 50, Regen Shield 25 (refills
   from a 50-point reserve after a short delay; [patch 9.10](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-9-10)).
   Temporary health (Clove's Pick-Me-Up overheal) sits on top and is hit first. Armor kept from the last round keeps its
-  damage.
+  damage, except Regen Shield, which starts every round full with a fresh 50-point reserve (data: 98 of 98 kept shields).
+  Regen Shield refill (data, 17 demos; the user pointed it out on 84e3c0a1 R3 Fade A): 3.0 s after the last damage the
+  game starts `Buff_PlasmaArmor_Regening`; armor rises 20 per second up to 25 (1.24 s from empty) and the effect ends;
+  damage cuts it short. No round refilled more than 50, and no refill started once 50 was spent. The timeline adds
+  `(Regen Shield refills N after 3 s unhurt)` to a survivor's fight result; JSON `regen_pending`.
 - Round summary (`ValorantRoundSummary`), our definitions:
   - A death is traded when a teammate of the victim kills the killer within 3 s (the same window as the kill
     sightlines). First blood is the round's first kill of an enemy.

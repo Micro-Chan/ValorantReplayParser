@@ -2,7 +2,9 @@ using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Valorant.Abilities;
+using Replay.Valorant.AbilitySystem;
 using Replay.Valorant.Combat;
+using Replay.Valorant.Descriptors;
 using Replay.Valorant.Events.Economy;
 using Replay.Valorant.Events.Rounds;
 
@@ -23,6 +25,10 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
     private readonly ValorantVitalsTracker _vitals = new();
     private readonly ValorantDuelTracker _duels;
 
+    /// <summary>The game's Regen Shield refill effect, by target and FastArray id while it runs.</summary>
+    private const string RegenShieldRefillEffect = "Buff_PlasmaArmor_Regening";
+    private readonly HashSet<(uint Target, int Id)> _refills = [];
+
     public ValorantCombatEventEnricher(IReplayEventSink inner, NetGuidCache netGuidCache)
     {
         _inner = inner;
@@ -34,6 +40,7 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
     {
         _inner.Emit(replayEvent);
         _actors.Observe(replayEvent);
+        _vitals.SetTime(replayEvent.TimeSeconds);
         if (_duels.HasOpen)
         {
             EmitAll(_duels.Expire(replayEvent.TimeSeconds, replayEvent.PacketId));
@@ -51,6 +58,12 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
                 return;
             case ValorantPlayerLoadout { Player.PlayerCharacterNetGuid: { } character } loadout:
                 _vitals.OnLoadout(character, loadout.Armor);
+                return;
+            case ExportGroupReceived { Payload: AresAbilitySystemComponentDescriptor { ActiveGameplayEffects: ActiveGameplayEffectsDelta delta } } export:
+                OnEffects(export.ActorNetGuid, export.TimeSeconds, delta);
+                return;
+            case RpcReceived { FunctionName: ActiveGameplayEffectsDecoder.FieldName, Payload: ActiveGameplayEffectsDelta delta } effectsRpc:
+                OnEffects(effectsRpc.ActorNetGuid, effectsRpc.TimeSeconds, delta);
                 return;
             case RpcReceived { WasDecoded: true, Payload: MulticastSectionLifeChangeParameters life } lifeRpc:
                 _vitals.Apply(lifeRpc.ActorNetGuid, Changes(life.LifeChanges?.OfType<object>().Select(Entry)), isHit: false);
@@ -150,6 +163,34 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
 
     /// <summary>Closes the duels still open when the replay ends.</summary>
     public void Complete() => EmitAll(_duels.CloseAll(0));
+
+    /// <summary>Starts and ends Regen Shield refills from the agent's gameplay effects.</summary>
+    private void OnEffects(uint target, float timeSeconds, ActiveGameplayEffectsDelta delta)
+    {
+        foreach (var id in delta.RemovedIds)
+        {
+            if (_refills.Remove((target, id)))
+            {
+                _vitals.EndRefill(target, timeSeconds);
+            }
+        }
+
+        foreach (var update in delta.Updates)
+        {
+            var key = (target, update.ReplicationId);
+            if (update.EffectName == RegenShieldRefillEffect)
+            {
+                if (_refills.Add(key))
+                {
+                    _vitals.StartRefill(target, timeSeconds);
+                }
+            }
+            else if (update.EffectName is not null && _refills.Remove(key))
+            {
+                _vitals.EndRefill(target, timeSeconds); // the id now holds another effect
+            }
+        }
+    }
 
     private static (NetObjectReference Component, float Result, float Delta) Entry(object change) => change switch
     {
