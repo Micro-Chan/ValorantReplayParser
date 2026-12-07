@@ -91,6 +91,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 12. ~~Flash hit duration~~ — settled (2026-12-06): it is the blind time the game gave, set by the angle between the
     player's view and the pop (0 out of view); flashes blocked by a wall produce no hit (the user's rule, matched by
     the data). Summary outcome `blinded <s>` or `turned away` (< 0.1 s). REVERSE_ENGINEERING_NOTES "Flash blind time".
+    User-checked (2026-12-08, 84e3c0a1): R3 Hush flash blinded Cypher B 0.6 s, Clove A turned away; R8 Hush flash
+    turned away Cypher B and Gekko B; R8 Yoru Blindside blinded Clove B 1.5 s, Chamber B 1.4 s, Hush A 0.6 s.
     Open: about half of the players with a clear line to a pop in view got no hit (smokes? the 60° edge?).
 
 ## Next steps (agreed order)
@@ -137,9 +139,9 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    green (Toxic Screen; faint when off). User-checked (2026-12-06): d7a4a708 R11 High Tide loop with its gap and R17
    Toxic Screen on/off times match the game. **TODO (shelved by the user, 2026-12-06):** Astra Cosmic Divide, Vyse
    Shear, Neon Fast Lane and Sage Barrier Orb as sight blockers. **Smokes paused** (user,
-   2026-12-04; away from the PC). Open viewer check for when they are back: 84e3c0a1 R9 round clock 0:58.3 (replay
+   2026-12-04; away from the PC). User-checked (2026-12-08): 84e3c0a1 R9 round clock 0:58.3 (replay
    13:52), Chamber B kills Yoru A near A Lamps; the parser says Clove A's line to Chamber B ran through Clove B's
-   Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Is that right? Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
+   Ruse smoke near A Site (placed 1:08.1) and Cypher B had the kill in view. Confirmed. Buy-phase barriers need no modelling (user, 2026-12-04: no two barriers face each other,
    so nobody can see an enemy the moment they drop).
 3f. **2D replay viewer** — first version (2026-12-04): `CliReader viewer` writes a self-contained HTML page (players
    with view cones at 8 samples/s, smokes as circles growing while they form, kills, spike, per-round kill and utility
@@ -178,7 +180,10 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       the user.
    3. ~~Health/armor and duels~~ — done (2026-12-06): `ValorantDamageDealt.VictimBefore/VictimAfter`,
       `ValorantKill.KillerVitals`, `ValorantDuel` (combat enricher; `ValorantVitalsTracker`, `ValorantDuelTracker`).
-      Timeline: a `fight` line under each kill and `FIGHT` lines for duels without a kill. **Not checked in the game yet.**
+      Timeline: a `fight` line under each kill and `FIGHT` lines for duels without a kill. User-checked (2026-12-08,
+      84e3c0a1): R1 1:19.9 Clove A kills Cypher B (4 Classic hits for 100; Clove left 90 hp + 5 armor) and R3 1:17
+      Fade A left on 8 hp. The user notes Fade had Regen Shield, which would have refilled 25 after a delay: refills
+      are not modelled yet.
    4. ~~Round summary and coach view~~ — done (2026-12-06): `ValorantRoundSummary`
       (`Rounds/ValorantRoundSummaryEventEnricher`, last in the chain): result, kills with first blood, trades (3 s),
       players alive after each kill, revives, plant and defuser, per player kills/deaths/damage/utility/loadout, what
@@ -186,7 +191,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       Kills and deaths match the game's scoreboard for all 160 players of the 16 competitive demos. Timeline: a
       `ROUND n SUMMARY` block per round; USE lines end with what the utility did (`-> blinded Jett B 1.5s`); effect
       on/off lines and generic interact lines moved behind `--all`; effects with no use print as `EFFECT` lines.
-      Timelines are about a third shorter. **Not checked in the game yet.**
+      Timelines are about a third shorter. User-checked (2026-12-08): 84e3c0a1 R8 summary (result, first blood and
+      trade, Cypher B 3 kills / 320 damage, Gekko B's plant) matches the game.
    5. ~~Machine-readable feed~~ — done (2026-12-06): `timeline --json` (`CliReader/Timeline/TimelineJsonWriter`), the
       coach view as JSON lines; players named once in the `match` line, then by `"Agent T"`. Kill, use and summary
       counts match the text timeline on every demo. About 465 KB for a 23-round match (twice the text; kills' fight and

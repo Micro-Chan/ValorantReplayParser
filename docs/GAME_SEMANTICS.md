@@ -350,7 +350,8 @@ breaking hit is the one whose health removed is capped below the damage dealt (`
   projectile: her smoke orb, once activated, nearsights players inside it.
 - Flash outcomes in the round summary: `blinded <s>` when the game gave at least 0.1 s of blind, `turned away` below
   that (the game still sends the hit and its blind assist marker, so a marker alone does not mean the flash worked).
-  The thrower turning away from their own flash is left out; the thrower blinding themselves is kept.
+  The thrower turning away from their own flash is left out; the thrower blinding themselves is kept. Confirmed by
+  the user on three 84e3c0a1 flashes (2026-12-08; PROJECT_STATUS open question 12).
 
 ## Round signals
 
