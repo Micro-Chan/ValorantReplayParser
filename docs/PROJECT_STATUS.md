@@ -15,13 +15,17 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 - `feat/ability-tracking` extends `feat/ability-charges`. The timeline includes action states, inferred shop
   baselines, cooldowns, signature progress and inventories at barrier drop, death and the round result.
   Missing timer durations and missing resources stay unknown. No general readiness prediction.
-  The next requested area is spike interactions, explicitly deferred until a separate request.
   Release verification on 2026-12-15 passed 3,682 tests with nine optional replay checks skipped. All 17
   local matches parsed with zero diagnostics. In 375 rounds there were 3,574 snapshots at each of barrier
   drop and round result, plus 2,761 death snapshots. The custom two-player match is included.
   All 462 non-buy decreases for Updraft, Lightspeed, High Gear, Pick-Me-Up, Shrouded Step, Healing Orb
   and Devour matched an action by that player within 0.5 s (including Dismiss for Devour's shared pool).
   This checks timeline consistency. Healing Orb uses the spend itself, so its match is not independent evidence.
+- `feat/spike-interactions` extends `feat/ability-tracking`. The 17 local matches contain 375 round spawns,
+  729 spike pickups, 498 gameplay drops (221 carrier deaths), 340 plant attempts, 214 completed plants,
+  119 defuse attempts, 56 saved checkpoints and 55 completed defuses. All 55 defusers match round summaries.
+  Of 726 drop messages, 214 are plant removals and 14 are round resets. See REVERSE_ENGINEERING_NOTES for
+  the time and location sources. Next planned area is weapon state, pending a separate request.
 
 - **Personal fork (2026-12-04):** push to `origin` (the user's fork) as usual; never open pull requests to upstream.
 - Branch `feat/abilities-and-buffs-component` (pushed to origin earlier), on top of upstream `main` (13.10 support):
@@ -57,13 +61,13 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 | Effect events | Started/Refreshed/Ended with target + instigator resolved to agent/PUUID; non-player targets resolve to owner | user cross-checked 8940f8ca R1–R4 |
 | Effect meanings | Assist zone, assist grace window, spike plant interaction (see GAME_SEMANTICS) | confirmed by the user |
 | Aim and movement | `ValorantPlayerMovement` every tick: view yaw/pitch, WASD keys, walk, crouch, crouch progress | yaw vs 3,346 shots median 0.02°; key directions fall on 8 WASD octants; walk speed 405; 100% of moves resolved |
-| Spike planted | Spike actor spawn ~1 s after a 4.0 s plant hold credits the planter | all 13 plants in 8940f8ca |
+| Spike planted | TimedBomb appears at plant completion and the start RPC identifies the planter | 214 plants including five by Wingman |
 | Combat | `ValorantDamageDealt`, `ValorantKill` with game assist list | user-confirmed kills R1/R2 match exactly |
 | Dead targets | `TargetWasDead` on effects landing on bodies; cleared by a revive or respawn (`MulticastSectionLifeChange` with a higher `RespawnNumber`) | R4 Raze body in smoke; Sage Resurrection and custom-game respawns in d7a4a708 |
 | CLI | `timeline` command | used for all checks above |
 | Ability lookup | `ValorantAbilities`: class → agent, key, name, role for 30 agents (Astra, Breach, Deadlock, Gekko, Harbor, Iso, Killjoy, Miks, Tejo, Viper added from 13.11); effects carry `Ability` | the 40 new-agent abilities confirmed by the user (Miks renamed: M-Pulse C, Harmonize Q, Waveform E, Bassquake X); older agents' names still to check |
 | Utility used | `ValorantUtilityUsed` per cast actor, owner resolved in the spawn packet; owner-less casts (Bassquake, Reckoning, NULL/cmd) take the caster from the ability's first effect within 1.5 s; Harmonize from its buff | 4,438 uses in 10 matches, all owned, 0 diagnostics |
-| Defuse | `Interaction` effect kind; timeline labels defuse holds (half saved / full) | user confirmed rules + R12 defuse |
+| Defuse | Objective start, checkpoint, stop and completion RPCs plus timed spike progress | 119 attempts, including 21 starts from half |
 | Ult orbs | `ValorantUltOrbTaken` = 2.0 s interact hold + orb actor closing | 153 in 10 matches; 1 unmatched 2.0 s hold (fddf5e34 R2) |
 | Ult points | `ValorantUltPointsChanged` from `NumUltimatePoints` with a cause; timeline prints points at each barrier drop | every change in 16 matches has a cause (0 unknown); rules confirmed by the user |
 | Replay time | timeline column matches the replay viewer's readout | user: R12 Cypher defuse ~19:43, data 19:40–19:45 |
@@ -173,8 +177,8 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
    railings, drops and out to the scenery).
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
-   (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it
-   from hold length). Ult points and per-player economy are implemented.
+   (per-cast ability stats; a cross-check only), generic `Usable` interactions. Spike holds use the objective events.
+   Ult points and per-player economy are implemented.
 5. Aim/mechanics: **parsed** — `ValorantPlayerMovement` per 128 Hz tick: view yaw/pitch, WASD keys, walk, crouch,
    position, velocity (REVERSE_ENGINEERING_NOTES "Movement"; yaw checked against every shot, pitch gap = recoil).
    Timeline kill lines show both players' movement. To build on it: recoil per shot, crosshair placement vs enemy
@@ -209,13 +213,13 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       coach view as JSON lines; players named once in the `match` line, then by `"Agent T"`. Kill, use and summary
       counts match the text timeline on every demo. About 465 KB for a 23-round match (twice the text; kills' fight and
       sight blocks are a third of it).
-   Later: plant/defuse progress, a draw event, the shelved walls.
+   Later: a draw event, the shelved walls.
 
 ## Still missing (measured 2026-12-03)
 
 Undecoded on 13.11 (84e3c0a1; class-net-cache blocks whose RPCs decode are not counted): **1.1% of export-group bits,
-13% of updates**; RPCs all decode except `Comp_BombEvents_C.BombPlantCancelRPC`. Largest undecoded groups: `Usable`
-(plant/defuse progress), `FiniteSpeedMovement`, weapon property groups (`AssaultRifle_AK_C`, `BasePistol_C`: ammo,
+13% of updates**. The previously missing `Comp_BombEvents_C.BombPlantCancelRPC` now binds by handle.
+Largest undecoded groups: `Usable`, `FiniteSpeedMovement`, weapon property groups (`AssaultRifle_AK_C`, `BasePistol_C`: ammo,
 reload state), `Comp_AbilityStatisticsReplicator`, `HealthDamageSection`/`ShieldDamageSection`, `PersonalizationComponent` (skins),
 `PlayerMatchStatsComponent`, RNG and equip-transition bookkeeping.
 

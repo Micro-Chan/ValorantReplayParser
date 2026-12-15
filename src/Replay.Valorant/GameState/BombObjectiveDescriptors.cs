@@ -60,9 +60,10 @@ public sealed class BombPlantedRpcParameters : ExportGroupDescriptor<BombPlanted
     public byte PlantSite { get; set; }
     protected override void Configure()
     {
-        AddProperty(x => x.PlantLocation).FVector();
-        AddProperty(x => x.BombPlanter).ObjectNetGuid();
-        AddProperty(x => x.PlantSite).EnumRemainingBits();
+        AddPropertyHandle(0, x => x.PlantLocation).FVector();
+        AddPropertyHandle(1, x => x.BombPlanter).ObjectNetGuid();
+        // A first A-site plant can bind the RPC before the optional site name is exported.
+        AddPropertyHandle(2, x => x.PlantSite).EnumRemainingBits();
     }
 }
 
@@ -88,8 +89,8 @@ public sealed class BombPlantStartRpcParameters : ExportGroupDescriptor<BombPlan
     public byte? PlantSite { get; set; }
     protected override void Configure()
     {
-        AddProperty(x => x.Planter).ObjectNetGuid();
-        AddProperty(x => x.PlantSite).EnumRemainingBits();
+        AddPropertyHandle(0, x => x.Planter).ObjectNetGuid();
+        AddPropertyHandle(1, x => x.PlantSite).EnumRemainingBits();
     }
 }
 
@@ -101,7 +102,7 @@ public sealed class BombPlantCancelRpcParameters : ExportGroupDescriptor<BombPla
     public override ExportGroupKind Kind => ExportGroupKind.ClassNetCache;
     public override FieldStreamGrammar Grammar => FieldStreamGrammar.FunctionParameters;
     public byte? PlantSite { get; set; }
-    protected override void Configure() => AddProperty(x => x.PlantSite).EnumRemainingBits();
+    protected override void Configure() => AddPropertyHandle(0, x => x.PlantSite).EnumRemainingBits();
 }
 
 public sealed class BombDefuseStartRpcParameters : ExportGroupDescriptor<BombDefuseStartRpcParameters>

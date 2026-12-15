@@ -399,8 +399,21 @@ FLASH/drive, Cove, High Tide and Storm Surge originally left 451 observations wi
 
 ## Spike
 
-`TimedBomb` actor spawns ~1 s after a completed plant at the plant location; lifetime 45 s = detonation.
-Plant key hold = `BombInteractionBuff` on the planter.
+In 17 matches all 214 `TimedBomb` spawns share a timestamp with BombPlantedRPC, about four seconds after
+BombPlantStartRPC. Bind the start parameters by handle (0 planter, 1 site), completed plant (0 location,
+1 planter, 2 site), and cancel (0 site). The default site omits its argument, leaving a 9-bit cancel.
+Binding by name can miss the first non-default value. In 2d6adab6 the first plant omits the site, then
+the second at 151.260 s has site 1 in both the RPC and TimedBomb.PlantedAtSite.
+
+BombPickedUpRPC and BombDroppedRPC carry character NetGUIDs including Wingman. Filter the carried item
+removals at the planted actor spawn and round boundary. Defer drops through the timestamp, flushing first
+for a same-tick handoff. BombEquippable spawns once per round. Later EquippableGroundPickup actors point
+back via MyEquippable. The drop location is the carrier's last observed position, not the landing point.
+
+BombDefuseStartRPC opens the hold. Checkpoint number 1 saves half, and the running DefuseProgress sample
+can be below 3.5 at that moment. DefuserKilled, Defused and Exploded take priority over a following Stop.
+Clear half at the next plant or round transition. The last hold in 6ff3b838 starts at 2692.191 s with
+no completion or cancellation before recording ends after the round result. Treat it as cut off.
 
 ## Teams and round results
 

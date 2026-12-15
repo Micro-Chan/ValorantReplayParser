@@ -47,8 +47,6 @@ internal sealed class TimelineJsonWriter
     private int _round;
     private float? _live;
     private float? _planted;
-    private char? _plantingTeam;
-    private bool _defuseHalfSaved;
 
     private TimelineJsonWriter(Stream stream, ValorantReplayReadResult result, IReadOnlyList<ReplayEvent> events, bool includeAll)
     {
@@ -79,7 +77,6 @@ internal sealed class TimelineJsonWriter
         var smokeEnds = _events.OfType<ValorantSmokeEnded>().ToDictionary(ended => ended.Smoke.ActorNetGuid + ":" + ended.DeployedAtSeconds);
         var walls = _events.OfType<ValorantWallSegmentAdded>().GroupBy(w => (w.Wall.ActorNetGuid, w.WallNumber))
             .ToDictionary(g => g.First(), g => g.ToList());
-        var orbHolds = _events.OfType<ValorantUltOrbTaken>().Select(orb => (orb.Player.ActorNetGuid, orb.TimeSeconds)).ToList();
         var duelByKill = new Dictionary<ValorantKill, ValorantDuel>(ReferenceEqualityComparer.Instance);
         foreach (var duel in _events.OfType<ValorantDuel>())
         {
@@ -154,8 +151,6 @@ internal sealed class TimelineJsonWriter
                         case ValorantRoundPhase.BuyPhaseStarted:
                             _live = null;
                             _planted = null;
-                            _plantingTeam = null;
-                            _defuseHalfSaved = false;
                             Line("buy_phase", phase.TimeSeconds, _ => { });
                             break;
                         case ValorantRoundPhase.RoundLive:
@@ -479,24 +474,31 @@ internal sealed class TimelineJsonWriter
                         }
                     });
                     _planted = plant.TimeSeconds;
-                    _plantingTeam = TeamOf(plant.Planter);
                     break;
 
-                case ValorantGameplayEffectEnded { Effect.Kind: ValorantGameplayEffectKind.SpikePlantInteraction } plantKey:
-                    Line("plant_attempt", plantKey.TimeSeconds, json =>
+                case ValorantSpikeEvent spike:
+                    WriteSpike(spike);
+                    break;
+
+                case ValorantSpikeAttempt attempt:
+                    Line(attempt.IsDefuse ? "defuse_attempt" : "plant_attempt", attempt.TimeSeconds, json =>
                     {
-                        Player(json, "player", plantKey.Effect.Target);
-                        Number(json, "held_s", plantKey.ActiveSeconds, 1);
-                        json.WriteString("outcome", plantKey.Reason == ValorantGameplayEffectEndReason.RoundTransition
-                            ? "cut off by round transition"
-                            : plantKey.ActiveSeconds >= 3.9f ? "full plant" : "cancelled");
+                        Player(json, "player", attempt.Actor);
+                        if (attempt.Actor.Agent is { } agent) json.WriteString("agent", agent);
+                        Number(json, "started_at", attempt.StartedAtSeconds, 4);
+                        Number(json, "ended_at", attempt.TimeSeconds, 4);
+                        Number(json, "held_s", attempt.HeldSeconds, 4);
+                        json.WriteString("outcome", TimelineRunner.SpikeOutcome(attempt));
+                        if (attempt.Location is { } location) Location(json, "at", location);
+                        if (attempt.Site is byte site) json.WriteNumber("site_index", site);
+                        if (attempt.IsDefuse)
+                        {
+                            json.WriteBoolean("started_from_half", attempt.StartedFromHalf);
+                            json.WriteBoolean("half_saved", attempt.HalfSaved);
+                            if (attempt.HalfSavedAtSeconds is float half) Number(json, "half_at", half, 4);
+                            if (attempt.ProgressSeconds is double progress) Number(json, "last_progress_s", progress, 4);
+                        }
                     });
-                    break;
-
-                case ValorantGameplayEffectEnded { Effect.Kind: ValorantGameplayEffectKind.Interaction } interaction
-                    when !orbHolds.Any(orb => orb.ActorNetGuid == interaction.Effect.Target.ActorNetGuid &&
-                                              Math.Abs(orb.TimeSeconds - interaction.TimeSeconds) < 0.35f):
-                    WriteDefuse(interaction);
                     break;
             }
         }
@@ -652,39 +654,32 @@ internal sealed class TimelineJsonWriter
     }
 
     /// <summary>Defusing: 3.5 s saves half; after that, another 3.5 s finishes. Only the non-planting team can defuse.</summary>
-    private void WriteDefuse(ValorantGameplayEffectEnded ended)
+    private void WriteSpike(ValorantSpikeEvent spike)
     {
-        var team = TeamOf(ended.Effect.Target);
-        if (_planted is null || team is null || team == _plantingTeam)
+        var type = spike.Action switch
         {
-            return; // a plain interaction (doors, orbs, pick-ups): text timeline --all only
-        }
-
-        var held = ended.ActiveSeconds;
-        string outcome;
-        if (ended.Reason == ValorantGameplayEffectEndReason.RoundTransition)
+            ValorantSpikeAction.OnGround => "spike_ground",
+            ValorantSpikeAction.PickedUp => "spike_pickup",
+            ValorantSpikeAction.Dropped => "spike_drop",
+            ValorantSpikeAction.PlantStarted => "plant_start",
+            ValorantSpikeAction.DefuseStarted => "defuse_start",
+            ValorantSpikeAction.HalfSaved => "defuse_half",
+            ValorantSpikeAction.Exploded => "spike_exploded",
+            _ => throw new ArgumentOutOfRangeException(nameof(spike)),
+        };
+        Line(type, spike.TimeSeconds, json =>
         {
-            outcome = "cut off by round end";
-        }
-        else if (held >= 6.9f || (_defuseHalfSaved && held >= 3.4f))
-        {
-            outcome = "full defuse";
-        }
-        else if (held >= 3.4f)
-        {
-            outcome = "half saved";
-            _defuseHalfSaved = true;
-        }
-        else
-        {
-            outcome = _defuseHalfSaved ? "released, half still saved" : "released";
-        }
-
-        Line("defuse_attempt", ended.TimeSeconds, json =>
-        {
-            Player(json, "player", ended.Effect.Target);
-            Number(json, "held_s", held, 1);
-            json.WriteString("outcome", outcome);
+            Player(json, "player", spike.Actor);
+            if (spike.Actor?.Agent is { } agent) json.WriteString("agent", agent);
+            Number(json, "replay_s", spike.TimeSeconds, 4);
+            if (spike.Location is { } at) Location(json, "at", at);
+            if (spike.Site is byte site) json.WriteNumber("site_index", site);
+            if (spike.CarrierKilled) json.WriteBoolean("carrier_killed", true);
+            if (spike.ProgressSeconds is double progress)
+            {
+                Number(json, "progress_s", progress, 4);
+                json.WriteBoolean("half_saved", spike.HalfSaved);
+            }
         });
     }
 

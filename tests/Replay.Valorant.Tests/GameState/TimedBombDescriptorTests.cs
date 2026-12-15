@@ -10,6 +10,18 @@ namespace Replay.Valorant.Tests.GameState;
 public class TimedBombDescriptorTests
 {
     [Test]
+    public void PlantFieldsBindBeforeOptionalSiteNameIsExported()
+    {
+        var start = new BombPlantStartRpcParameters();
+        var complete = new BombPlantedRpcParameters();
+        Assert.That(start.Fields.Select(f => (f.PropertyName, f.Handle)), Is.EquivalentTo(new[]
+            { ("Planter", (uint?)0), ("PlantSite", (uint?)1) }));
+        Assert.That(complete.Fields.Select(f => (f.PropertyName, f.Handle)), Is.EquivalentTo(new[]
+            { ("PlantLocation", (uint?)0), ("BombPlanter", (uint?)1), ("PlantSite", (uint?)2) }));
+        Assert.That(new BombPlantCancelRpcParameters().Fields.Single().Handle, Is.EqualTo(0));
+    }
+
+    [Test]
     public void SpikeAndAttemptRpcsAreRegistered()
     {
         var catalog = ValorantDescriptors.CreateCatalog();

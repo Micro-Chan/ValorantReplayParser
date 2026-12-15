@@ -362,6 +362,14 @@ breaking hit is the one whose health removed is capped below the damage dealt (`
 
 ## Round signals
 
+**Observed spike interactions (2026-12-15).** The game's checkpoint signal is authoritative. In 2d6adab6
+R3 Hush A starts at replay 4:44.913, saves half at 4:48.390 (reported progress 3.469 s), then dies at
+4:50.070. Reyna A starts from half at 4:51.321 and finishes at 4:54.821. In R2 two short defuse attempts
+end before the spike explodes. A generic interaction after planting does not identify a defuse.
+In 84e3c0a1 R7 Gekko B hands the spike to Wingman at 10:35.537. Wingman starts planting at 10:37.641
+and completes at 10:41.641. The handoff is a drop and pickup on one tick. The item removal when the
+plant succeeds is not a new loose spike.
+
 | Signal | Meaning | Status |
 |---|---|---|
 | `ClientResetRound` | Buy phase starts | Data |

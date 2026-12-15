@@ -99,6 +99,9 @@ Gameplay-level events resolve actors to players through `ValorantActorRef` (agen
 - `Combat.ValorantDamageDealt` for every damage notification on any damageable actor, and `Combat.ValorantKill` for agent deaths with killer and the game's assist list.
 - `Effects.ValorantGameplayEffectStarted` / `Refreshed` / `Ended` for every buff and debuff (`ActiveGameplayEffects`), with the instigating player, the utility that applied it and the ability or weapon. `ValorantGameplayEffectKind` labels verified meanings: assist eligibility inside enemy utility, the assist grace window after leaving it, and spike plant interactions.
 - `Effects.ValorantSpikePlanted` credits the planter when the spike appears.
+- `Rounds.ValorantSpikeEvent` tracks the spike on the ground, pickups, drops, plant and defuse starts, the saved
+  checkpoint and detonation. `Rounds.ValorantSpikeAttempt` closes each observed hold with its actor, time,
+  position, outcome and checkpoint history.
 
 Derived event namespaces now live under `Replay.Valorant.Events`, for example `Replay.Valorant.Events.Combat.ValorantShotReceived` and `Replay.Valorant.Events.Movement.RemoteCharacterMovementReceived`. Wire descriptors remain in `Replay.Valorant`. CLI logging and JSON export opt into enrichment automatically.
 
@@ -273,6 +276,24 @@ dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\re
   `round_decided`, `round_transition`; `round_summary` (result, kills with first blood, trades and players alive,
   revives, spike, per-player kills, deaths, damage, utility and loadout value, positions at key moments); and a final
   `scoreboard`. `--all` adds `hit`, `ult_points` and `place` (callout region changes).
+
+#### Spike interactions
+
+Follow `spike_ground`, `spike_pickup` and `spike_drop` in order to track possession. The pickup names the new
+carrier. A drop names the old carrier and marks `carrier_killed` when the game reports a carrier death. The initial
+ground position comes from the round's spike spawn. Subsequent ground positions come from the landed pickup.
+An immediate handoff can happen without the spike landing. A round reset ends possession.
+
+`plant_start` and `defuse_start` open holds. `plant_attempt` and `defuse_attempt` close them, with
+`started_at`, `ended_at` and `held_s` in replay seconds. A successful plant also emits `spike_planted`.
+`defuse_half` records when the game saved the checkpoint. A later attempt can start with `started_from_half`
+even if a different player takes over. `last_progress_s` is the last observed progress before the hold closed.
+Use `outcome` for completion, since the last update can precede the end by a tick. `spike_exploded` reports
+detonation. Partial clips can lack the start of a hold.
+
+`at` uses the latest available carrier position for transfers and plant starts, and the spike position for
+completed plants and defuses. `site_index` is the replay's numeric site. Wingman retains its owner in `player`
+and appears as `player_object`. The `agent` field disambiguates custom matches with mid-game agent swaps.
 
 #### Ability tracking
 

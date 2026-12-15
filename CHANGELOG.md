@@ -4,6 +4,10 @@
 
 ### Added
 
+- Spike possession, ground positions, carrier deaths, planting, defusing, checkpoint handoffs and detonations
+  in the gameplay event stream and both timelines. Defuses now follow objective messages instead of generic
+  interact-key duration. Fixed site decoding when the first plant omits the site argument.
+
 - Ability inventories at barrier drop, death and round decision, with marked starting estimates, signature progress,
   cooldown transitions, temporary grants and sampled fuel. Added Shear, Recon Bolt cooldowns, Headhunter rounds and
   Blade Storm dagger counts. Ability actions now include movement skills, heals and ultimates without cast actors.

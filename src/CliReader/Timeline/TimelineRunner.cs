@@ -50,6 +50,18 @@ internal sealed class TimelineRunner
     private static string Vitals(ValorantVitals vitals) => string.Create(CultureInfo.InvariantCulture,
         $"{vitals.Health:0} hp{(vitals.Armor >= 0.5 ? $" + {vitals.Armor:0} armor" : "")}{(vitals.TempHealth >= 0.5 ? $" + {vitals.TempHealth:0} temp" : "")}");
 
+    internal static string SpikeOutcome(ValorantSpikeAttempt attempt) => attempt.Outcome switch
+    {
+        ValorantSpikeAttemptOutcome.Planted => "full plant",
+        ValorantSpikeAttemptOutcome.Defused => "full defuse",
+        ValorantSpikeAttemptOutcome.Released when attempt.StartedFromHalf => "released, half still saved",
+        ValorantSpikeAttemptOutcome.Released when attempt.HalfSaved => "half saved",
+        ValorantSpikeAttemptOutcome.Killed when attempt.HalfSaved => "killed, half saved",
+        ValorantSpikeAttemptOutcome.RoundEnded => "cut off by round end",
+        ValorantSpikeAttemptOutcome.ReplayEnded => "cut off by replay end",
+        _ => attempt.Outcome.ToString().ToLowerInvariant(),
+    };
+
     private static string Balance(ValorantAbilityBalance balance)
     {
         var name = balance.Ability.Name == "Devour" ? "Devour/Dismiss" : balance.Ability.Name;
@@ -147,8 +159,6 @@ internal sealed class TimelineRunner
         var round = 0;
         float? live = null;
         float? planted = null;
-        char? plantingTeam = null;
-        var defuseHalfSaved = false;
         ValorantRoundPhase? lastPhase = null;
         var lastPhaseTime = float.NegativeInfinity;
 
@@ -296,8 +306,6 @@ internal sealed class TimelineRunner
                         case ValorantRoundPhase.BuyPhaseStarted:
                             live = null;
                             planted = null;
-                            plantingTeam = null;
-                            defuseHalfSaved = false;
                             output.AppendLine().AppendLine(CultureInfo.InvariantCulture,
                                 $"===== ROUND {round + 1} buy phase (replay {Format(phase.TimeSeconds)}) =====");
                             break;
@@ -551,7 +559,6 @@ internal sealed class TimelineRunner
                     output.AppendLine(CultureInfo.InvariantCulture,
                         $"[{Clock(plant.TimeSeconds)}] SPIKE PLANTED by {Who(plant.Planter)} ({plant.InteractionSeconds:0.0}s hold)");
                     planted = plant.TimeSeconds;
-                    plantingTeam = TeamOf(plant.Planter);
                     break;
 
                 case ValorantGameplayEffectStarted started when includeAll:
@@ -565,20 +572,28 @@ internal sealed class TimelineRunner
                         $"{By(started.Effect)}{Duration(started.Effect.DeclaredDuration)}{(started.Effect.TargetWasDead ? "  (target already dead)" : "")}");
                     break;
 
-                // The coach view keeps plants and defuses; other effect lines are behind --all (what utility did to
-                // others is on its USE line).
-                case ValorantGameplayEffectEnded ended when includeAll ||
-                                                            ended.Effect.Kind is ValorantGameplayEffectKind.SpikePlantInteraction or ValorantGameplayEffectKind.Interaction:
-                    if (ended.Effect.Kind == ValorantGameplayEffectKind.SpikePlantInteraction)
+                case ValorantSpikeEvent spike:
+                    var action = spike.Action switch
                     {
-                        var outcome = ended.Reason == ValorantGameplayEffectEndReason.RoundTransition
-                            ? "cut off by round transition"
-                            : ended.ActiveSeconds >= 3.9f ? "full plant" : "cancelled";
-                        output.AppendLine(CultureInfo.InvariantCulture,
-                            $"[{Clock(ended.TimeSeconds)}] plant key held {ended.ActiveSeconds:0.0}s by {Who(ended.Effect.Target)} ({outcome})");
-                        break;
-                    }
+                        ValorantSpikeAction.OnGround => "on ground",
+                        ValorantSpikeAction.PickedUp => $"picked up by {Who(spike.Actor)}",
+                        ValorantSpikeAction.Dropped => $"dropped by {Who(spike.Actor)}{(spike.CarrierKilled ? " (killed)" : "")}",
+                        ValorantSpikeAction.PlantStarted => $"plant started by {Who(spike.Actor)}",
+                        ValorantSpikeAction.DefuseStarted => $"defuse started by {Who(spike.Actor)}{(spike.HalfSaved ? " from half" : "")}",
+                        ValorantSpikeAction.HalfSaved => $"half saved by {Who(spike.Actor)}",
+                        _ => "exploded",
+                    };
+                    var point = spike.Location is { } spot ? FormattableString.Invariant($" at ({spot.X:0}, {spot.Y:0}, {spot.Z:0})") : "";
+                    output.AppendLine($"[{Clock(spike.TimeSeconds)}] SPIKE {action}{point}");
+                    break;
 
+                case ValorantSpikeAttempt attempt:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(attempt.TimeSeconds)}] {(attempt.IsDefuse ? "defuse" : "plant")} held {attempt.HeldSeconds:0.000}s by {Who(attempt.Actor)} ({SpikeOutcome(attempt)}, started {FormatReplay(attempt.StartedAtSeconds)})");
+                    break;
+
+                case ValorantGameplayEffectEnded ended when includeAll &&
+                    ended.Effect.Kind != ValorantGameplayEffectKind.SpikePlantInteraction:
                     if (ended.Effect.Kind == ValorantGameplayEffectKind.Interaction &&
                         orbHolds.Any(orb => orb.ActorNetGuid == ended.Effect.Target.ActorNetGuid && Math.Abs(orb.TimeSeconds - ended.TimeSeconds) < 0.35f))
                     {
@@ -587,12 +602,8 @@ internal sealed class TimelineRunner
 
                     if (ended.Effect.Kind == ValorantGameplayEffectKind.Interaction)
                     {
-                        var interaction = Interaction(ended);
-                        if (includeAll || !interaction.StartsWith("interact key", StringComparison.Ordinal))
-                        {
-                            output.AppendLine(CultureInfo.InvariantCulture, $"[{Clock(ended.TimeSeconds)}] {interaction}");
-                        }
-
+                        output.AppendLine(CultureInfo.InvariantCulture,
+                            $"[{Clock(ended.TimeSeconds)}] interact key held {ended.ActiveSeconds:0.0}s by {Who(ended.Effect.Target)}");
                         break;
                     }
 
@@ -713,39 +724,6 @@ internal sealed class TimelineRunner
 
         char? TeamOf(ValorantActorRef? actor) =>
             actor?.Subject is { } subject && teams.Players.TryGetValue(subject, out var player) ? player.Team : null;
-
-        // Defusing: 3.5 s saves half; after that, another 3.5 s finishes. Only the non-planting team can defuse.
-        string Interaction(ValorantGameplayEffectEnded ended)
-        {
-            var who = Who(ended.Effect.Target);
-            var held = ended.ActiveSeconds;
-            var team = TeamOf(ended.Effect.Target);
-            if (planted is null || team is null || team == plantingTeam)
-            {
-                return $"interact key held {held:0.0}s by {who}";
-            }
-
-            string outcome;
-            if (ended.Reason == ValorantGameplayEffectEndReason.RoundTransition)
-            {
-                outcome = "cut off by round end";
-            }
-            else if (held >= 6.9f || (defuseHalfSaved && held >= 3.4f))
-            {
-                outcome = "full defuse";
-            }
-            else if (held >= 3.4f)
-            {
-                outcome = "half saved (50%)";
-                defuseHalfSaved = true;
-            }
-            else
-            {
-                outcome = defuseHalfSaved ? "released, half still saved" : "released";
-            }
-
-            return $"defuse key held {held:0.0}s by {who} ({outcome}; started {FormatReplay(ended.Effect.StartedAtSeconds)})";
-        }
 
         string By(ValorantGameplayEffect effect)
         {

@@ -16,7 +16,7 @@ namespace Replay.Valorant.Events.Rounds;
 /// <summary>
 /// Collects each round (buy phase to the next buy phase) and emits a <see cref="ValorantRoundSummary"/> just before
 /// the next buy phase. Sits at the very end of the chain so it sees kills, utility, effects, flashes, plants, ult
-/// points (the defuser) and results.
+/// points, completed defuses and results.
 /// </summary>
 internal sealed class ValorantRoundSummaryEventEnricher(IReplayEventSink inner) : IReplayEventSink
 {
@@ -137,7 +137,10 @@ internal sealed class ValorantRoundSummaryEventEnricher(IReplayEventSink inner) 
                 round.Plant = plant;
                 round.Snapshots.Add(Snapshot(round, "spike planted", plant.TimeSeconds));
                 break;
-            case ValorantUltPointsChanged { Cause: ValorantUltPointCause.SpikeDefused } defused:
+            case ValorantSpikeAttempt { Outcome: ValorantSpikeAttemptOutcome.Defused } completed:
+                round.Defuser = completed.Actor.PlayerStateNetGuid;
+                break;
+            case ValorantUltPointsChanged { Cause: ValorantUltPointCause.SpikeDefused } defused when round.Defuser is null:
                 round.Defuser = defused.PlayerStateNetGuid;
                 break;
             case ValorantUtilityUsed used:
