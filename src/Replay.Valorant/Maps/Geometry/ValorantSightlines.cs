@@ -176,7 +176,8 @@ public static class ValorantSightlines
         return chest.Visible ? chest : head;
     }
 
-    private static ValorantSightCheck Line(
+    /// <summary>Test one point against static sight blockers and active vision effects.</summary>
+    public static ValorantSightCheck Line(
         ValorantMapGeometry geometry, FVector from, FVector to, IReadOnlyList<ValorantSightObstacle>? obstacles)
     {
         if (geometry.Raycast(from, to, c => c.BlocksSight) is { } hit)

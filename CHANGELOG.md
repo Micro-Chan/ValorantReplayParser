@@ -4,6 +4,10 @@
 
 ### Added
 
+- The [local coach API](docs/COACH_API.md) serves repeated JSON Lines requests from a compressed replay
+  cache. It exposes 15 queries, including player briefs, event search, state, movement, exchanges,
+  world projection, directional visibility, eye-height cones and reconstructed PNG views.
+
 - Coach investigations select and explain objective sequences, trades, opening eliminations, utility effects
   and exchanges. Each review includes both clocks and the event window for follow-up queries.
 

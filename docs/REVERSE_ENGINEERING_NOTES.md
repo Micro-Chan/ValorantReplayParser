@@ -1,5 +1,16 @@
 # Reverse-engineering notes
 
+## Indexed evidence
+
+In 84e3c0a1 R9, Vandal actor 19710 began equipping at 831.77875 s in the same update that
+stowed Headhunter actor 24706. Only a stow of the active item clears equipment. At 832.65 s the
+Vandal is equipping with 18/50. Chamber B has a clear projected line to Yoru A near A Lamps.
+Clove A is offscreen and Ruse intersects that line. The 832.77875 s shot still has Yoru's pose.
+
+In the Viper wall fixture at 2.00443 s, two Astra movement samples share a timestamp.
+One has a zero world position. The API retains the non-origin sample when both are present.
+This is a lookup heuristic for coincident samples, not evidence that the origin is always invalid.
+
 ## Review windows
 
 A sampled contact can close at the exact anchor timestamp because deaths precede contact sampling.

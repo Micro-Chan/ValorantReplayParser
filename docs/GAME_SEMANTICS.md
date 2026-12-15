@@ -1,5 +1,13 @@
 # Game semantics
 
+## Local evidence queries
+
+The API samples the latest observed live pose at or before a time. At an elimination timestamp,
+a shot query can still use the victim's final pose while a subsequent state query records death.
+A sight query requires a single visible point (head or chest) to be both projected on screen and
+unobstructed. The horizontal cone ignores pitch. The overhead reconstruction is omniscient.
+See [the API contract](COACH_API.md) for field definitions and limits.
+
 ## Equipment and perception
 
 See the [coach event guide](COACH.md) for query semantics. Magazine transfer and reload exit are separate.

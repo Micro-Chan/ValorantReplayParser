@@ -14,6 +14,7 @@ internal static class CliCommandFactory
         root.Subcommands.Add(CreateExportCommand());
         root.Subcommands.Add(CreateTimelineCommand());
         root.Subcommands.Add(CreateCoachCommand());
+        root.Subcommands.Add(CreateCoachApiCommand());
         root.Subcommands.Add(CreateViewerCommand());
         root.SetAction(parseResult => new HelpAction().Invoke(parseResult));
         return root;
@@ -61,6 +62,20 @@ internal static class CliCommandFactory
             using var application = new CliApplication();
             return application.ExportReplay(options);
         });
+        return command;
+    }
+
+    private static Command CreateCoachApiCommand()
+    {
+        var path = new Argument<FileInfo>("replay-path");
+        var maps = new Option<DirectoryInfo>("--maps") { Description = "Local geometry root" };
+        var cache = new Option<DirectoryInfo>("--cache") { Description = "Local directory for indexed replays" };
+        var command = new Command("coach-api", "Serve one offline replay over standard input and output (JSON Lines)")
+        {
+            path, maps, cache,
+        };
+        command.SetAction(r => Timeline.CoachApi.Run(r.GetValue(path)!.FullName,
+            r.GetValue(maps)?.FullName ?? DefaultMapsFolder(), r.GetValue(cache)?.FullName));
         return command;
     }
 

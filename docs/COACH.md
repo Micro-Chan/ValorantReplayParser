@@ -1,5 +1,8 @@
 # Replay queries for the AI coach
 
+Use the [persistent local API](COACH_API.md) for repeated queries or on-demand images.
+The commands below produce standalone exports.
+
 Run from the repository root. Each invocation parses one local replay and emits JSON Lines.
 Omit `-o` for standard output. The match header contains player identifiers, so keep exports private.
 

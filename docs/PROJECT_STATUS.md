@@ -12,6 +12,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 ## Where things are
 
+- `feat/coach-api` provides the [local evidence API](COACH_API.md). The host supplies a replay path
+  and reads the tool catalog over standard I/O. Replay indexes persist per CLI build. Geometry loads
+  lazily and render responses include PNG bytes encoded as base64. No model or provider integration.
+  Verified 84e3c0a1 R9 at 832.65 s across state, sight, exchange and both render modes.
+  Release tests passed 3,703 with nine optional checks skipped.
+
 - `feat/coach-reviews` adds local [automatic investigations](COACH.md#automatic-investigations).
   The CLI selects moments and gathers evidence for an AI coach. Explanations use deterministic rules.
   In 8940f8ca R12 the first Cypher A defuse release at replay 19:40.3 (spike 0:17.6) leads to a

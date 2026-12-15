@@ -5,6 +5,10 @@
 
 `ValorantReplayParser` reads VALORANT replay files (`.vrf`) and emits native decoded events and replay metadata. It is a narrow, VALORANT-specific parser, not a general Unreal Engine replay parser.
 
+For repeated offline queries, launch `dotnet src/CliReader/bin/Release/net10.0/CliReader.dll coach-api match.vrf`
+after a Release build. Send `{"method":"tools"}` on stdin to discover the [local replay API](docs/COACH_API.md).
+It supports compact player briefs, paged event windows, 3D sight tests and PNG reconstructions without a model account.
+
 Run `dotnet run -c Release --project src/CliReader -- coach match.vrf --investigate` to review five
 moments with replay timestamps, explanations and supporting events. Add `--player "Cypher A"` to focus on one player.
 
