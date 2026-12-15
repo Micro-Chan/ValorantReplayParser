@@ -11,6 +11,7 @@ public static class GrenadierDescriptors
         return
         [
             new GrenadierAgentDescriptor(),
+            Equipment("/Game/Characters/Grenadier/S0/Ability_4/Ability_Grenadier_C_Flash.Ability_Grenadier_C_Flash_C"),
             Equipment("/Game/Characters/Grenadier/S0/Ability_E/Ability_E_Grenadier_EMPKnife.Ability_E_Grenadier_EMPKnife_C"),
             Projectile("/Game/Characters/Grenadier/S0/Ability_E/Projectile_Grenadier_E_SuppressionBlade.Projectile_Grenadier_E_SuppressionBlade_C"),
             Projectile("/Game/Characters/Grenadier/S0/Ability_E/Gameobject_Grenadier_E_SuppressionPulse.Gameobject_Grenadier_E_SuppressionPulse_C"),

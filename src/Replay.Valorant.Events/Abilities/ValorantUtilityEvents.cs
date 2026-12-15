@@ -4,6 +4,12 @@ using Replay.Valorant.Abilities;
 
 namespace Replay.Valorant.Events.Abilities;
 
+/// <summary>Explicit replicated charge count for one ability actor. Previous is unknown on first observation.
+/// A change alone does not establish a cast or that the ability is ready.</summary>
+public sealed record ValorantAbilityChargesChanged(
+    float TimeSeconds, int PacketId, ValorantActorRef Utility, ValorantAbility Ability, int? Previous, int Remaining)
+    : ReplayEvent(TimeSeconds, PacketId);
+
 /// <summary>
 /// An agent used a piece of utility: the actor one use of an ability creates (thrown projectile, placed trap, smoke)
 /// appeared. Emitted for every use, whether or not it later affects anyone.

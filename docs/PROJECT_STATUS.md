@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-12-03. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+Last updated: 2026-12-15. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
 
@@ -11,6 +11,10 @@ This fork (`Micro-Chan/ValorantReplayParser`, upstream `michel-giehl/ValorantRep
 even when it has no scoreboard effect, and eventually support mechanics coaching (aim, crosshair placement).
 
 ## Where things are
+
+- `feat/ability-charges` builds on `feat/timeline-coach`. Explicit charge counts for recognized equipment
+  and signature abilities now reach the event stream and timeline. Counts alone do not create cast events.
+  Initial omitted values, cooldown readiness and cast attribution for actorless abilities remain open.
 
 - **Personal fork (2026-12-04):** push to `origin` (the user's fork) as usual; never open pull requests to upstream.
 - Branch `feat/abilities-and-buffs-component` (pushed to origin earlier), on top of upstream `main` (13.10 support):
@@ -163,7 +167,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 4. Scoreboard — K/D/A and combat score done (`ValorantScoreboardUpdated`, timeline SCOREBOARD block). Not yet:
    `PlayerMatchStatsComponent.KillData` (per-kill list; the kill events already cover it), `Comp_AbilityStatisticsReplicator`
    (per-cast ability stats; a cross-check only), `Usable` (plant/defuse hold progress; the timeline already infers it
-   from hold length), economy per player. Ult points done.
+   from hold length). Ult points and per-player economy are implemented.
 5. Aim/mechanics: **parsed** — `ValorantPlayerMovement` per 128 Hz tick: view yaw/pitch, WASD keys, walk, crouch,
    position, velocity (REVERSE_ENGINEERING_NOTES "Movement"; yaw checked against every shot, pitch gap = recoil).
    Timeline kill lines show both players' movement. To build on it: recoil per shot, crosshair placement vs enemy
@@ -198,7 +202,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
       coach view as JSON lines; players named once in the `match` line, then by `"Agent T"`. Kill, use and summary
       counts match the text timeline on every demo. About 465 KB for a 23-round match (twice the text; kills' fight and
       sight blocks are a third of it).
-   Later: ability charges, plant/defuse progress, a draw event, the shelved walls.
+   Later: plant/defuse progress, a draw event, the shelved walls.
 
 ## Still missing (measured 2026-12-03)
 
@@ -211,9 +215,8 @@ reload state), `Comp_AbilityStatisticsReplicator`, `HealthDamageSection`/`Shield
 Health and armor come from the damage RPCs, not `AresAttributeSet` (its values never replicate; see
 docs/REVERSE_ENGINEERING_NOTES.md "Health and armor").
 
-Decoded on the wire but with no gameplay event yet: economy (`MoneyManagementComponent`, `PurchasedItemComponent`,
-`AresTeamEconomy`, round credits), ability charges (needed for Updraft,
-Lightspeed and other abilities that spawn nothing), weapon in hand (equippable state), ammo from shots.
+Remaining from this list: weapon in hand (equippable state), ammo from shots.
+Economy now feeds loadouts and explicit charge counts feed `ValorantAbilityChargesChanged`.
 
 The JSON `export` writes none of this fork's events (kills, damage, effects, utility, ult points, teams, scoreboard,
 `ValorantPlayerMovement`); `timeline` shows them as text and `timeline --json` as JSON lines (no per-tick movement).

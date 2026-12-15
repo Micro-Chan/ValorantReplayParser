@@ -4,6 +4,9 @@
 
 ### Added
 
+- Ability charge observations and changes from equipment and signature resources. Available as
+  `ValorantAbilityChargesChanged`, JSON `ability_charges` and text `CHARGES` with `--all`.
+
 - Regen Shield refills: armor rises while the game's refill effect runs (20 per second up to 25, 50 per round), a kept
   Regen Shield starts each round full, and `ValorantVitals.RegenPending` says how much a player still gets back after
   3 s without damage. Timeline fight lines show it for survivors (`(Regen Shield refills 25 after 3 s unhurt)`);

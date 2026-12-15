@@ -274,6 +274,11 @@ dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\re
   revives, spike, per-player kills, deaths, damage, utility and loadout value, positions at key moments); and a final
   `scoreboard`. `--all` adds `hit`, `ult_points` and `place` (callout region changes).
 
+The JSON timeline also includes `ability_charges` (`ValorantAbilityChargesChanged`). Track `remaining` by
+ability `actor` within a match. The first explicit observation omits `previous`. Until then the count is unknown.
+An update can cover multiple charges, and a purchase, refund or refill can change the count without a cast.
+These counts do not indicate cooldown readiness. Use `timeline --all` for text `CHARGES` lines.
+
 Write a 2D replay page: every player's position (agent minimap icon) and view direction on the minimap, smokes as
 circles at their sight-blocking size, kills, an in-game style kill feed with assists, the spike, the kill and utility
 feed per round, round jumps, kill jumps and 0.5-16x

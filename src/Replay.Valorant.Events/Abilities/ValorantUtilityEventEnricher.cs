@@ -2,6 +2,7 @@ using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.Events.Effects;
+using Replay.Valorant.GameState;
 
 namespace Replay.Valorant.Events.Abilities;
 
@@ -33,6 +34,7 @@ internal sealed class ValorantUtilityEventEnricher : IReplayEventSink
 
     private readonly IReplayEventSink _inner;
     private readonly ValorantActorDirectory _actors;
+    private readonly Dictionary<uint, int> _charges = [];
     private readonly List<(ActorSpawned Spawned, ValorantAbilityObject Object)> _pending = [];
     private readonly List<ValorantUtilityUsed> _unowned = [];
     private readonly List<(float Time, ValorantAbility Ability, ValorantActorRef Caster)> _recentCasters = [];
@@ -56,6 +58,27 @@ internal sealed class ValorantUtilityEventEnricher : IReplayEventSink
         ExpireUnowned(replayEvent.TimeSeconds);
         _actors.Observe(replayEvent);
         _inner.Emit(replayEvent);
+        if (replayEvent is ExportGroupReceived export)
+        {
+            // Sparse deltas: a purchase-limit or signature-progress update may omit the count.
+            int? amount = export.Payload switch
+            {
+                EquipmentChargeComponentDescriptor c when c.HasDecoded(nameof(c.AuthResourceAmount)) => c.AuthResourceAmount,
+                SignatureAbilityResourceComponentDescriptor c when c.HasDecoded(nameof(c.AuthResourceAmount)) => c.AuthResourceAmount,
+                _ => null,
+            };
+            if (amount is int count && ValorantAbilities.Find(_actors.GetClassName(export.ActorNetGuid)) is { } ability)
+            {
+                int? previous = _charges.TryGetValue(export.ActorNetGuid, out var last) ? last : null;
+                if (previous != count)
+                {
+                    _charges[export.ActorNetGuid] = count;
+                    _inner.Emit(new ValorantAbilityChargesChanged(export.TimeSeconds, export.PacketId,
+                        _actors.Describe(export.ActorNetGuid), ability, previous, count));
+                }
+            }
+        }
+
         if (replayEvent is ActorSpawned spawned &&
             ValorantAbilities.FindObject(_actors.GetClassName(spawned.ActorNetGuid)) is { Role: ValorantAbilityObjectRole.Cast } utility)
         {

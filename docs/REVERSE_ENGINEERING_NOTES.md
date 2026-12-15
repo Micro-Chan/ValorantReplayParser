@@ -360,6 +360,16 @@ points (1.1 s in d7a4a708 R11) is a gap, not wall. Game-file class defaults (rea
 
 ## Ability charges
 
+2026-12-15 — Both EquipmentCharge and SignatureAbilityResource send sparse deltas. Only read
+`AuthResourceAmount` when `HasDecoded` is true. Track by ability actor across buy phases. In 84e3c0a1,
+Updraft actor 592 goes to 1 at 330.69 s and sends only purchase bookkeeping at 386.59 s.
+Gatecrash actor 1010 sends signature progress alone at 61.24 s and a count of 1 with temporary charges
+at 63.24 s. Do not add temporary charges to the replicated amount. For Clove B at 53.41 s
+(R1 1:31.6), two Ruse spawns accompany one count update from 2 to 0.
+In 1bdffde3 Jett A's Updraft changes from 1 to 0 at R5 1:38.6 (replay 7:16.17, actor 1116).
+Register the equipment actors themselves to resolve owners. Missing registrations for Blaze, Curveball,
+FLASH/drive, Cove, High Tide and Storm Surge originally left 451 observations without a team label.
+
 `EquipmentCharge` subobject on ability actors (`EquipmentChargeComponentDescriptor`): `MaxCharges`,
 `ChargesBoughtThisRound`, `CurrentTemporaryCharges`, `TotalChargesAllowedToPurchaseThisRound`, plus
 `AuthResourceAmount` (current charges). `EquippableStateMachine.CurrentState` shows Equip/MapTargeting/Unequip states.

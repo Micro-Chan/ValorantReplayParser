@@ -463,6 +463,11 @@ internal sealed class TimelineRunner
 
                     break;
 
+                case ValorantAbilityChargesChanged charges when includeAll:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(charges.TimeSeconds)}] CHARGES {Owner(charges.Utility)} {charges.Ability.Label} {charges.Previous?.ToString(CultureInfo.InvariantCulture) ?? "?"} -> {charges.Remaining}");
+                    break;
+
                 case ValorantUtilityUsed used:
                     var useOutcome = outcomesByUse.TryGetValue(used, out var outcomes) ? $" -> {Outcomes(outcomes)}" : "";
                     output.AppendLine(CultureInfo.InvariantCulture,

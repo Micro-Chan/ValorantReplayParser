@@ -347,6 +347,20 @@ internal sealed class TimelineJsonWriter
                     break;
 
 
+                case ValorantAbilityChargesChanged charges:
+                    Line("ability_charges", charges.TimeSeconds, json =>
+                    {
+                        Player(json, "player", charges.Utility);
+                        Ability(json, charges.Ability);
+                        json.WriteNumber("actor", charges.Utility.ActorNetGuid);
+                        if (charges.Previous is int previous)
+                        {
+                            json.WriteNumber("previous", previous);
+                        }
+                        json.WriteNumber("remaining", charges.Remaining);
+                    });
+                    break;
+
                 case ValorantUtilityUsed used:
                     Line("use", used.TimeSeconds, json =>
                     {

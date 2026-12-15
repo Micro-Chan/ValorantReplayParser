@@ -17,6 +17,31 @@ public sealed class ValorantUtilityEventEnricherTests
     private const uint VysePlayerState = 901;
     private const uint Razorvine = 5000;
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Charges_KeepExplicitZeroAndIgnoreSparseUpdatesAndRepeats(bool signature)
+    {
+        var (enricher, sink) = Create();
+        var name = signature ? "Default__Ability_Wushu_E_Dash_C" : "Default__Ability_Wushu_Q_CycloneBoost_C";
+        enricher.Emit(Spawn(1, 2, 200, name));
+        enricher.Emit(new ValorantActorOwnerObserved(1, 2, 200, new ActorOwnerReferences(Vyse, null, null)));
+        foreach (var amount in new int?[] { 1, null, 1, 0, 1 })
+        {
+            ExportGroupDescriptor descriptor = signature
+                ? new SignatureAbilityResourceComponentDescriptor { AuthResourceAmount = amount ?? 0 }
+                : new EquipmentChargeComponentDescriptor { AuthResourceAmount = amount ?? 0 };
+            descriptor.MarkDecoded(amount.HasValue ? "AuthResourceAmount" : "ChargesBoughtThisRound");
+            enricher.Emit(new ExportGroupReceived(2, 3, 200, 201, 1, false, false, 0,
+                descriptor.Path, descriptor.Kind, descriptor.Categories, 0, 0, null, null, null, 0, 0, true, descriptor, 1, []));
+        }
+
+        var changes = sink.Events.OfType<ValorantAbilityChargesChanged>().ToList();
+        Assert.That(changes.Select(c => c.Previous), Is.EqualTo(new int?[] { null, 1, 0 }));
+        Assert.That(changes.Select(c => c.Remaining), Is.EqualTo(new[] { 1, 0, 1 }));
+        Assert.That(changes[0].Utility.Subject, Is.EqualTo("vyse-puuid"));
+        Assert.That(sink.Events.OfType<ValorantUtilityUsed>(), Is.Empty);
+    }
+
     [Test]
     public void CastSpawn_IsEmittedAtTheEndOfItsPacketWithTheOwnerResolved()
     {

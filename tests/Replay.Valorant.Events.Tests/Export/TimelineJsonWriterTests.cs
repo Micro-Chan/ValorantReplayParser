@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CliReader.Timeline;
 using Replay.Models.Events;
+using Replay.Valorant.Events.Abilities;
 
 namespace Replay.Valorant.Events.Tests.Export;
 
@@ -24,6 +25,16 @@ public sealed class TimelineJsonWriterTests
         var lines = System.Text.Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => JsonDocument.Parse(line).RootElement).ToList();
         var match = lines[0];
+        var charges = lines.Where(line => line.GetProperty("type").GetString() == "ability_charges").ToList();
+        var observations = events.OfType<ValorantAbilityChargesChanged>().ToList();
+        Assert.That(charges, Has.Count.EqualTo(observations.Count).And.Not.Empty);
+        foreach (var (line, observation) in charges.Zip(observations))
+        {
+            Assert.That(line.GetProperty("actor").GetUInt32(), Is.EqualTo(observation.Utility.ActorNetGuid));
+            Assert.That(line.GetProperty("remaining").GetInt32(), Is.EqualTo(observation.Remaining));
+            Assert.That(line.TryGetProperty("previous", out var previous) ? previous.GetInt32() : (int?)null,
+                Is.EqualTo(observation.Previous));
+        }
         var uses = lines.Where(line => line.GetProperty("type").GetString() == "use").ToList();
         Assert.Multiple(() =>
         {

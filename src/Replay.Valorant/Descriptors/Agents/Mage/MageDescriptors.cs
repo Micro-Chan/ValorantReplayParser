@@ -12,6 +12,9 @@ public static class MageDescriptors
         return
         [
             new MageAgentDescriptor(),
+            Equipment("/Game/Characters/Mage/S0/Ability_4/Ability_Mage_4_SplashGrenade.Ability_Mage_4_SplashGrenade_C"),
+            Equipment("/Game/Characters/Mage/S0/Ability_E/Ability_Mage_E_WorldSmoke.Ability_Mage_E_WorldSmoke_C"),
+            Equipment("/Game/Characters/Mage/S0/Ability_Q/Ability_Mage_Q_Wall.Ability_Mage_Q_Wall_C"),
             Projectile("/Game/Characters/Mage/S0/Ability_E/Projectile_Mage_E_WorldSmoke.Projectile_Mage_E_WorldSmoke_C"),
             new MageWallDescriptor(),
             new HighTideWallManagerDescriptor(),
