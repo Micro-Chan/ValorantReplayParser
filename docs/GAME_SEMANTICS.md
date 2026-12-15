@@ -1,5 +1,12 @@
 # Game semantics
 
+## Equipment and perception
+
+See the [coach event guide](COACH.md) for query semantics. Magazine transfer and reload exit are separate.
+Inactivity during reload indicates interruption, including a distinct case after ammunition moved. It cannot
+establish whether the player intended to cancel. Treat missing damage, line of sight and sound emission
+as independent observations. None establishes a player's intent or awareness.
+
 What replay data *means* in game. Every entry says how sure we are. **Confirmed** = the user checked it in the replay
 viewer. **Data** = shown by parser output but not checked by the user. **Unknown** = still open. Never promote an
 entry to Confirmed without the user.

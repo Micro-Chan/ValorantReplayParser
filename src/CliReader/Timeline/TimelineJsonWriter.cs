@@ -26,7 +26,7 @@ namespace CliReader.Timeline;
 /// players by that name. Every event line carries <c>t</c> (replay seconds), <c>round</c>, <c>phase</c>
 /// (<c>buy</c>, <c>live</c>, <c>spike</c>) and <c>clock</c> (the round timer, or the spike timer after a plant).
 /// </summary>
-internal sealed class TimelineJsonWriter
+internal sealed partial class TimelineJsonWriter
 {
     private static readonly JsonWriterOptions WriterOptions = new()
     {
@@ -1206,7 +1206,8 @@ internal sealed class TimelineJsonWriter
     private void Line(string type, float time, Action<Utf8JsonWriter> fields) => WriteObject(json =>
     {
         json.WriteString("type", type);
-        Number(json, "t", time, 2);
+        if (_preciseTime) json.WriteNumber("t", time);
+        else Number(json, "t", time, 2);
         string phase;
         string? clock;
         if (_live is not { } start || time < start)

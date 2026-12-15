@@ -13,6 +13,7 @@ internal static class CliCommandFactory
         root.Subcommands.Add(CreateLogCommand());
         root.Subcommands.Add(CreateExportCommand());
         root.Subcommands.Add(CreateTimelineCommand());
+        root.Subcommands.Add(CreateCoachCommand());
         root.Subcommands.Add(CreateViewerCommand());
         root.SetAction(parseResult => new HelpAction().Invoke(parseResult));
         return root;
@@ -60,6 +61,26 @@ internal static class CliCommandFactory
             using var application = new CliApplication();
             return application.ExportReplay(options);
         });
+        return command;
+    }
+
+    private static Command CreateCoachCommand()
+    {
+        var path = new Argument<FileInfo>("replay-path");
+        var round = new Option<int?>("--round") { Description = "Expand a round into chronological events" };
+        var start = new Option<float?>("--from") { Description = "Window start in absolute replay seconds (requires --round)" };
+        var end = new Option<float?>("--to") { Description = "Window end in absolute replay seconds (requires --round)" };
+        var player = new Option<string>("--player") { Description = "Focus mechanics and contacts on an agent, e.g. Jett A" };
+        var hz = new Option<int>("--hz") { DefaultValueFactory = _ => 16, Description = "Potential contact samples per second (1-128)" };
+        var maps = new Option<DirectoryInfo>("--maps");
+        var output = new Option<FileInfo>("--output", "-o");
+        var command = new Command("coach", "JSONL match index, round or detailed movement window")
+        {
+            path, round, start, end, player, hz, maps, output,
+        };
+        command.SetAction(r => Timeline.TimelineJsonWriter.Coach(r.GetValue(path)!.FullName,
+            r.GetValue(output)?.FullName, r.GetValue(maps)?.FullName ?? DefaultMapsFolder(),
+            r.GetValue(round), r.GetValue(start), r.GetValue(end), r.GetValue(player), r.GetValue(hz)));
         return command;
     }
 

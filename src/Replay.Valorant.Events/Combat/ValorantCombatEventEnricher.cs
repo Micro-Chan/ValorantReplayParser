@@ -21,6 +21,7 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
 {
     private readonly IReplayEventSink _inner;
     private readonly ValorantActorDirectory _actors;
+    private readonly ValorantWeaponTracker _weapons;
     private readonly HashSet<uint> _brokenMapObjects = [];
     private readonly ValorantVitalsTracker _vitals = new();
     private readonly ValorantDuelTracker _duels;
@@ -33,6 +34,7 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
     {
         _inner = inner;
         _actors = new ValorantActorDirectory(netGuidCache);
+        _weapons = new ValorantWeaponTracker(inner, _actors);
         _duels = new ValorantDuelTracker(_vitals.Current);
     }
 
@@ -40,6 +42,7 @@ internal sealed class ValorantCombatEventEnricher : IReplayEventSink
     {
         _inner.Emit(replayEvent);
         _actors.Observe(replayEvent);
+        _weapons.Observe(replayEvent);
         _vitals.SetTime(replayEvent.TimeSeconds);
         if (_duels.HasOpen)
         {

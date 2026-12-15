@@ -4,7 +4,6 @@ using Replay.Valorant.Events.Combat;
 using Replay.Valorant.Events.Movement;
 using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.Events.Vision;
-using Replay.Valorant.Vision;
 using Replay.Valorant.Maps;
 using Replay.Valorant.Maps.Geometry;
 
@@ -24,8 +23,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
     private readonly Dictionary<uint, uint> _teamByPlayerState = [];
     private readonly HashSet<uint> _dead = [];
     private readonly List<Pending> _pending = [];
-    private readonly Dictionary<uint, ValorantSmokeDeployed> _smokes = [];
-    private readonly Dictionary<(uint Manager, int Number), ValorantVisionWall> _walls = [];
+    private readonly ValorantVisionObstacles _vision = new();
     private ValorantMapGeometry? _geometry;
     private bool _mapResolved;
 
@@ -37,6 +35,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
             return;
         }
 
+        _vision.Observe(replayEvent);
         switch (replayEvent)
         {
             case NetGuidExported exported when !_mapResolved && IsLevel(exported.Path):
@@ -48,36 +47,12 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 _moves[move.Player.ActorNetGuid] = move;
                 Advance(move);
                 break;
-            case ValorantSmokeDeployed smoke:
-                _smokes[smoke.Smoke.ActorNetGuid] = smoke;
-                break;
-            case ValorantSmokeEnded ended:
-                _smokes.Remove(ended.Smoke.ActorNetGuid);
-                break;
-            case ValorantWallSegmentAdded segment:
-                Wall(segment.Wall.ActorNetGuid, segment.WallNumber, segment.Info).Add(segment);
-                break;
-            case ValorantWallToggled toggled:
-                Wall(toggled.Wall.ActorNetGuid, toggled.WallNumber, toggled.Info).Add(toggled);
-                break;
-            case ValorantWallRemoved removed:
-                foreach (var ((manager, _), wall) in _walls)
-                {
-                    if (manager == removed.Wall.ActorNetGuid)
-                    {
-                        wall.Remove(removed.TimeSeconds);
-                    }
-                }
-
-                break;
             case ValorantPlayerTeamAssigned team:
                 _teamByPlayerState[team.PlayerStateNetGuid] = team.TeamNetGuid;
                 break;
             case ValorantRoundPhaseChanged { Phase: ValorantRoundPhase.BuyPhaseStarted }:
                 FlushAll();
                 _dead.Clear();
-                _smokes.Clear();
-                _walls.Clear();
                 break;
             case ValorantKill kill when _geometry is not null && kill.Killer is { } killer &&
                                         killer.ActorNetGuid != kill.Victim.ActorNetGuid && // not self-kills (spike, falls)
@@ -103,7 +78,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
     private void Start(ValorantKill kill, ValorantPlayerMovement killerMove, ValorantPlayerMovement victimMove)
     {
         var victimTeam = TeamOf(kill.Victim);
-        var smokes = Obstacles(kill.TimeSeconds);
+        var smokes = _vision.At(kill.TimeSeconds);
         var players = new List<PlayerSight>();
         foreach (var move in _moves.Values)
         {
@@ -164,7 +139,7 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
                 if (_moves.TryGetValue(player.Player.ActorNetGuid, out var mine) && _moves.TryGetValue(killerGuid, out var theirs) &&
                     ValorantSightlines.ViewOffset(mine.Position, mine.CrouchAmount, mine.ViewYaw, mine.ViewPitch, theirs.Position, theirs.CrouchAmount).OnScreen &&
                     ValorantSightlines.Check(
-                        _geometry!, mine.Position, mine.CrouchAmount, theirs.Position, theirs.CrouchAmount, Obstacles(move.TimeSeconds)).Visible)
+                        _geometry!, mine.Position, mine.CrouchAmount, theirs.Position, theirs.CrouchAmount, _vision.At(move.TimeSeconds)).Visible)
                 {
                     player.FirstSawKillerAfter = move.TimeSeconds - pending.Kill.TimeSeconds;
                 }
@@ -201,53 +176,6 @@ internal sealed class ValorantSightlineEventEnricher(IReplayEventSink inner, Val
             pending.Players.Select(p => new ValorantKillSight(
                 p.Player, p.Position, p.SeesKiller, p.SeesVictim, p.FirstSawKillerAfter, p.KillerBlocker,
                 p.HasLineToKiller, p.HasLineToVictim, p.KillerOffCentre, p.KillerSmoke, p.KillerWall)).ToList()));
-
-    /// <summary>
-    /// Smokes up at <paramref name="time"/>, at their size then (growing while they form), and the segments placed by
-    /// then of every wall standing then (<see cref="ValorantVisionWall.StandsAt"/>).
-    /// </summary>
-    private List<ValorantSightObstacle>? Obstacles(float time)
-    {
-        List<ValorantSightObstacle>? spheres = null;
-        foreach (var wall in _walls.Values)
-        {
-            if (!wall.StandsAt(time))
-            {
-                continue;
-            }
-
-            foreach (var segment in wall.Segments.Where(s => s.TimeSeconds <= time))
-            {
-                var (start, end) = segment.Ends;
-                (spheres ??= []).Add(new ValorantSightWall(start, end, segment.Center.Z - WallBelowPointCm,
-                    segment.Center.Z + segment.Info.HeightCm, segment));
-            }
-        }
-
-        foreach (var smoke in _smokes.Values)
-        {
-            var radius = smoke.Info.RadiusAt(time - smoke.TimeSeconds);
-            if (radius > 0)
-            {
-                (spheres ??= []).Add(new ValorantSightSphere(smoke.Location, radius, smoke));
-            }
-        }
-
-        return spheres;
-    }
-
-    private ValorantVisionWall Wall(uint manager, int number, ValorantWallInfo info)
-    {
-        if (!_walls.TryGetValue((manager, number), out var wall))
-        {
-            _walls[(manager, number)] = wall = new ValorantVisionWall(info);
-        }
-
-        return wall;
-    }
-
-    /// <summary>How far a wall reaches below its points (they sit about 1 m above the ground).</summary>
-    private const double WallBelowPointCm = 150;
 
     /// <summary>A post-death form (Clove's Not Dead Yet body) is a separate actor; it is not a living player.</summary>
     private static bool IsDeadForm(ValorantActorRef player) =>

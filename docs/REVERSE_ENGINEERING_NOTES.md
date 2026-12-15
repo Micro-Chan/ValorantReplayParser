@@ -1,5 +1,18 @@
 # Reverse-engineering notes
 
+## Equipment and coach windows (2026-12-16)
+
+Track inventory selection on the character and state on the item actor, which can change owners.
+Read decoded AuthResourceAmount independently on MagazineAmmo and ReserveAmmo. Only the
+EquippableStateMachine object's CurrentState path drives equip and reload transitions.
+In 1bdffde3 R1 item 1706 entered ReloadState at 51.6320 with 5/36, changed to 12/29 at 52.7806
+and reached IdleState at 53.3900. Preserve the transfer even if InactiveState comes next.
+
+Join shot effects to damage by exact replay time, firing player state and equippable actor, independent
+of packet ordering. In 1bdffde3 R1, Fade B matched at 48.6238 and 48.7966, with no match at 48.9451.
+Sort backdated movement before sampling. Apply deaths after same-time shots and before contact checks.
+The shared obstacle tracker handles smoke growth and wall toggles for both kill and interval queries.
+
 Wire-level findings and the techniques that produced them. Verified on 13.10 unless stated.
 
 ## Stable subobjects (why data is "unresolved")

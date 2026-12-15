@@ -1,6 +1,6 @@
 # Project status and handoff
 
-Last updated: 2026-12-15. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+Last updated: 2026-12-16. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
 
@@ -11,6 +11,12 @@ This fork (`Micro-Chan/ValorantReplayParser`, upstream `michel-giehl/ValorantRep
 even when it has no scoreboard effect, and eventually support mechanics coaching (aim, crosshair placement).
 
 ## Where things are
+
+- `feat/coach-investigation` adds [coach queries](COACH.md) for steps 3?6. Verified 17 local match
+  indexes with zero diagnostics, 375 rounds, 2,761 kills and 55,366 resolved shots. The opening rounds
+  agreed with the index for all 1,960 shots, each with a movement sample. Geometry checks included
+  1bdffde3 R1 Fade B and 84e3c0a1 R9 Chamber B. Potential contact is geometric. Actual perception,
+  ordinary minimap updates and isolated accuracy penalties remain unknown.
 
 - `feat/ability-tracking` extends `feat/ability-charges`. The timeline includes action states, inferred shop
   baselines, cooldowns, signature progress and inventories at barrier drop, death and the round result.

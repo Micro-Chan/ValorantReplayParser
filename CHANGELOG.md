@@ -4,6 +4,10 @@
 
 ### Added
 
+- The [coach command](docs/COACH.md) exports JSONL match indexes, rounds and player time windows with
+  sampled visibility, reveal and sound events, movement, aim offsets and shot damage matches.
+- The gameplay stream now exposes `ValorantWeaponChanged` for selection, equip, ammo and reload transitions.
+
 - Spike possession, ground positions, carrier deaths, planting, defusing, checkpoint handoffs and detonations
   in the gameplay event stream and both timelines. Defuses now follow objective messages instead of generic
   interact-key duration. Fixed site decoding when the first plant omits the site argument.

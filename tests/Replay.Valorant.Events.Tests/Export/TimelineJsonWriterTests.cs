@@ -52,7 +52,7 @@ public sealed class TimelineJsonWriterTests
         });
     }
 
-    private static string Fixture(string name)
+    internal static string Fixture(string name)
     {
         var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ValorantReplayParser.sln")))
