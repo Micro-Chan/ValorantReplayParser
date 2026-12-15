@@ -1,5 +1,13 @@
 # Reverse-engineering notes
 
+## Review windows
+
+A sampled contact can close at the exact anchor timestamp because deaths precede contact sampling.
+Keep that preceding interval in the explanation when the closing reason is death. In 8940f8ca R11
+Cypher A's contact with Raze B closed at 1012.9949, the elimination time. A contact that had already
+ended earlier cannot establish a clear line at the elimination. For defuses, repeated releases may
+belong to one objective sequence. Follow the round to resolution and retain each attempt separately.
+
 ## Equipment and coach windows (2026-12-16)
 
 Track inventory selection on the character and state on the item actor, which can change owners.

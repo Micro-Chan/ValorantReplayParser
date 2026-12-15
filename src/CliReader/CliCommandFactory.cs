@@ -74,13 +74,16 @@ internal static class CliCommandFactory
         var hz = new Option<int>("--hz") { DefaultValueFactory = _ => 16, Description = "Potential contact samples per second (1-128)" };
         var maps = new Option<DirectoryInfo>("--maps");
         var output = new Option<FileInfo>("--output", "-o");
+        var investigate = new Option<bool>("--investigate") { Description = "Select and explain replay moments with supporting events" };
+        var limit = new Option<int?>("--limit") { Description = "Maximum investigations (1-25, default 5)" };
         var command = new Command("coach", "JSONL match index, round or detailed movement window")
         {
-            path, round, start, end, player, hz, maps, output,
+            path, round, start, end, player, hz, maps, output, investigate, limit,
         };
         command.SetAction(r => Timeline.TimelineJsonWriter.Coach(r.GetValue(path)!.FullName,
             r.GetValue(output)?.FullName, r.GetValue(maps)?.FullName ?? DefaultMapsFolder(),
-            r.GetValue(round), r.GetValue(start), r.GetValue(end), r.GetValue(player), r.GetValue(hz)));
+            r.GetValue(round), r.GetValue(start), r.GetValue(end), r.GetValue(player), r.GetValue(hz),
+            r.GetValue(investigate), r.GetValue(limit)));
         return command;
     }
 

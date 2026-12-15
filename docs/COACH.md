@@ -21,6 +21,33 @@ dotnet run -c Release --project src/CliReader -- coach match.vrf --round 9 --fro
    shots remain sound sources. Shared timeline events and perception effects remain available.
    Existing timeline rows can summarize later outcomes, so this is a retrospective API.
 
+## Automatic investigations
+
+```sh
+dotnet run -c Release --project src/CliReader -- coach match.vrf --investigate --player "Cypher A" --limit 5 -o review.jsonl
+```
+
+Omit the player to scan both teams. Supply `--round` to restrict the search. The default limit is five,
+with a range of 1 to 25. Time bounds are reserved for follow-up queries. This mode runs locally using
+deterministic rules. It makes no model calls and assigns no performance score.
+
+The match header is followed by an `investigation_index` with candidate counts and zero or more
+`investigation` rows in selection order. Each row includes the focal player, replay and game clocks,
+an explanation, the triggering event under `anchor`, nearby actions under `context` and supporting
+observations under `evidence`. To inspect movement, use the row's round, player and window bounds
+in a normal coach query without `--investigate`.
+
+The search includes objective holds, enemy kills, recorded sensory effects and nonlethal exchanges.
+It favors underrepresented kinds, then different rounds, then interrupted objective holds and trades
+or openings. Earlier events break ties. A three-second exclusion around selected events reduces duplicates.
+The results are a sample. Candidate counts can include related events and do not measure mistake frequency.
+
+The window starts three seconds before the action or exchange and usually ends three seconds after it.
+Defuses follow the first matching attempt through round end, including later attempts by teammates.
+Context may include later outcomes. Shot counts cover the focal player's window through the anchor,
+including shots at other targets. Modeled contact timing is sample-dependent. A player can be blinded
+during geometric contact. The explanation cannot establish their attention, motive or reaction time.
+
 ## Reading the event stream
 
 - Times `t` are replay seconds. Use the query bounds and round number to join rows. The query

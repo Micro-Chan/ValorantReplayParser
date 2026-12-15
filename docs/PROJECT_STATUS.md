@@ -12,7 +12,12 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 ## Where things are
 
-- `feat/coach-investigation` adds [coach queries](COACH.md) for steps 3?6. Verified 17 local match
+- `feat/coach-reviews` adds local [automatic investigations](COACH.md#automatic-investigations).
+  The CLI selects moments and gathers evidence for an AI coach. Explanations use deterministic rules.
+  In 8940f8ca R12 the first Cypher A defuse release at replay 19:40.3 (spike 0:17.6) leads to a
+  second tap, an elimination of Clove B and a completed defuse at replay 19:52.5 (spike 0:05.4).
+
+- `feat/coach-investigation` adds [coach queries](COACH.md) for steps 3 to 6. Verified 17 local match
   indexes with zero diagnostics, 375 rounds, 2,761 kills and 55,366 resolved shots. The opening rounds
   agreed with the index for all 1,960 shots, each with a movement sample. Geometry checks included
   1bdffde3 R1 Fade B and 84e3c0a1 R9 Chamber B. Potential contact is geometric. Actual perception,

@@ -24,12 +24,14 @@ internal sealed partial class TimelineJsonWriter
     }
 
     internal static int Coach(string path, string? output, string? folder, int? number,
-        float? from, float? to, string? focus, int hz)
+        float? from, float? to, string? focus, int hz, bool investigate = false, int? limit = null)
     {
         try
         {
             var detail = from.HasValue || to.HasValue;
-            if (hz is < 1 or > 128 || number is <= 0 || (number is null && (detail || focus != null)) ||
+            if (limit is < 1 or > 25 || (!investigate && limit != null) || (investigate && detail))
+                throw new ArgumentException("Use --limit 1-25 with --investigate. Omit --from and --to during investigation.");
+            if (hz is < 1 or > 128 || number is <= 0 || (number is null && (detail || (focus != null && !investigate))) ||
                 !float.IsFinite(from ?? 0) || !float.IsFinite(to ?? 0) || from < 0 || to < 0 || from > to)
                 throw new ArgumentException("Use a positive round for windows or player focus, ordered nonnegative seconds and 1-128 Hz.");
             if (output != null && (Path.GetFullPath(path).Equals(Path.GetFullPath(output), StringComparison.OrdinalIgnoreCase) ||
@@ -37,7 +39,7 @@ internal sealed partial class TimelineJsonWriter
                 throw new ArgumentException("Choose a separate output file outside the .vrf replay format.");
 
             var events = new List<ReplayEvent>();
-            var maps = number != null && folder != null ? new ValorantMapGeometryLibrary(folder) : null;
+            var maps = (number != null || investigate) && folder != null ? new ValorantMapGeometryLibrary(folder) : null;
             var sink = new ValorantEventEnricher(new Sink(events), maps);
             using var input = File.OpenRead(path);
             var result = new ValorantReplayReader(eventSink: sink).Read(input);
@@ -56,6 +58,11 @@ internal sealed partial class TimelineJsonWriter
             var index = new TimelineJsonWriter(stream, result, events, false);
             index.WriteMatch();
             var shots = ResolveShots(events);
+            if (investigate)
+            {
+                writer.Investigate(stream, round == null ? rounds : [round], focus, limit ?? 5, hz, maps, shots);
+                return 0;
+            }
             if (round == null)
             {
                 index.WriteScoreboard();

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Coach investigations select and explain objective sequences, trades, opening eliminations, utility effects
+  and exchanges. Each review includes both clocks and the event window for follow-up queries.
+
 - The [coach command](docs/COACH.md) exports JSONL match indexes, rounds and player time windows with
   sampled visibility, reveal and sound events, movement, aim offsets and shot damage matches.
 - The gameplay stream now exposes `ValorantWeaponChanged` for selection, equip, ammo and reload transitions.
