@@ -347,17 +347,74 @@ internal sealed class TimelineJsonWriter
                     break;
 
 
+                case ValorantSignatureProgressChanged progress:
+                    Line("signature_progress", progress.TimeSeconds, json =>
+                    {
+                        json.WriteString("player", Name(progress.Utility));
+                        Ability(json, progress.Ability);
+                        json.WriteNumber("actor", progress.Utility.ActorNetGuid);
+                        json.WriteNumber("progress", progress.Progress);
+                    });
+                    break;
+
+                case ValorantAbilityCooldownChanged cooldown:
+                    Line("ability_cooldown", cooldown.TimeSeconds, json =>
+                    {
+                        json.WriteString("player", Name(cooldown.Utility));
+                        Ability(json, cooldown.Ability);
+                        json.WriteNumber("actor", cooldown.Utility.ActorNetGuid);
+                        json.WriteBoolean("active", cooldown.Active);
+                        if (cooldown.Restarted) json.WriteBoolean("restarted", true);
+                        if (cooldown.DurationSeconds is { } seconds) json.WriteNumber("duration", seconds);
+                    });
+                    break;
+
+                case ValorantAbilitySnapshot snapshot:
+                    Line("ability_snapshot", snapshot.TimeSeconds, json =>
+                    {
+                        json.WriteString("player", Name(snapshot.Player));
+                        json.WriteString("agent", snapshot.Player.Agent);
+                        json.WriteString("moment", snapshot.Moment switch
+                        {
+                            ValorantAbilityMoment.BarrierDrop => "barrier_drop",
+                            ValorantAbilityMoment.Death => "death",
+                            _ => "round_end",
+                        });
+                        json.WriteStartArray("abilities");
+                        foreach (var balance in snapshot.Abilities)
+                        {
+                            json.WriteStartObject();
+                            json.WriteString("ability", balance.Ability.Label);
+                            if (balance.Ability.Name == "Devour") json.WriteString("shared_with", "Dismiss (E)");
+                            json.WriteNumber("actor", balance.ActorNetGuid);
+                            if (balance.Remaining is int count) json.WriteNumber("remaining", count);
+                            if (balance.InferredInitialZero) json.WriteBoolean("inferred", true);
+                            if (balance.CooldownActive is bool active) json.WriteBoolean("cooldown_active", active);
+                            if (balance.CooldownStartedAt is float start) Number(json, "cooldown_start", start, 2);
+                            if (balance.CooldownSeconds is double duration) json.WriteNumber("duration", duration);
+                            if (balance.SignatureProgress is int value) json.WriteNumber("signature_progress", value);
+                            if (balance.Fuel is double fuel) json.WriteNumber("fuel", Math.Round(fuel, 4));
+                            json.WriteEndObject();
+                        }
+                        json.WriteEndArray();
+                    });
+                    break;
+
                 case ValorantAbilityChargesChanged charges:
                     Line("ability_charges", charges.TimeSeconds, json =>
                     {
                         Player(json, "player", charges.Utility);
                         Ability(json, charges.Ability);
+                        if (charges.Ability.Name == "Devour") json.WriteString("shared_with", "Dismiss (E)");
                         json.WriteNumber("actor", charges.Utility.ActorNetGuid);
                         if (charges.Previous is int previous)
                         {
                             json.WriteNumber("previous", previous);
                         }
                         json.WriteNumber("remaining", charges.Remaining);
+                        if (charges.InferredInitialZero) json.WriteBoolean("inferred", true);
+                        if (charges.TemporaryChargeGranted) json.WriteBoolean("temporary_grant", true);
+                        if (charges.ChargesBoughtThisRound is int bought) json.WriteNumber("bought_this_round", bought);
                     });
                     break;
 
@@ -1033,6 +1090,7 @@ internal sealed class TimelineJsonWriter
         if (ability is not null)
         {
             json.WriteString("ability", ability.Label);
+            json.WriteString("ability_agent", ability.Agent);
         }
     }
 

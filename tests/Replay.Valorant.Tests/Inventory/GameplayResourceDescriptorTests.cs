@@ -17,6 +17,8 @@ public sealed class GameplayResourceDescriptorTests
         Assert.That(Decode(new ExternalResourceComponentDescriptor(), "ExternalSlot", "04", 8).ByteValue, Is.EqualTo(4));
         Assert.That(Decode(new BlueprintResourceVisualizationDescriptor(), "Ammo", "05000000", 32).Int32Value, Is.EqualTo(5));
         Assert.That(Decode(new AbilityGunAmmoResourceDescriptor(), "AuthResourceAmount", "03000000", 32).Int32Value, Is.EqualTo(3));
+        Assert.That(Decode(new AbilityGunAmmoResourceDescriptor(), "ChargesBoughtThisRound", "02000000", 32).Int32Value, Is.EqualTo(2));
+        Assert.That(Decode(new AbilityGunAmmoResourceDescriptor(), "TotalChargesAllowedToPurchaseThisRound", "08000000", 32).Int32Value, Is.EqualTo(8));
         Assert.That(Decode(new AbilityCooldownComponentDescriptor(), "StartTimeStamp", "0000000000004E40", 64).DoubleValue, Is.EqualTo(60));
     }
 
@@ -37,7 +39,8 @@ public sealed class GameplayResourceDescriptorTests
     {
         var catalog = ValorantDescriptors.CreateCatalog();
         foreach (var name in new[] { "PossessableActorComponent", "Comp_AbilityFuelSystem", "MagazineAmmo",
-                     "ReserveAmmo", "ExternalResource", "Comp_Ability_GunAmmoResourceComponent", "AbilityRadius" })
+                     "ReserveAmmo", "ExternalResource", "Comp_Ability_GunAmmoResourceComponent", "AbilityRadius",
+                     "EquipmentChargeComp", "Comp_Ability_CooldownComponent1", "AbilityCooldownComp" })
         {
             Assert.That(catalog.SubobjectClassPaths.ContainsKey(name), Is.True, name);
             Assert.That(catalog.ExportGroupDescriptors.Any(d => d.Path == catalog.SubobjectClassPaths[name]), Is.True, name);

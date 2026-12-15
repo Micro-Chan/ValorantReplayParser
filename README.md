@@ -274,10 +274,23 @@ dotnet run --project "src\CliReader\CliReader.csproj" -- timeline "C:\path\to\re
   revives, spike, per-player kills, deaths, damage, utility and loadout value, positions at key moments); and a final
   `scoreboard`. `--all` adds `hit`, `ult_points` and `place` (callout region changes).
 
-The JSON timeline also includes `ability_charges` (`ValorantAbilityChargesChanged`). Track `remaining` by
-ability `actor` within a match. The first explicit observation omits `previous`. Until then the count is unknown.
-An update can cover multiple charges, and a purchase, refund or refill can change the count without a cast.
-These counts do not indicate cooldown readiness. Use `timeline --all` for text `CHARGES` lines.
+#### Ability tracking
+
+Use `timeline --json` for the following records. Text `timeline --all` prints them as `CHARGES`, `RECHARGE`,
+`COOLDOWN` and `KIT`. Casts appear as `use` in JSON and `USE` in both text modes.
+
+| JSON type | Meaning |
+| --- | --- |
+| `ability_charges` | `remaining` for one equipment `actor`. First observation omits `previous`. `inferred: true` marks an empty starting item inferred from its purchase allowance. `temporary_grant` and `bought_this_round` report supporting fields when present on a change. |
+| `signature_progress` | Replicated `progress` toward replenishment. Keep it separate from spendable charges. |
+| `ability_cooldown` | `active` follows the game flag. `restarted` marks a new timer while active. `duration` is the replicated setting in seconds when known. The timer may stop early. |
+| `ability_snapshot` | One player's known resources at `barrier_drop`, `death` or `round_end` (round decision, with transition as fallback). Entries can include charges, cooldown state and start time in replay seconds, signature progress and fractional fuel. |
+
+Track resources by actor within a replay. Missing counts and timers are unknown. One change can cover multiple
+charges. A purchase, refund, recall or refill can change the count without a cast. A positive balance does not
+guarantee the player can use the ability. Reyna's Devour counter also pays for ordinary Dismiss (`shared_with`).
+Headhunter counts rounds and Blade Storm counts daggers. For agent swaps in custom matches, `player` remains the
+match roster key. Read `agent` on snapshots and `ability_agent` on actions for the kit in use.
 
 Write a 2D replay page: every player's position (agent minimap icon) and view direction on the minimap, smokes as
 circles at their sight-blocking size, kills, an in-game style kill feed with assists, the spike, the kill and utility

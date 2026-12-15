@@ -360,6 +360,29 @@ points (1.1 s in d7a4a708 R11) is a gap, not wall. Game-file class defaults (rea
 
 ## Ability charges
 
+### Resource and action tracking (2026-12-15)
+
+- Empty starting shop item is an **inference**. Require a new equipment actor in buy phase, same time and packet
+  as its spawn, 57 payload bits, and only a positive `TotalChargesAllowedToPurchaseThisRound` decoded. This
+  excludes longer updates where a parse profile filtered out the count. A later explicit zero clears the inference.
+  In the initial probe 813 of 835 purchase-only first observations next reported 1 or 2 during buy, 22 never
+  reported an amount. The final decoder also includes Shear and Headhunter. Headhunter's gun ammo component
+  exports the same two purchase fields and amount. All 46 observed first explicit Headhunter amounts were 1.
+- Vyse Shear uses `EquipmentChargeComp`, Sova Recon Bolt uses `Comp_Ability_CooldownComponent1`.
+  CooldownActive is sparse. A new StartTimeStamp while active means a restart, but alone cannot start an
+  inactive timer. Store the replay observation time separately from the game world timestamp. Keep duration
+  unknown until sent. Read signature progress from AuthSignatureChargeAmount, never as an extra charge.
+- Blade Storm's `Comp_Wushu_X_DaggerResource` sends `Multicast Update Daggers`, function handle 0.
+  Parameter 0 is DaggersRemaining (Int32). A 9-bit parameter body means zero, a 57-bit body carries the value.
+  In 1bdffde3 R5 the count is 5 at 435.065 s, still 5 at 437.673, then 4, 3, 2, 1 and 0 by 469.924.
+- Action evidence lives in `ValorantAbilityTracker.Action`. Count Updraft's ApplyForceModuleState, Lightspeed's
+  first force state, Jett's actual dash, and the first Blade Storm equip. Devour's UnequipDelay and Dismiss's
+  invulnerability states give separate actions despite their shared resource. Healing Orb uses its observed
+  live 1-to-0 spend. In fddf5e34 Sage B enters EQSState at 855.194, 1233.182 and 1922.492 s, each followed by
+  a Resurrection effect. These are observed mappings, not guarantees for future patches.
+- Take the end inventory on the result event. In 23658ed5 R24 the result is at 2168.84 s but the next buy
+  reset precedes the transition at 2175.83 s. The final round can lack the transition entirely.
+
 2026-12-15 — Both EquipmentCharge and SignatureAbilityResource send sparse deltas. Only read
 `AuthResourceAmount` when `HasDecoded` is true. Track by ability actor across buy phases. In 84e3c0a1,
 Updraft actor 592 goes to 1 at 330.69 s and sends only purchase bookkeeping at 386.59 s.

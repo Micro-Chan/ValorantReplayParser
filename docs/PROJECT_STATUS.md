@@ -12,9 +12,16 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 ## Where things are
 
-- `feat/ability-charges` builds on `feat/timeline-coach`. Explicit charge counts for recognized equipment
-  and signature abilities now reach the event stream and timeline. Counts alone do not create cast events.
-  Initial omitted values, cooldown readiness and cast attribution for actorless abilities remain open.
+- `feat/ability-tracking` extends `feat/ability-charges`. The timeline includes action states, inferred shop
+  baselines, cooldowns, signature progress and inventories at barrier drop, death and the round result.
+  Missing timer durations and missing resources stay unknown. No general readiness prediction.
+  The next requested area is spike interactions, explicitly deferred until a separate request.
+  Release verification on 2026-12-15 passed 3,682 tests with nine optional replay checks skipped. All 17
+  local matches parsed with zero diagnostics. In 375 rounds there were 3,574 snapshots at each of barrier
+  drop and round result, plus 2,761 death snapshots. The custom two-player match is included.
+  All 462 non-buy decreases for Updraft, Lightspeed, High Gear, Pick-Me-Up, Shrouded Step, Healing Orb
+  and Devour matched an action by that player within 0.5 s (including Dismiss for Devour's shared pool).
+  This checks timeline consistency. Healing Orb uses the spend itself, so its match is not independent evidence.
 
 - **Personal fork (2026-12-04):** push to `origin` (the user's fork) as usual; never open pull requests to upstream.
 - Branch `feat/abilities-and-buffs-component` (pushed to origin earlier), on top of upstream `main` (13.10 support):
@@ -103,7 +110,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 1. **Tag abilities with the user** — lookup and `ValorantUtilityUsed` done; settle open questions 7–9, then name
    ability-specific effects (`Buff_Nox_X_Jammed` = Steel Garden disarm, ...) with a `ValorantGameplayEffectKind` where it
-   helps the coach. Abilities with no spawn (Updraft, Lightspeed) need the charge-count signal.
+   helps the coach. Updraft and Lightspeed now use their first movement action state.
 2. ~~Decode teams properly and add a round-result event at the real deciding moment~~ — done.
 3. ~~Decode the map tablets~~ — done (2026-12-04): `ValorantTabletUsed` (opened, marker placed, confirmed with every
    target, cancelled) for Clove, Brimstone (E and X), Tejo (E and X), Miks Waveform and Omen ult; timeline `TABLET`

@@ -23,6 +23,7 @@ public static class WushuDescriptors
 
     public static IReadOnlyList<ClassNetCacheDescriptor> CreateClassNetCacheDescriptors() =>
     [
+        new DaggerClassNetCacheDescriptor(),
         SmokeClassNetCacheDescriptors.CreateMovedToPersistentData(WushuSmokePaths.Ability, 1),
         SmokeClassNetCacheDescriptors.CreateStopProjectile(WushuSmokePaths.Projectile, 3),
         Rpc("/Game/Characters/Wushu/S0/Ability_E/Ability_Wushu_E_Dash.Ability_Wushu_E_Dash_C", MulticastOnItemMovedToPersistentData, 0),

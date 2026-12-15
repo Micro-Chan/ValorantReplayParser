@@ -50,6 +50,17 @@ internal sealed class TimelineRunner
     private static string Vitals(ValorantVitals vitals) => string.Create(CultureInfo.InvariantCulture,
         $"{vitals.Health:0} hp{(vitals.Armor >= 0.5 ? $" + {vitals.Armor:0} armor" : "")}{(vitals.TempHealth >= 0.5 ? $" + {vitals.TempHealth:0} temp" : "")}");
 
+    private static string Balance(ValorantAbilityBalance balance)
+    {
+        var name = balance.Ability.Name == "Devour" ? "Devour/Dismiss" : balance.Ability.Name;
+        var text = new StringBuilder(name).Append(' ').Append(balance.Remaining?.ToString(CultureInfo.InvariantCulture) ?? "?");
+        if (balance.InferredInitialZero) text.Append(" inferred");
+        if (balance.CooldownActive == true) text.Append(" cooling down");
+        if (balance.SignatureProgress is int progress) text.Append(CultureInfo.InvariantCulture, $" progress {progress}");
+        if (balance.Fuel is double fuel) text.Append(CultureInfo.InvariantCulture, $" fuel {fuel:P0}");
+        return text.ToString();
+    }
+
     public int Run(TimelineOptions options)
     {
         var events = new List<ReplayEvent>();
@@ -463,9 +474,26 @@ internal sealed class TimelineRunner
 
                     break;
 
+                case ValorantSignatureProgressChanged progress when includeAll:
+                    output.AppendLine(CultureInfo.InvariantCulture,
+                        $"[{Clock(progress.TimeSeconds)}] RECHARGE {Owner(progress.Utility)} {progress.Ability.Label} progress {progress.Progress}");
+                    break;
+
+                case ValorantAbilityCooldownChanged cooldown when includeAll:
+                    var status = cooldown.Restarted ? "restarted" : cooldown.Active ? "active" : "inactive";
+                    var duration = cooldown.DurationSeconds is double seconds
+                        ? FormattableString.Invariant($" ({seconds:0.##} s)") : "";
+                    output.AppendLine($"[{Clock(cooldown.TimeSeconds)}] COOLDOWN {Owner(cooldown.Utility)} {cooldown.Ability.Label} {status}{duration}");
+                    break;
+
+                case ValorantAbilitySnapshot snapshot when includeAll:
+                    var balances = snapshot.Abilities.Select(Balance);
+                    output.AppendLine($"[{Clock(snapshot.TimeSeconds)}] KIT {Owner(snapshot.Player)} {snapshot.Moment} {string.Join(", ", balances)}");
+                    break;
+
                 case ValorantAbilityChargesChanged charges when includeAll:
                     output.AppendLine(CultureInfo.InvariantCulture,
-                        $"[{Clock(charges.TimeSeconds)}] CHARGES {Owner(charges.Utility)} {charges.Ability.Label} {charges.Previous?.ToString(CultureInfo.InvariantCulture) ?? "?"} -> {charges.Remaining}");
+                        $"[{Clock(charges.TimeSeconds)}] CHARGES {Owner(charges.Utility)} {charges.Ability.Label} {charges.Previous?.ToString(CultureInfo.InvariantCulture) ?? "?"} -> {charges.Remaining}{(charges.InferredInitialZero ? " inferred" : "")}{(charges.TemporaryChargeGranted ? " temporary grant" : "")}");
                     break;
 
                 case ValorantUtilityUsed used:

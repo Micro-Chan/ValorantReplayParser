@@ -4,7 +4,10 @@ using Replay.Models.Events;
 using Replay.Models.Net;
 using Replay.Models.Unreal;
 using Replay.Valorant.Abilities;
+using Replay.Valorant.Descriptors.Agents.Wushu;
 using Replay.Valorant.Events.Abilities;
+using Replay.Valorant.Events.Combat;
+using Replay.Valorant.Events.Rounds;
 using Replay.Valorant.Events.Effects;
 using Replay.Valorant.Events.Ownership;
 using Replay.Valorant.GameState;
@@ -16,6 +19,119 @@ public sealed class ValorantUtilityEventEnricherTests
     private const uint Vyse = 900;
     private const uint VysePlayerState = 901;
     private const uint Razorvine = 5000;
+
+    private static ExportGroupReceived Update(int time, uint actor, ExportGroupDescriptor data, params string[] names)
+    {
+        foreach (var name in names) data.MarkDecoded(name);
+        return new ExportGroupReceived(time, time, actor, actor + 1, 1, false, false, 0,
+            data.Path, data.Kind, data.Categories, 0, 0, null, null, null, 0, 0, true, data, names.Length, []);
+    }
+
+    [Test]
+    public void Inventory_InfersOnlySpawnBaseline_AndFreezesEachSnapshot()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(new ValorantRoundPhaseChanged(0, 0, Vyse, ValorantRoundPhase.BuyPhaseStarted));
+        enricher.Emit(Spawn(1, 1, Razorvine, "Default__Ability_Nox_BarbedWire_C"));
+        enricher.Emit(new ValorantActorOwnerObserved(1, 1, Razorvine, new ActorOwnerReferences(Vyse, null, null)));
+        var limit = new EquipmentChargeComponentDescriptor { TotalChargesAllowedToPurchaseThisRound = 2 };
+        var baseline = Update(1, Razorvine, limit, nameof(limit.TotalChargesAllowedToPurchaseThisRound));
+        enricher.Emit(baseline with { PayloadBits = 105 });
+        Assert.That(sink.Events.OfType<ValorantAbilityChargesChanged>(), Is.Empty);
+        enricher.Emit(baseline with { PayloadBits = 57 });
+        enricher.Emit(Update(2, Razorvine, new EquipmentChargeComponentDescriptor { AuthResourceAmount = 2 }, "AuthResourceAmount"));
+        enricher.Emit(Update(3, Razorvine, limit, nameof(limit.TotalChargesAllowedToPurchaseThisRound)));
+        var live = new ValorantRoundPhaseChanged(4, 4, Vyse, ValorantRoundPhase.RoundLive);
+        enricher.Emit(live);
+        enricher.Emit(live);
+        enricher.Emit(Update(5, Razorvine, new EquipmentChargeComponentDescriptor { AuthResourceAmount = 1 }, "AuthResourceAmount"));
+        var victim = new ValorantActorRef(Vyse, "Nox_PC", "Vyse", true, Vyse, VysePlayerState, "vyse-puuid");
+        var hit = new ValorantDamageDealt(6, 6, victim, null, 100, 100, null, true, null, null, false);
+        enricher.Emit(new ValorantKill(6, 6, victim, null, null, [], hit));
+        enricher.Emit(new ValorantRoundDecided(7, 7, 1, null, null, null, null));
+        enricher.Emit(Update(8, Razorvine, new EquipmentChargeComponentDescriptor(), "AuthResourceAmount"));
+        enricher.Emit(new ValorantRoundPhaseChanged(9, 9, Vyse, ValorantRoundPhase.RoundEnded));
+
+        var changes = sink.Events.OfType<ValorantAbilityChargesChanged>().ToArray();
+        Assert.That(changes.Select(c => c.Remaining), Is.EqualTo(new[] { 0, 2, 1, 0 }));
+        Assert.That(changes.Count(c => c.InferredInitialZero), Is.EqualTo(1));
+        Assert.That(changes[0].InferredInitialZero, Is.True);
+        var snapshots = sink.Events.OfType<ValorantAbilitySnapshot>().ToArray();
+        Assert.That(snapshots.Select(s => s.Moment), Is.EqualTo(new[] { ValorantAbilityMoment.BarrierDrop,
+            ValorantAbilityMoment.Death, ValorantAbilityMoment.RoundEnd }));
+        Assert.That(snapshots.Select(s => s.Abilities.Single().Remaining), Is.EqualTo(new[] { 2, 1, 1 }));
+    }
+
+    [Test]
+    public void Cooldown_TimestampAloneCannotActivate_AndRestartPreservesDuration()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(1, 1, 200, "Default__Ability_Nox_FlashTrap_C"));
+        enricher.Emit(Update(2, 200, new AbilityCooldownComponentDescriptor { StartTimeStamp = 12 }, "StartTimeStamp"));
+        enricher.Emit(Update(3, 200, new AbilityCooldownComponentDescriptor
+        {
+            CooldownActive = true, CooldownSeconds = 20, StartTimeStamp = 13,
+        }, "CooldownActive", "CooldownSeconds", "StartTimeStamp"));
+        enricher.Emit(Update(4, 200, new AbilityCooldownComponentDescriptor { StartTimeStamp = 13 }, "StartTimeStamp"));
+        enricher.Emit(Update(5, 200, new AbilityCooldownComponentDescriptor { StartTimeStamp = 15 }, "StartTimeStamp"));
+        enricher.Emit(Update(6, 200, new AbilityCooldownComponentDescriptor(), "CooldownActive"));
+        var events = sink.Events.OfType<ValorantAbilityCooldownChanged>().ToArray();
+        Assert.That(events.Select(c => c.TimeSeconds), Is.EqualTo(new[] { 3, 5, 6 }));
+        Assert.That(events[1].DurationSeconds, Is.EqualTo(20));
+        Assert.That(events[1].Restarted, Is.True);
+        Assert.That(events[2].Active, Is.False);
+    }
+
+    [TestCase("Wushu_E_Dash", "Prime_Priming", "State_Dashing", "Tailwind")]
+    [TestCase("Wushu_Q_CycloneBoost", "BoostIdleState", "ApplyForceModuleState", "Updraft")]
+    [TestCase("Terra_Q_DoubleDash", "DoubleDash_Second_ForceModuleState", "DoubleDash_First_ForceModuleState", "Lightspeed")]
+    [TestCase("Vampire_E_Escape", "UnequipDelay", "InvulnOnlyBuff", "Dismiss")]
+    public void ActionStates_OnlyCountCommittedAction(string asset, string ignored, string committed, string ability)
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(1, 1, 200, $"Default__Ability_{asset}_C"));
+        foreach (var name in new[] { ignored, committed })
+            enricher.Emit(Update(2, 200, new EquippableStateMachineComponentDescriptor
+                { CurrentState = new NetObjectReference(44, name) }, "CurrentState"));
+        Assert.That(sink.Events.OfType<ValorantUtilityUsed>().Single().Ability.Name, Is.EqualTo(ability));
+    }
+
+    [Test]
+    public void BladeStorm_CountsRefillsAndEmptyRpc_WithoutRecasting()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(1, 1, 200, "Default__Ability_Wushu_X_Dagger_Production_C"));
+        foreach (var (bits, amount) in new[] { (57, 5), (57, 4), (57, 5), (57, -1), (9, 0), (9, 0) })
+        {
+            var data = new DaggerParameters();
+            if (amount > 0)
+            {
+                data.DaggersRemaining = amount;
+                data.MarkDecoded(nameof(data.DaggersRemaining));
+            }
+            enricher.Emit(new RpcReceived(2, 2, 200, 201, 1, DaggerParameters.Component, DaggerParameters.Function,
+                data.Path, 0, ExportCategory.Ability, bits, bits, true, data, data.DecodedProperties.Count, []));
+        }
+        Assert.That(sink.Events.OfType<ValorantAbilityChargesChanged>().Select(c => c.Remaining),
+            Is.EqualTo(new[] { 5, 4, 5, 0 }));
+        Assert.That(sink.Events.OfType<ValorantUtilityUsed>(), Is.Empty);
+    }
+
+    [Test]
+    public void SignatureProgress_DoesNotAddToTemporaryRefill()
+    {
+        var (enricher, sink) = Create();
+        enricher.Emit(Spawn(1, 1, 200, "Default__Ability_Wushu_E_Dash_C"));
+        enricher.Emit(Update(2, 200, new SignatureAbilityResourceComponentDescriptor
+            { AuthSignatureChargeAmount = 1 }, "AuthSignatureChargeAmount"));
+        enricher.Emit(Update(3, 200, new SignatureAbilityResourceComponentDescriptor
+            { AuthResourceAmount = 1, CurrentTemporaryCharges = 1 },
+            "AuthSignatureChargeAmount", "AuthResourceAmount", "CurrentTemporaryCharges"));
+        Assert.That(sink.Events.OfType<ValorantSignatureProgressChanged>().Select(e => e.Progress), Is.EqualTo(new[] { 1, 0 }));
+        var refill = sink.Events.OfType<ValorantAbilityChargesChanged>().Single();
+        Assert.That(refill.Remaining, Is.EqualTo(1));
+        Assert.That(refill.TemporaryChargeGranted, Is.True);
+    }
 
     [TestCase(false)]
     [TestCase(true)]

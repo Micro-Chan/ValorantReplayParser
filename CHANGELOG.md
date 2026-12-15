@@ -4,6 +4,10 @@
 
 ### Added
 
+- Ability inventories at barrier drop, death and round decision, with marked starting estimates, signature progress,
+  cooldown transitions, temporary grants and sampled fuel. Added Shear, Recon Bolt cooldowns, Headhunter rounds and
+  Blade Storm dagger counts. Ability actions now include movement skills, heals and ultimates without cast actors.
+
 - Ability charge observations and changes from equipment and signature resources. Available as
   `ValorantAbilityChargesChanged`, JSON `ability_charges` and text `CHARGES` with `--all`.
 

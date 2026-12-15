@@ -27,8 +27,15 @@ How abilities show up (Data, all ten 13.10 matches):
 - Each use spawns its own actor (projectile, trap, smoke) with the owner resolved in the same packet: that spawn is
   the cast moment (`ValorantUtilityUsed`). Utility with no effect on anyone is visible this way (trips, cameras, Shear).
 - `Ability_*` actors spawn once per half (or per life for passives / Clove's post-death kit), not per use.
-- Not visible yet (no spawn, no effect): Jett Updraft, Waylay Lightspeed, Yoru Dimensional Drift activation, Jett
-  Blade Storm (only its dagger damage). Candidate signal: ability charge counts (`EquipmentCharge`).
+- **Replay evidence, 2026-12-15.** Updraft, Lightspeed, Dimensional Drift and Blade Storm expose action states.
+  In 1bdffde3 Jett A spends Tailwind at 51.17 s but dashes at 54.38 s. Across 17 files, 436 primes and 337
+  dashes. A prime alone is not a dash. Count the first leg of Lightspeed and the first equip of Blade Storm once.
+- Reyna's Devour is the shared counter. In 1bdffde3 at 380.58 s Dismiss enters `InvulnOnlyBuff` and the
+  Devour amount falls to one. Empress Dismiss at 1044.40 s enters `InvisAndInvulnBuff` without that spend.
+  Count Devour from its own action state. Do not treat every counter decrease as a heal.
+- Cooldowns can coexist with another available charge. Clove A's Ruse in 1bdffde3 starts a cooldown at
+  49.49 s with one charge left. At 163.14 s a temporary charge arrives and the running timer restarts.
+  Snapshot values describe recorded resources, not whether targeting or activation would succeed.
 
 Ability names and keys. Hush: names and behaviour stated by the user; the asset-to-ability mapping is Data. Veto: from
 launch guides (web). Others: Data (names from general game knowledge), **awaiting the user's check**. No replays yet for

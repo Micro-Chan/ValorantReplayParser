@@ -2,7 +2,6 @@ using Replay.Encoding.Net;
 using Replay.Models.Events;
 using Replay.Valorant.Abilities;
 using Replay.Valorant.Events.Effects;
-using Replay.Valorant.GameState;
 
 namespace Replay.Valorant.Events.Abilities;
 
@@ -15,8 +14,8 @@ namespace Replay.Valorant.Events.Abilities;
 /// Some cast actors never name an owner (Miks's Bassquake, Harbor's Reckoning, KAY/O's NULL/cmd). Their caster is
 /// taken from an effect of the same ability that starts within <see cref="CastMatchSeconds"/> with a player as
 /// instigator (the cast buff on the caster; KAY/O's effects come 1.1–1.3 s after NULL/cmd), so such a use is emitted
-/// up to that long after it happened. Abilities that spawn no actor at all are taken from the effect they put on the
-/// caster (<see cref="UseEffects"/>).
+/// up to that long after it happened. For abilities without a cast actor, see <see cref="UseEffects"/> and
+/// <see cref="ValorantAbilityTracker"/>.
 /// </remarks>
 internal sealed class ValorantUtilityEventEnricher : IReplayEventSink
 {
@@ -34,7 +33,7 @@ internal sealed class ValorantUtilityEventEnricher : IReplayEventSink
 
     private readonly IReplayEventSink _inner;
     private readonly ValorantActorDirectory _actors;
-    private readonly Dictionary<uint, int> _charges = [];
+    private readonly ValorantAbilityTracker _tracker;
     private readonly List<(ActorSpawned Spawned, ValorantAbilityObject Object)> _pending = [];
     private readonly List<ValorantUtilityUsed> _unowned = [];
     private readonly List<(float Time, ValorantAbility Ability, ValorantActorRef Caster)> _recentCasters = [];
@@ -44,6 +43,7 @@ internal sealed class ValorantUtilityEventEnricher : IReplayEventSink
     {
         _inner = inner;
         _actors = new ValorantActorDirectory(netGuidCache);
+        _tracker = new ValorantAbilityTracker(inner, _actors);
     }
 
     public void Emit(ReplayEvent replayEvent)
@@ -58,26 +58,7 @@ internal sealed class ValorantUtilityEventEnricher : IReplayEventSink
         ExpireUnowned(replayEvent.TimeSeconds);
         _actors.Observe(replayEvent);
         _inner.Emit(replayEvent);
-        if (replayEvent is ExportGroupReceived export)
-        {
-            // Sparse deltas: a purchase-limit or signature-progress update may omit the count.
-            int? amount = export.Payload switch
-            {
-                EquipmentChargeComponentDescriptor c when c.HasDecoded(nameof(c.AuthResourceAmount)) => c.AuthResourceAmount,
-                SignatureAbilityResourceComponentDescriptor c when c.HasDecoded(nameof(c.AuthResourceAmount)) => c.AuthResourceAmount,
-                _ => null,
-            };
-            if (amount is int count && ValorantAbilities.Find(_actors.GetClassName(export.ActorNetGuid)) is { } ability)
-            {
-                int? previous = _charges.TryGetValue(export.ActorNetGuid, out var last) ? last : null;
-                if (previous != count)
-                {
-                    _charges[export.ActorNetGuid] = count;
-                    _inner.Emit(new ValorantAbilityChargesChanged(export.TimeSeconds, export.PacketId,
-                        _actors.Describe(export.ActorNetGuid), ability, previous, count));
-                }
-            }
-        }
+        _tracker.Observe(replayEvent);
 
         if (replayEvent is ActorSpawned spawned &&
             ValorantAbilities.FindObject(_actors.GetClassName(spawned.ActorNetGuid)) is { Role: ValorantAbilityObjectRole.Cast } utility)

@@ -20,6 +20,15 @@ public sealed class AbilityFuelComponentDescriptor : ExportGroupDescriptor<Abili
 public sealed class AbilityGunAmmoResourceDescriptor : ResourceComponentDescriptor<AbilityGunAmmoResourceDescriptor>
 {
     public override string Path => "/Game/Characters/Components/Comp_Ability_GunAmmoResourceComponent.Comp_Ability_GunAmmoResourceComponent_C";
+    public int ChargesBoughtThisRound { get; set; }
+    public int TotalChargesAllowedToPurchaseThisRound { get; set; }
+
+    protected override void Configure()
+    {
+        base.Configure();
+        AddProperty(x => x.ChargesBoughtThisRound).Int32();
+        AddProperty(x => x.TotalChargesAllowedToPurchaseThisRound).Int32();
+    }
 }
 public sealed class ExternalResourceComponentDescriptor : ExportGroupDescriptor<ExternalResourceComponentDescriptor>
 {

@@ -75,7 +75,11 @@ public static class ValorantDescriptors
         catalog.AddSubobjectClassPath("BlueprintResourceVisualization", new BlueprintResourceVisualizationDescriptor().Path);
         catalog.AddSubobjectClassPath("Comp_Ability_GunAmmoResourceComponent", new AbilityGunAmmoResourceDescriptor().Path);
         catalog.AddSubobjectClassPath("Comp_Ability_CooldownComponent", new AbilityCooldownComponentDescriptor().Path);
+        catalog.AddSubobjectClassPath("Comp_Ability_CooldownComponent1", new AbilityCooldownComponentDescriptor().Path);
+        catalog.AddSubobjectClassPath("AbilityCooldownComp", new AbilityCooldownComponentDescriptor().Path);
+        catalog.AddSubobjectClassPath("Comp_Wushu_X_DaggerResource", DaggerParameters.Component);
         catalog.AddSubobjectClassPath("EquipmentCharge", new EquipmentChargeComponentDescriptor().Path);
+        catalog.AddSubobjectClassPath("EquipmentChargeComp", new EquipmentChargeComponentDescriptor().Path);
         catalog.AddSubobjectClassPath("SignatureAbilityResource", new SignatureAbilityResourceComponentDescriptor().Path);
         catalog.AddSubobjectClassPath("ExternalResource", new ExternalResourceComponentDescriptor().Path);
         catalog.AddSubobjectClassPath("MagazineAmmo", new AmmoComponentDescriptor().Path);
