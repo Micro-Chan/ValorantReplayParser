@@ -12,6 +12,13 @@ internal static class CoachTools
     private const string Page = "cursor limit";
     private static readonly Tool[] Tools =
     [
+        new("digest", "Compact timeline. Retains team kills and objective context with player focus.", "round", "player from to types " + Page),
+        new("inventory", "Opening balances, uses and first-death balances.", "player", "round ability " + Page),
+        new("patterns", "Same account and agent across locally indexed matches, by round side.", "player", "ability " + Page),
+        new("intervals", "Compress consecutive directional sight samples by status.", "round player target from to", "hz " + Page),
+        new("shots", "Compact paired shots with contact and matched player damage.", "round player target", "from to " + Page),
+        new("visual", "First call attaches a PNG. Repeated requests return facts only.", "round t player view"),
+        new("recall", "Reuse structured image findings without pixels.", "frame"),
         new("overview", "Map, roster, diagnostics and round time bounds."),
         new("scoreboard", "Final scoreboard if available."),
         new("brief", "Compact player perspective and timestamps across rounds.", "player", "round " + Page),
@@ -32,6 +39,7 @@ internal static class CoachTools
 
     private static object Property(string key) => key switch
     {
+        "ability" or "frame" => new { type = "string" },
         "player" or "target" => new { type = "string", description = "Label from overview, including team suffix" },
         "round" => new { type = "integer", minimum = 1 },
         "t" or "from" or "to" => new { type = "number", minimum = 0, description = "Absolute replay seconds" },

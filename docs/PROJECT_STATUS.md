@@ -12,6 +12,7 @@ even when it has no scoreboard effect, and eventually support mechanics coaching
 
 ## Where things are
 
+- `feat/coach-evidence` adds compact summaries, frame reuse and cross-match patterns. The Lotus trial reduced three groups of raw JSON responses from 130,122 to 7,723 proxy tokens (o200k_base). Release tests passed 3,706 with nine skipped.
 - `feat/coach-api` provides the [local evidence API](COACH_API.md). The host supplies a replay path
   and reads the tool catalog over standard I/O. Replay indexes persist per CLI build. Geometry loads
   lazily and render responses include PNG bytes encoded as base64. No model or provider integration.

@@ -7,7 +7,8 @@
 
 For repeated offline queries, launch `dotnet src/CliReader/bin/Release/net10.0/CliReader.dll coach-api match.vrf`
 after a Release build. Send `{"method":"tools"}` on stdin to discover the [local replay API](docs/COACH_API.md).
-It supports compact player briefs, paged event windows, 3D sight tests and PNG reconstructions without a model account.
+Use the same cache directory across matches for player patterns. The [low-token review path](docs/COACH_API.md#low-token-review-path)
+summarizes round events and reuses visual findings within a session. The API also supports compact player briefs, paged event windows, 3D sight tests and PNG reconstructions without a model account.
 
 Run `dotnet run -c Release --project src/CliReader -- coach match.vrf --investigate` to review five
 moments with replay timestamps, explanations and supporting events. Add `--player "Cypher A"` to focus on one player.

@@ -96,6 +96,59 @@ public sealed class CoachApiTests
     }
 
     [Test]
+    public void PatternsJoinAcrossTeamSwapsButExcludeDuplicatesOtherAccountsAndUnknownBalances()
+    {
+        PlayerRound RoundWith(int n, int? start, int? death, float[] uses, string side = "attack") =>
+            new(n, side, 12, false, false, true, [new("Cage", start, death, uses)]);
+        var a = new PlayerProfile("private", "Cypher A", "Cypher",
+            [RoundWith(1, 2, 2, []), RoundWith(2, 2, 2, [10]), RoundWith(3, null, 2, []),
+             RoundWith(4, 2, null, []), RoundWith(5, 0, 0, []), RoundWith(6, 1, 1, [], "defense")]);
+        var b = a with { Label = "Cypher B", Rounds = [RoundWith(1, 1, 1, [])] };
+        var first = new MatchProfile("one", "Lotus", [a]);
+        var rows = MatchProfile.Compare([
+            ("111111111111", first), ("222222222222", first),
+            ("333333333333", new("two", "Bind", [b, a with { Key = "someone" }])),
+            ("444444444444", new("three", "Haven", [a with { Agent = "Chamber" }]))], a, "Cage");
+        var result = JsonSerializer.SerializeToElement(rows);
+        Assert.That(result.GetArrayLength(), Is.EqualTo(2));
+        Assert.That(result[0].GetProperty("eligible_deaths").GetInt32(), Is.EqualTo(3));
+        Assert.That(result[0].GetProperty("observed").GetInt32(), Is.EqualTo(2));
+        Assert.That(result[0].GetProperty("by_start")[0].GetProperty("observed").GetInt32(), Is.EqualTo(1));
+        Assert.That(result[0].GetProperty("repeated").GetBoolean(), Is.True);
+        Assert.That(result[1].GetProperty("repeated").GetBoolean(), Is.False);
+        Assert.That(result.ToString(), Does.Not.Contain("private"));
+    }
+
+    [Test]
+    public void DigestKeepsTeamContextAndDropsUnrelatedUtility()
+    {
+        var round = Round(JsonSerializer.Deserialize<JsonElement[]>("""
+            [
+              {"type":"kill","t":1,"killer":"Jett B","victim":"Sage A","fight":{"details":1}},
+              {"type":"use","t":2,"player":"Sage B","ability":"Slow"},
+              {"type":"utility_effect","t":3,"player":"Sage B","target":"Astra A","outcome":"slowed"}
+            ]
+            """)!);
+        var result = JsonSerializer.SerializeToElement(CoachEvidence.Digest(round, 1, 3, "Astra A", null));
+        Assert.That(result.GetArrayLength(), Is.EqualTo(2));
+        Assert.That(result.ToString(), Does.Not.Contain("details").And.Contain("slowed"));
+    }
+
+    [Test]
+    public void IntervalCompressionPreservesGapsAndUnknownGeometry()
+    {
+        var r = new CoachRound(new(1, 0, 1, 10, null, null, 0),
+            new([], [], new([], [], [], [], [])), new()
+            {
+                ["Astra A"] = [Pose(1), Pose(2), Pose(3)],
+                ["Sage B"] = [Pose(1, 1000), Pose(3, 1000)],
+            });
+        var intervals = CoachEvidence.Intervals(r, null, "Astra A", "Sage B", 1, 3, 4).ToArray();
+        Assert.That(intervals.Select(x => x.Status), Is.EqualTo(new[] { "unknown_geometry", "missing_pose", "unknown_geometry" }));
+        Assert.That(intervals.Sum(x => x.Samples), Is.EqualTo(9));
+    }
+
+    [Test]
     public void ProjectionAndRenderingPreserveUnknownAndOccludedSight()
     {
         var scene = new Scene(1, new() { ["Astra A"] = Pose(1), ["Sage B"] = Pose(1, 1000) }, [], null);
@@ -112,10 +165,18 @@ public sealed class CoachApiTests
         var rays = scene.Cone("Astra A", 24).ToArray();
         Assert.That(rays[12].DistanceCm, Is.InRange(400d, 403d));
         Assert.That(rays[0].DistanceCm, Is.EqualTo(30000));
+        var memory = new VisualMemory();
+        var first = JsonSerializer.SerializeToElement(memory.Capture(scene, 1, "Astra A", "pov"));
+        var again = JsonSerializer.SerializeToElement(memory.Capture(scene, 1, "Astra A", "pov"));
+        var id = first.GetProperty("facts").GetProperty("frame").GetString()!;
+        Assert.That(first.TryGetProperty("attachment", out _), Is.True);
+        Assert.That(again.TryGetProperty("attachment", out _), Is.False);
+        Assert.That(again.GetProperty("facts").ToString(), Is.EqualTo(JsonSerializer.Serialize(memory.Recall(id))));
+        Assert.Throws<ArgumentException>(() => new VisualMemory().Recall(id));
         var image = JsonSerializer.SerializeToElement(CoachRenderer.Render(scene, "Astra A", "pov"));
-        Assert.That(image.GetProperty("markers").GetArrayLength(), Is.Zero);
-        Assert.That(image.GetProperty("base64").GetString(), Does.StartWith("iVBORw0KGgo"));
+        Assert.That(image.GetProperty("Markers").GetArrayLength(), Is.Zero);
+        Assert.That(image.GetProperty("Base64").GetString(), Does.StartWith("iVBORw0KGgo"));
         var map = JsonSerializer.SerializeToElement(CoachRenderer.Render(scene, "Astra A", "overhead"));
-        Assert.That(map.GetProperty("markers").GetArrayLength(), Is.EqualTo(2));
+        Assert.That(map.GetProperty("Markers").GetArrayLength(), Is.EqualTo(2));
     }
 }

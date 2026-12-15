@@ -8,6 +8,7 @@ namespace CliReader.Timeline;
 /// <summary>One local JSON request per line. Replay and cache paths are fixed by the host at startup.</summary>
 internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? maps)
 {
+    private readonly VisualMemory _visuals = new();
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -17,7 +18,8 @@ internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? map
 
     internal sealed record Request(string Method, string? Id = null, int? Round = null, string? Player = null,
         string? Target = null, float? T = null, float? From = null, float? To = null, string[]? Types = null,
-        int Limit = 20, int Cursor = 0, int Hz = 16, double[]? Point = null, string? View = null);
+        int Limit = 20, int Cursor = 0, int Hz = 16, double[]? Point = null, string? View = null,
+        string? Frame = null, string? Ability = null);
 
     internal static int Run(string path, string? folder, string? cache)
     {
@@ -46,6 +48,10 @@ internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? map
             using var request = JsonDocument.Parse(line);
             CoachTools.Validate(request.RootElement, q.Method);
             return JsonSerializer.Serialize(new { id, result = Query(q) }, Json);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return JsonSerializer.Serialize(new { id, error = "Could not read local evidence. Check the cache and map files." }, Json);
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
         {
@@ -83,8 +89,20 @@ internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? map
                     scope = "retrospective", paging = "cursor, limit (1-100), next=null ends list",
                     methods = CoachTools.Describe(),
                 };
+            case "recall":
+                return _visuals.Recall(q.Frame!);
+            case "patterns":
+            case "inventory":
+                var label = Player(focus);
+                var profile = store.Profile.Players.SingleOrDefault(p => p.Label == label)
+                    ?? throw new ArgumentException("No unambiguous account identity.");
+                if (q.Method == "patterns")
+                    return Page(MatchProfile.Compare(store.History(), profile, q.Ability), q);
+                return Page(profile.Rounds.Where(r => q.Round == null || r.Round == q.Round)
+                    .Select(r => new { r.Round, r.Side, r.Death, charges = r.Charges.Where(c => q.Ability == null ||
+                        c.Ability.Equals(q.Ability, StringComparison.OrdinalIgnoreCase)) }), q);
             case "overview":
-                return new { index.Map, index.Diagnostics, index.Players, index.Rounds };
+                return new { match = store.FileId[..12], index.Map, index.Diagnostics, index.Players, index.Rounds };
             case "scoreboard":
                 return index.Scoreboard;
             case "brief":
@@ -116,23 +134,26 @@ internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? map
         bool Inside(float time) => float.IsFinite(time) && time >= round.Info.Start && time <= round.Info.End;
         if (!Inside(start) || !Inside(end) || start > end) throw new ArgumentException("Window outside round or reversed.");
         if (q.Method == "catalog") return round.Catalog();
+        if (q.Method == "digest") return Page(CoachEvidence.Digest(round, start, end, focus, q.Types), q);
         if (q.Method == "events") return Page(round.Events(start, end, focus, q.Types), q);
         if (q.Method == "movement") return Page(round.Movement(Player(focus), start, end), q);
-        var t = q.T ?? (q.Method is "history" or "exchange" ? start : throw new ArgumentException("Specify t."));
+        var t = q.T ?? (q.Method is "history" or "exchange" or "shots" or "intervals" ? start : throw new ArgumentException("Specify t."));
         if (!Inside(t)) throw new ArgumentException("Time outside round.");
         if (q.Method == "state") return round.PlayerState(Player(focus), t);
         var map = index.Level == null ? null : maps?.Get(index.Level);
-        if (q.Method == "exchange")
+        if (q.Method is "exchange" or "shots")
         {
             if (Player(focus) == Player(q.Target)) throw new ArgumentException("Choose another target.");
-            return Page(round.Exchange(Player(focus), Player(q.Target), start, end, map), q);
+            return Page(round.Exchange(Player(focus), Player(q.Target), start, end, map, q.Method == "shots"), q);
         }
-        if (q.Method == "history")
+        if (q.Method is "history" or "intervals")
         {
             if (q.From == null || q.To == null) throw new ArgumentException("Specify from and to.");
             var observer = Player(focus);
             var target = Player(q.Target);
             if (observer == target) throw new ArgumentException("Choose another target.");
+            if (q.Method == "intervals")
+                return Page(CoachEvidence.Intervals(round, map, observer, target, start, end, q.Hz), q);
             IEnumerable<object> Samples()
             {
                 for (int i = 0; start + i / (float)q.Hz <= end; i++)
@@ -157,6 +178,7 @@ internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? map
             "project" when q.Point is [var x, var y, var z] && q.Point.All(v => double.IsFinite(v) && Math.Abs(v) <= 1e7)
                 => frame.Project(frame.Require(name), new FVector(x, y, z)),
             "cone" => frame.Cone(name, 24),
+            "visual" => _visuals.Capture(frame, round.Info.Round, name, q.View!),
             "render" => CoachRenderer.Render(frame, name, q.View),
             _ => throw new ArgumentException("Unknown method or invalid parameters. See tools."),
         };

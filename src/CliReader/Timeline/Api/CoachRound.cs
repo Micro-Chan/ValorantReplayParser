@@ -68,7 +68,7 @@ internal sealed class CoachRound(RoundInfo info, RoundData data, Dictionary<stri
 
     public object Catalog() => data.Events.GroupBy(e => Field(e, "type")!).ToDictionary(g => g.Key, g => g.Count());
 
-    public IEnumerable<object> Exchange(string player, string target, float start, float end, ValorantMapGeometry? map)
+    public IEnumerable<object> Exchange(string player, string target, float start, float end, ValorantMapGeometry? map, bool compact = false)
     {
         foreach (var e in data.Events)
         {
@@ -80,13 +80,24 @@ internal sealed class CoachRound(RoundInfo info, RoundData data, Dictionary<stri
             // Evaluate the last live pose when a shot and a death share the same replay timestamp.
             var frame = Frame(t, map, beforeDeaths: true);
             var pose = frame.Players.GetValueOrDefault(shooter);
+            var sight = frame.Players.ContainsKey(shooter) && frame.Players.ContainsKey(opponent)
+                ? frame.Sight(shooter, opponent) : null;
+            if (compact)
+            {
+                yield return new
+                {
+                    t, shooter, outcome = Field(e, "outcome"), contact = sight?.PotentialContact,
+                    victims = e.GetProperty("hits").EnumerateArray()
+                        .Where(h => h.GetProperty("is_player_character").GetBoolean()).Select(h => Field(h, "victim")),
+                };
+                continue;
+            }
             yield return new
             {
                 t, shooter, opponent, weapon = Field(e, "weapon"), outcome = Field(e, "outcome"),
                 hits = e.GetProperty("hits"), ammo = e.GetProperty("ammo_remaining"),
                 speed_cm_s = pose.Velocity is { } v ? Math.Sqrt(v.X * v.X + v.Y * v.Y) : (double?)null,
-                sight = frame.Players.ContainsKey(shooter) && frame.Players.ContainsKey(opponent)
-                    ? frame.Sight(shooter, opponent) : null,
+                sight,
             };
         }
     }

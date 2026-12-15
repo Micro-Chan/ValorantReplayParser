@@ -495,3 +495,7 @@ were the user running along with the blasts. Published (2026-12-04): 60 damage p
 16 segments of 0.25 s ([Neuralboost](https://neuralboost.gg/blog/valorant-tejo-guide-guided-salvo-armageddon-and-the-195-damage-missile)),
 max deploy distance 52.5 m and 9 ult points (VALORANT wiki). Replay agrees: in R14 1:39.6 (replay 19:34) the
 second point was 6.3 m away and blasts still ran past it.
+
+## Coach evidence, 2026-12-16
+
+A retained charge observation requires a known positive opening balance, the same balance at first live death and no recorded cast between barrier drop and that death. Review placement and timing before drawing a coaching conclusion. Group by round side and opening quantity.

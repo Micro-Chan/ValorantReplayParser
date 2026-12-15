@@ -34,14 +34,34 @@ internal sealed class CoachStore : IDisposable
     private readonly ZipArchive _zip;
     public MatchIndex Index { get; }
     private CoachRound? _loaded;
+    private readonly string _folder;
+    public string FileId { get; }
+    public MatchProfile Profile { get; }
+
+    public IEnumerable<(string FileId, MatchProfile Profile)> History()
+    {
+        yield return (FileId, Profile);
+        foreach (var path in Directory.EnumerateFiles(_folder, "*.zip").OrderByDescending(File.GetLastWriteTimeUtc))
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            if (name.Length != 101 || name[64] != '-' || name.StartsWith(FileId, StringComparison.Ordinal) ||
+                !Guid.TryParse(name[65..], out _) || !name[..64].All(Uri.IsHexDigit)) continue;
+            using var archive = ZipFile.OpenRead(path);
+            if (archive.GetEntry(MatchProfile.Entry) is not { } entry) continue;
+            using var data = entry.Open();
+            yield return (name[..64], JsonSerializer.Deserialize<MatchProfile>(data)!);
+        }
+    }
 
     public CoachStore(string path, string? folder)
     {
         folder ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "ValorantReplayParser", "coach");
         Directory.CreateDirectory(folder);
+        _folder = folder;
         using var input = File.OpenRead(path);
         var hash = Convert.ToHexString(SHA256.HashData(input));
+        FileId = hash;
         var version = typeof(CoachStore).Module.ModuleVersionId;
         var file = Path.Combine(folder, $"{hash}-{version}.zip");
         if (!File.Exists(file))
@@ -58,7 +78,11 @@ internal sealed class CoachStore : IDisposable
             finally { File.Delete(temp); }
         }
         _zip = ZipFile.OpenRead(file);
-        try { Index = Read<MatchIndex>("index"); }
+        try
+        {
+            Index = Read<MatchIndex>("index");
+            Profile = Read<MatchProfile>(MatchProfile.Entry);
+        }
         catch { _zip.Dispose(); throw; }
     }
 
@@ -131,6 +155,7 @@ internal sealed partial class TimelineJsonWriter
             .Where(name => name != "?").Distinct().Order(StringComparer.Ordinal).ToArray();
         var attempts = _events.OfType<ValorantSpikeAttempt>().ToArray();
         var duels = _events.OfType<ValorantDuel>().ToArray();
+        Save(MatchProfile.Entry, Profile(rounds));
         Save("index", new MatchIndex(ValorantMapObjects.MapName(_level), _level, _result.TotalDiagnosticCount,
             players, rounds.Select(r => new RoundInfo(r.Round, r.BuyPhaseSeconds, r.LiveSeconds, r.TimeSeconds,
                 r.Plant?.TimeSeconds, r.Result?.Outcome?.ToString(), r.Kills.Count)).ToArray(), scoreboard,

@@ -520,3 +520,7 @@ keys, walk, crouch). It resolves 100% of moves to the 10 players in normal match
   "fully consumed, zero leftover bits" is the bar.
 - **Fail soft**: typed decoders fall back to `ValorantRawPayload` + `RawPayloadFallback` diagnostic inside a checkpoint;
   a format change must not abort the whole replay read.
+
+## Coach evidence, 2026-12-16
+
+Lotus 8940f8ca, Cypher A, rounds 16 through 21 reproduced two Cyber Cage charges at opening and death with no intervening live cast. Across the replay collection the same account appears on both teams. Join by hashed account GUID and agent, then read the side from each round role.

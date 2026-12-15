@@ -2,7 +2,9 @@
 
 A host launches one child process per replay and exchanges newline-delimited JSON through standard
 input and output. No server, provider SDK, model or account is required. The host controls file paths
-at launch. Calls can only read the selected replay. Keep the process open across follow-up questions.
+at launch. Queries use the selected replay, except that `patterns` compares compatible match summaries in the
+same cache directory. Give each customer a separate cache directory. Keep the process open across
+follow-up questions.
 
 ```powershell
 dotnet build -c Release
@@ -37,6 +39,49 @@ missing team assignments may have only agent labels. Ambiguous labels can combin
 A paged response contains `items` and `next`. Repeat the same request with `cursor` set to `next`
 until it is null. The default limit is 20 items, maximum 100. A row limit does not enforce a token
 budget. A host should measure serialized size before forwarding evidence.
+
+## Low-token review path
+
+Start with `brief`, then ask for the smallest relevant piece of evidence. These examples are
+for Cypher A on Lotus. The raw methods below remain available for verification.
+
+```jsonl
+{"method":"digest","round":21,"player":"Cypher A","from":2025,"to":2029}
+{"method":"inventory","player":"Cypher A","ability":"Cyber Cage (Q)","limit":40}
+{"method":"intervals","round":21,"player":"Cypher A","target":"Fade B","from":2026,"to":2027.3,"hz":32}
+{"method":"shots","round":21,"player":"Cypher A","target":"Fade B","from":2026,"to":2027.3}
+{"method":"visual","round":21,"player":"Cypher A","t":2027,"view":"pov"}
+{"method":"recall","frame":"replace-with-returned-frame-id"}
+{"method":"patterns","player":"Cypher A","ability":"Cyber Cage (Q)"}
+```
+
+- `digest` projects a timeline onto a few fields. The default includes utility, reveals, kills
+  and spike interactions. Player focus retains team kills, round decisions and objective context.
+  Use `events` for full detail, including assumptions behind inferred balances.
+- `inventory` lists barrier-drop balances, observed use times through the first live death
+  or round result, and first-death balances. Use the exact ability label including the slot.
+  Null values mean unknown or no applicable death.
+- `intervals` merges adjacent `history` samples with the same status and head blocker.
+  First and last are inclusive sample times. Missing poses and unavailable geometry remain separate
+  from occlusion. The first head offset is in degrees. `shots` keeps individual shot outcomes,
+  matched player victims and directional geometric contact. Use `exchange` for full details.
+- `visual` returns `facts` plus a separate PNG `attachment` on first request. Repeating the
+  exact round, player, timestamp and view returns facts only. Mutual means both players have
+  potential geometric contact. Scene utility can be outside the frame. Keep only the facts in
+  conversation history after inspecting the image. The host controls any resubmission of old messages.
+  `recall` returns those facts by frame ID. The session retains 128 frames in insertion order,
+  without retaining the PNGs. Use `render` to explicitly request pixels again.
+- `patterns` aggregates same-account, same-agent rounds across all indexed matches in this
+  cache, including the current one. It uses hashed account identifiers internally, matches across
+  team changes, separates actual attacking and defending roles and deduplicates match IDs with
+  file hashes as fallback. The host selects the corpus. Queue and patch are not filtered automatically.
+  Older archives without a compatible summary must be indexed once with this build.
+  Omit the ability filter for opening deaths, trades and post-plant counts alongside ability metrics.
+  Examples use the local match reference from `overview`.
+- Eligible rounds require a positive known opening balance and a known first-death balance.
+  An observation requires equal counts and no recorded use between barrier drop and death.
+  `repeated` means observed in at least two matches. `by_start` separates opening quantities.
+  Neither repeated observations nor unused charges alone establish mistakes or ability readiness.
 
 ## Small initial requests
 

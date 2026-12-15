@@ -12,7 +12,11 @@ internal static class CoachRenderer
     private const double Scale = 20; // overhead centimetres per pixel
     private const int Focus = 0xffd166, Ally = 0x41e5da, Enemy = 0xff637d, Utility = 0xa78bfa;
 
-    public static object Render(Scene scene, string player, string? view)
+    internal sealed record Marker(string Player, int X, int Y, string Point, float Sample);
+    internal sealed record Image(string View, float T, string Player, int Width, int Height, List<Marker> Markers,
+        string Reconstruction, double? CmPerPixel, string Legend, string Mime, string Base64);
+
+    public static Image Render(Scene scene, string player, string? view)
     {
         if (view is not ("pov" or "overhead")) throw new ArgumentException("Use pov or overhead.");
         var map = scene.Map ?? throw new ArgumentException("Map geometry unavailable.");
@@ -87,7 +91,7 @@ internal static class CoachRenderer
                 }
             }
         }
-        List<object> markers = [];
+        List<Marker> markers = [];
         foreach (var (name, pose) in scene.Players.OrderBy(p => p.Key == player))
         {
             int x, y;
@@ -119,7 +123,7 @@ internal static class CoachRenderer
             }
             Dot(x, y, 5, 0x07101c);
             Dot(x, y, 4, color);
-            markers.Add(new { player = name, x, y, point, sample = pose.T });
+            markers.Add(new(name, x, y, point, pose.T));
         }
         if (!overhead)
             for (int i = -8; i <= 8; i++)
@@ -128,10 +132,10 @@ internal static class CoachRenderer
                     Dot(Width / 2 + i, Height / 2, 0, Focus);
                     Dot(Width / 2, Height / 2 + i, 0, Focus);
                 }
-        return new { view, t = scene.T, player, width = Width, height = Height, markers,
-            reconstruction = overhead ? "omniscient eye-height slice, +X right, +Y down" : "103 degree geometric depth",
-            cm_per_pixel = overhead ? Scale : (double?)null, legend = "gold focus, teal ally, pink opponent, purple vision utility",
-            mime = "image/png", base64 = Convert.ToBase64String(Png(pixels)) };
+        return new Image(view, scene.T, player, Width, Height, markers,
+            overhead ? "omniscient eye-height slice, +X right, +Y down" : "103 degree geometric depth",
+            overhead ? Scale : null, "gold focus, teal ally, pink opponent, purple vision utility",
+            "image/png", Convert.ToBase64String(Png(pixels)));
     }
 
     // Dependency-free RGB PNG, one unfiltered scanline per row.

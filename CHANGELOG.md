@@ -4,8 +4,10 @@
 
 ### Added
 
+- Compact event, contact, shot and inventory queries, session frame recall and same-agent player patterns across cached matches.
+
 - The [local coach API](docs/COACH_API.md) serves repeated JSON Lines requests from a compressed replay
-  cache. It exposes 15 queries, including player briefs, event search, state, movement, exchanges,
+  cache. It exposes 22 queries, including player briefs, event search, state, movement, exchanges,
   world projection, directional visibility, eye-height cones and reconstructed PNG views.
 
 - Coach investigations select and explain objective sequences, trades, opening eliminations, utility effects
