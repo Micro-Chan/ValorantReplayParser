@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- The 2D viewer now handles repeated overtime buy timestamps and missing round-end events.
+
 ### Added
+
+- [Playable coaching lessons](tools/coach_clips/README.md) pair replay clips with advice and practice drills in a standalone mobile report.
 
 - Compact event, contact, shot and inventory queries, session frame recall and same-agent player patterns across cached matches.
 

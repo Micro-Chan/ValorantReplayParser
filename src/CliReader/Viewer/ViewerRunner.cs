@@ -192,7 +192,14 @@ internal sealed class ViewerRunner
                         case ValorantRoundPhase.BuyPhaseStarted:
                             if (round is not null)
                             {
-                                round["end"] ??= T(phase.TimeSeconds);
+                                // Overtime can repeat the same buy timestamp with an intervening phase.
+                                if (Equals(round["buy"], T(phase.TimeSeconds)))
+                                {
+                                    break;
+                                }
+
+                                // A replay can omit RoundEnded before the next buy phase.
+                                round.TryAdd("end", T(phase.TimeSeconds));
                             }
 
                             round = new Dictionary<string, object?> { ["n"] = rounds.Count + 1, ["buy"] = T(phase.TimeSeconds) };
