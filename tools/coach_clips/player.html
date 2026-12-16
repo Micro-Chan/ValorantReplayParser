@@ -4,7 +4,7 @@
 h1,h2,h3{line-height:1.16;margin:10px 0}h1{font-size:32px}h2{font-size:26px}h3{font-size:22px}p{margin:10px 0}small,.time{font-size:14px;color:#b7cbd6;font-variant-numeric:tabular-nums}b,nav a,.time{color:#7de5d1}nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}a,button,select{font:600 15px system-ui;border:1px solid #37525e;color:white;border-radius:10px;padding:10px 12px;background:#1a2c38;cursor:pointer;min-height:44px;text-decoration:none}
 section{margin-top:30px;padding-top:16px;border-top:1px solid #38515e}article{margin:16px 0 32px;background:#14232e;padding:clamp(14px,3vw,28px);border-radius:18px}canvas{background:#0a121a;display:block;width:100%;aspect-ratio:1.35;border-radius:12px}figure{margin:16px auto;max-width:560px}figcaption{font-size:15px;min-height:2em;padding-top:6px;text-align:center}input{width:100%;accent-color:#73e6ce;height:28px;margin:0;cursor:pointer}.row{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}.play{background:#74e1ca;color:#0e1a21;min-width:76px}.drill{border-left:3px solid #71dbc5;padding:6px 12px;background:#192e39;margin:20px 0 2px}.legend{display:flex;justify-content:space-between;font-size:13px;color:#bfd3de;margin-bottom:6px}button,select{padding:8px;font-size:14px}section>a{display:inline-block}em{font-style:normal;color:#ff8993}article .time{display:block;margin:8px 0}button:focus-visible{outline:3px solid white}
 </style>
-<header id="home"><small>VALORANT &nbsp; / &nbsp; CYPHER</small><h1>Watch it. Try it next game.</h1><p>Choose a match. Each clip starts a few seconds before the play. Watch once, then use half speed to spot the moment you could make a different choice.</p><nav></nav><small>These are 2D reconstructions. You can see both teams here, even when you couldn't in the match. Times are measured from the start of the replay.</small></header><main></main>
+<header id="home"><small>VALORANT &nbsp; / &nbsp; CYPHER</small><h1>Watch it. Try it next game.</h1><p>Choose a match. Each clip starts a few seconds before the play. Watch once, then use half speed to spot the moment you could make a different choice.</p><nav></nav><small>These are 2D reconstructions. Both teams are shown. Cones estimate sight at eye level, not what you noticed. Times are measured from the start of the replay.</small></header><main></main>
 <script>
 const games=/*GAMES*/;
 let stopActive=()=>{};
@@ -14,19 +14,34 @@ function make(tag,parent,text,cls){
 function player(g,c,el){
  const D={...g,...c},follow=g.me,team=g.players[follow].team;
  const TEAM={[team]:'#20cfaa',[team==='A'?'B':'A']:'#ff4655'};
- let P,T=c.start,W,H,dpr,img=null,cones='off',view={z:1,x:0,y:0},full=false;
+ let P,T=c.start,W,H,dpr,img=null,cones=c.view?'wall':'short',view={z:1,x:0,y:0},full=false;
  const fig=make('figure',el),legend=make('div',fig,null,'legend');
  make('span',legend,'◯ You');make('b',legend,'● Your team');make('em',legend,'● Opponents');
  const cv=make('canvas',fig),ctx=cv.getContext('2d');
  cv.setAttribute('aria-label','Round '+c.rounds[0].n+' replay map');
  /*DRAW*/
  /*DECODE*/
+ if(D.view) D.view.prof=Uint8Array.from(atob(D.view.profiles),v=>v.charCodeAt(0));
+ const info=make('div',fig,null,'row'),mode=make('select',info),alive=make('b',info);
+ mode.setAttribute('aria-label','View cones');
+ mode.add(new Option(c.view?'View cones':'Direction only',cones));
+ mode.add(new Option('Cypher only','self'));
+ mode.add(new Option('Cones off','off'));
+ mode.onchange=()=>{cones=mode.value==='off'?'off':c.view?'wall':'short';paint()};
+ if(!c.view)make('small',fig,'Map geometry missing. Direction only.');
  D.deaths=D.kills.map(k=>({t:k[0],v:k[2]}));
  const label=make('figcaption',fig),slider=make('input',fig);
  slider.type='range';slider.min=c.start;slider.max=c.end;slider.step='any';slider.value=T;slider.setAttribute('aria-label','Seek replay');
  const controls=make('div',fig,null,'row'),play=make('button',controls,'Play','play'),speed=make('select',controls),zoom=make('button',controls,'Full map'),clock=make('small',controls);
  speed.setAttribute('aria-label','Playback speed');
  for(const v of [1,.5,.25])speed.add(new Option(v+'×',v));
+ const jumps=make('div',fig,null,'row');
+ jumps.style.marginTop='8px';
+ for(const [t,desc] of c.marks){
+  const jump=make('button',jumps,fmt(t)+' '+desc);
+  jump.style.fontSize='12px';
+  jump.onclick=()=>{stopActive();T=Math.min(c.end,t+.06);pause();paint()};
+ }
  const lock=pos(P[follow],c.key-.1)||pos(P[follow],T);
  function fit(){
    W=cv.clientWidth;H=cv.clientHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;
@@ -37,7 +52,10 @@ function player(g,c,el){
    paint();
  }
  function paint(){
-  draw();slider.value=T;clock.textContent=fmt(T);
+  draw();slider.value=T;
+  const living=P.filter(p=>!deadAt(p.i,T,c.rounds[0]));
+  const ours=living.filter(p=>p.team===team).length;
+  alive.textContent=ours+' vs '+(living.length-ours)+' alive';clock.textContent=fmt(T);
   const mark=c.marks.filter(([t])=>t<=T).at(-1);
   label.textContent=mark?mark[1]:'Watch Cypher in the white ring';
   const me=pos(P[follow],T);
@@ -54,7 +72,7 @@ function player(g,c,el){
  play.onclick=()=>{if(raf){pause();return}stopActive();stopActive=pause;if(T>=c.end){T=c.start;paint()}last=performance.now();play.textContent='Pause';raf=requestAnimationFrame(step)};
  slider.oninput=()=>{T=+slider.value;pause();paint()};
  zoom.onclick=()=>{full=!full;zoom.textContent=full?'Zoom in':'Full map';fit()};
- img=new Image();img.onload=paint;img.src=D.map.image;
+ img=new Image();img.onload=()=>{readFloor();paint()};img.src=D.map.image;
  new ResizeObserver(fit).observe(cv);fit();
 }
 const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');

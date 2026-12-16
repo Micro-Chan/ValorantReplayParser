@@ -1,12 +1,12 @@
 """Build small, self-contained coaching clips from the CLI viewer export."""
 
-import json, re, math
+import json, re, math, base64, struct
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
 
-def crop(a, rate, start, end):
+def crop(a, rate, start, end, indices):
     rows = []
     tick = 0
     for i in range(0, len(a), 4):
@@ -14,6 +14,7 @@ def crop(a, rate, start, end):
         if tick / rate > end + 1:
             break
         if tick / rate >= start - 1:
+            indices.append(i // 4)
             rows.extend([a[i] if rows else tick, *a[i + 1 : i + 4]])
     return rows
 
@@ -33,13 +34,41 @@ def clip(d, refs, ids):
     )
     if not start <= ts[0] <= ts[-1] <= end or end - start > 30:
         raise ValueError("Invalid or oversized clip window")
+    indices = [[] for track in d["tracks"]]
     c = dict(
         start=start,
         end=end,
         key=ts[0],
         rounds=[r],
-        tracks=[crop(a, d["rate"], start, end) for a in d["tracks"]],
+        tracks=[
+            crop(a, d["rate"], start, end, ix) for a, ix in zip(d["tracks"], indices)
+        ],
     )
+    # Keep the original spot for each retained sample, rebasing only the spot IDs.
+    view = d.get("view")
+    if view:
+        unique = {}
+        players = []
+        for samples, encoded in zip(indices, view["players"], strict=True):
+            raw = base64.b64decode(encoded)
+            remapped = bytearray()
+            for i in samples:
+                spot = struct.unpack_from("<I", raw, i * 4)[0]
+                remapped.extend(struct.pack("<I", unique.setdefault(spot, len(unique))))
+            players.append(base64.b64encode(remapped).decode())
+        rays = view["rays"]
+        profiles = base64.b64decode(view["profiles"])
+        selected = b"".join(profiles[s * rays : (s + 1) * rays] for s in unique)
+        if len(selected) != len(unique) * rays:
+            raise ValueError("Missing view profile")
+        c["view"] = dict(
+            rays=rays,
+            unit=view["unit"],
+            fov=view["fov"],
+            players=players,
+            origins=[v for s in unique for v in view["origins"][2 * s : 2 * s + 2]],
+            profiles=base64.b64encode(selected).decode(),
+        )
     for k in ("kills", "plants", "uses"):
         c[k] = [x for x in d[k] if (r["buy"] if k != "uses" else start) <= x[0] <= end]
     for k in ("smokes", "walls"):
@@ -74,10 +103,17 @@ def renderer():
     src = (HERE.parent.parent / "src/CliReader/Viewer/viewer.html").read_text(
         encoding="utf8"
     )
+    src = src.replace(
+        "fan(p, q, live, liveWalls);",
+        "if(mode.value!=='self'||p.i===follow)fan(p, q, live, liveWalls);",
+    ).replace(
+        "if (cones === 'short' || (cones === 'wall' && !p.rays))",
+        "if ((mode.value!=='self'||p.i===follow) && (cones === 'short' || (cones === 'wall' && !p.rays)))",
+    )
     return (
         src[src.index("const fmt =") : src.index("const TEAM =")]
         + src[src.index("const FOV =") : src.index("let D, P")]
-        + src[src.index("const toU =") : src.index("// Where players can walk")],
+        + src[src.index("const toU =") : src.index("function hud()")],
         src[src.index("P = D.players.map") : src.index("  if (!P.some")],
     )
 
