@@ -46,4 +46,72 @@ def trajectory(call, n, player, target, events, end):
             continue
         sight = call("sight", round=n, t=t, player=player, target=target)
         out[f"R{n}M{int(t*1000)}"] = context(scene, sight, player, target)
+    out.update(trade_windows(call, n, player, events, end))
     return out
+
+
+def window_fact(query, response):
+    contacts = [
+        [r["first"], r["last"]] for r in response["items"] if r["status"] == "contact"
+    ]
+    return dict(
+        t=query["from"],
+        until=query["to"],
+        observer=query["player"],
+        target=query["target"],
+        possible_contact=contacts,
+    )
+
+
+def trade_windows(call, n, player, events, end):
+    # Look for a teammate death followed by the player's trade, including when
+    # the player then dies to somebody else and the normal inspection misses it.
+    kills = [e for e in events if e["type"] == "kill" and end - 8 <= e["t"] <= end]
+    for hit in reversed(kills):
+        if hit["killer"] != player:
+            continue
+        opponent = hit["victim"]
+        loss = next(
+            (
+                e
+                for e in reversed(kills)
+                if e["killer"] == opponent
+                and e["victim"] != player
+                and e["victim"][-1] == player[-1]
+                and 0 < hit["t"] - e["t"] <= 3
+            ),
+            None,
+        )
+        if not loss:
+            continue
+        pairs = [(player, opponent), (loss["victim"], opponent)]
+        reply = next(
+            (e for e in kills if e["victim"] == player and 0 < e["t"] - hit["t"] <= 2),
+            None,
+        )
+        if reply:
+            pairs.append((reply["killer"], player))
+        out = {}
+        for i, (who, other) in enumerate(pairs):
+            q = {
+                "round": n,
+                "player": who,
+                "target": other,
+                "hz": 32,
+                "limit": 100,
+                "from": max(0, loss["t"] - 1.5),
+                "to": reply["t"] if i == 2 else hit["t"],
+            }
+            result = call("intervals", **q)
+            if result.get("next") is None:
+                out[window_id(q)] = window_fact(q, result)
+        return out
+    return {}
+
+
+def window_id(q):
+    # Stable across the two reviewers and different inspection targets.
+    import hashlib
+
+    key = f"{q['player']}|{q['target']}|{q['from']}|{q['to']}"
+    return f"R{q['round']}W" + hashlib.sha256(key.encode()).hexdigest()[:8].upper()
