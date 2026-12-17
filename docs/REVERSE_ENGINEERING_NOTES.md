@@ -524,3 +524,7 @@ keys, walk, crouch). It resolves 100% of moves to the 10 players in normal match
 ## Coach evidence, 2026-12-16
 
 Lotus 8940f8ca, Cypher A, rounds 16 through 21 reproduced two Cyber Cage charges at opening and death with no intervening live cast. Across the replay collection the same account appears on both teams. Join by hashed account GUID and agent, then read the side from each round role.
+
+## Replay life tracking, 2026-12-17
+
+Sunset a509c5da R7 has a first Clove A death at 675.12726, a live transition at 676.2216 and a second death at 681.522. Use RoundSummary.Revives, not the rounded ultimate cast time. The shot at 681.25586 damaged two players without killing either.

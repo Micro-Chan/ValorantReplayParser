@@ -18,7 +18,7 @@ internal static class CoachEvidence
         foreach (JsonElement e in round.Events(start, end, null, kinds ?? DefaultKinds))
         {
             string? kind = Field(e, "type");
-            if (player != null && kind is not ("kill" or "spike_planted" or "plant_attempt" or "defuse_attempt" or "round_decided") &&
+            if (player != null && kind is not ("kill" or "revive" or "spike_planted" or "plant_attempt" or "defuse_attempt" or "round_decided") &&
                 Field(e, "player") != player && Field(e, "target") != player && Field(e, "victim") != player) continue;
             Dictionary<string, object> row = new() { ["t"] = Time(e), ["type"] = kind! };
             foreach (var p in e.EnumerateObject())

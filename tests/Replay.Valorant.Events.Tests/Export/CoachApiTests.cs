@@ -120,6 +120,19 @@ public sealed class CoachApiTests
     }
 
     [Test]
+    public void DigestKeepsOtherPlayersRevivalBetweenDeaths()
+    {
+        var round = Round(JsonSerializer.Deserialize<JsonElement[]>("""
+            [{"type":"kill","t":1,"victim":"Clove A"},{"type":"kill","t":3,"victim":"Clove A"}]
+            """)!, new Life(1, "Clove A", false), new Life(2, "Clove A", true), new Life(3, "Clove A", false));
+        var rows = JsonSerializer.SerializeToElement(CoachEvidence.Digest(round, 1, 3, "Cypher A", null));
+        Assert.That(rows.GetArrayLength(), Is.EqualTo(3));
+        Assert.That(rows[1].GetProperty("type").GetString(), Is.EqualTo("revive"));
+        Assert.That(rows[1].GetProperty("player").GetString(), Is.EqualTo("Clove A"));
+        Assert.That(round.Events(2.1f, 3, null, ["revive"]), Is.Empty);
+    }
+
+    [Test]
     public void DigestKeepsTeamContextAndDropsUnrelatedUtility()
     {
         var round = Round(JsonSerializer.Deserialize<JsonElement[]>("""

@@ -499,3 +499,7 @@ second point was 6.3 m away and blasts still ran past it.
 ## Coach evidence, 2026-12-16
 
 A retained charge observation requires a known positive opening balance, the same balance at first live death and no recorded cast between barrier drop and that death. Review placement and timing before drawing a coaching conclusion. Group by round side and opening quantity.
+
+## Replay life tracking, 2026-12-17
+
+A confirmed revival starts a new life. A post-death smoke alone does not imply a revival. A burst that damages several players does not establish that one shot hit them all. Use individual shot hits and each hit’s killed flag.

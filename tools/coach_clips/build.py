@@ -19,7 +19,7 @@ def crop(a, rate, start, end, indices):
     return rows
 
 
-def clip(d, refs, ids):
+def clip(d, refs, ids, me):
     points = [refs[x] for x in ids.split()]
     n = points[0][0]
     if not all(x[0] == n for x in points):
@@ -69,16 +69,25 @@ def clip(d, refs, ids):
             origins=[v for s in unique for v in view["origins"][2 * s : 2 * s + 2]],
             profiles=base64.b64encode(selected).decode(),
         )
+    c["revives"] = [x for x in d.get("revives", []) if r["buy"] <= x[0] <= end]
     for k in ("kills", "plants", "uses"):
         c[k] = [x for x in d[k] if (r["buy"] if k != "uses" else start) <= x[0] <= end]
     for k in ("smokes", "walls"):
         c[k] = [x for x in d[k] if x[0] <= end and x[1] >= start]
     c["marks"] = [[t, next(x[2] for x in points if x[1] == t)] for t in ts]
+    for t, i in c["revives"]:
+        if start <= t <= end and 0 <= i < len(d["players"]):
+            who = d["players"][i]
+            side = "Ally" if who["team"] == d["players"][me]["team"] else "Enemy"
+            c["marks"].append([t, f"{side} {who['agent']} revived"])
+    c["marks"].sort(key=lambda row: row[0])
     return c
 
 
 def caption(x):
     t = x.split()
+    if t[0] == "shared_hit":
+        return t[1]+" hit both players"
     if t[0] == "kill":
         return t[1] + " eliminated " + t[3]
     if t[0] == "spike_planted":
@@ -148,7 +157,7 @@ def game(d, p, m, refs, lessons):
         lessons=[],
     )
     for ids, title, story, tip, practice in lessons:
-        c = clip(d, refs, ids)
+        c = clip(d, refs, ids, me)
         if not c["tracks"][me]:
             raise ValueError("No player track")
         g["lessons"].append(

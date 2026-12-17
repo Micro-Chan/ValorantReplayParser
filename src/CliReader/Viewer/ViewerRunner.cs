@@ -195,11 +195,16 @@ internal sealed class ViewerRunner
                                 // Overtime can repeat the same buy timestamp with an intervening phase.
                                 if (Equals(round["buy"], T(phase.TimeSeconds)))
                                 {
+                                    // The interleaved end belongs to the previous round.
+                                    round.Remove("end");
                                     break;
                                 }
 
                                 // A replay can omit RoundEnded before the next buy phase.
-                                round.TryAdd("end", T(phase.TimeSeconds));
+                                if (!round.TryGetValue("end", out var priorEnd) || Equals(priorEnd, round["buy"]))
+                                {
+                                    round["end"] = T(phase.TimeSeconds);
+                                }
                             }
 
                             round = new Dictionary<string, object?> { ["n"] = rounds.Count + 1, ["buy"] = T(phase.TimeSeconds) };
@@ -286,6 +291,9 @@ internal sealed class ViewerRunner
             ["tracks"] = tracks,
             ["rounds"] = rounds,
             ["kills"] = kills,
+            ["revives"] = events.OfType<ValorantRoundSummary>()
+                .SelectMany(r => r.Revives)
+                .Select(v => new object[] { T(v.TimeSeconds), Player(v.Player) }),
             ["smokes"] = smokes,
             ["walls"] = walls,
             ["plants"] = plants,

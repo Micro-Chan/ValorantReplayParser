@@ -165,3 +165,7 @@ Treat cache files as private replay data. They can contain actor metadata. API p
 use agent and team labels and omit the match header's PUUID roster. Do not upload the archive.
 Cache entries persist until removed. Close the process before removing an obsolete entry.
 The next launch rebuilds a missing entry.
+
+## Replay life tracking, 2026-12-17
+
+The events, catalog and digest queries expose revive records at the life transition time. A player-filtered digest retains all players’ revivals alongside all kills so consumers can track team counts. Rebuild older viewer JSON to populate the revives array.

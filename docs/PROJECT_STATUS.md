@@ -257,3 +257,7 @@ The JSON `export` writes none of this fork's events (kills, damage, effects, uti
   `FiniteSpeedMovement`, `MapTargetingState`, `PersonalizationComponent`). The class definitions exist in the replay's
   export table, so these are decodable.
 - ~30% resolve to a class without a descriptor (per-weapon class-net-caches, RNG sync, equip transitions, missions).
+
+## Replay life tracking, 2026-12-17
+
+The viewer and coach query paths now handle repeated deaths with a confirmed revival. Validated seven revivals on Sunset and ten on Abyss, including backward scrubbing.

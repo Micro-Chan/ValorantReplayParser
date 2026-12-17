@@ -192,7 +192,15 @@ function pos(p, t) {
   }
   return { x: p.x[k], y: p.y[k], w: p.w[k], ghost: p.g[k], stale, k };
 }
-function deadAt(i, t, r) { const from = r ? r.buy : 0; return D.deaths.find(d => d.v === i && d.t >= from && d.t <= t) || null; }
+function deadAt(i, t, r) {
+  const from = r ? r.buy : 0;
+  let death = null;
+  for (const d of D.deaths) {
+    if (d.v === i && d.t >= from && d.t <= t && (!death || d.t > death.t)) death = d;
+  }
+  if (death && D.revives?.some(([at, player]) => player === i && at >= death.t && at <= t)) return null;
+  return death;
+}
 
 function draw() {
   if (!D) return;

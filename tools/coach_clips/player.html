@@ -38,9 +38,9 @@ function player(g,c,el){
  const jumps=make('div',fig,null,'row');
  jumps.style.marginTop='8px';
  for(const [t,desc] of c.marks){
-  const jump=make('button',jumps,fmt(t)+' '+desc);
+  const jump=make('button',jumps,fmt(t)+'.'+String(Math.floor(t*100)%100).padStart(2,'0')+' '+desc);
   jump.style.fontSize='12px';
-  jump.onclick=()=>{stopActive();T=Math.min(c.end,t+.06);pause();paint()};
+  jump.onclick=()=>{stopActive();T=Math.min(c.end,t+.006);pause();paint()};
  }
  const lock=pos(P[follow],c.key-.1)||pos(P[follow],T);
  function fit(){

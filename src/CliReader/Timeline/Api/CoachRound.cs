@@ -66,7 +66,18 @@ internal sealed class CoachRound(RoundInfo info, RoundData data, Dictionary<stri
         };
     }
 
-    public object Catalog() => data.Events.GroupBy(e => Field(e, "type")!).ToDictionary(g => g.Key, g => g.Count());
+    // Round summaries carry the precise life transitions separately from the event rows.
+    // A post-death cast alone is not a revive.
+    private IEnumerable<JsonElement> Timeline()
+    {
+        if (!data.Lives.Any(l => l.Alive)) return data.Events;
+        var revives = data.Lives.Where(l => l.Alive && !data.Events.Any(e =>
+                Field(e, "type") == "revive" && Field(e, "player") == l.Player && Time(e) == l.Time))
+            .Select(l => JsonSerializer.SerializeToElement(new { type = "revive", t = l.Time, player = l.Player }));
+        return data.Events.Concat(revives).OrderBy(Time);
+    }
+
+    public object Catalog() => Timeline().GroupBy(e => Field(e, "type")!).ToDictionary(g => g.Key, g => g.Count());
 
     public IEnumerable<object> Exchange(string player, string target, float start, float end, ValorantMapGeometry? map, bool compact = false)
     {
@@ -104,7 +115,7 @@ internal sealed class CoachRound(RoundInfo info, RoundData data, Dictionary<stri
 
     public IEnumerable<object> Events(float start, float end, string? player, string[]? types)
     {
-        foreach (var e in data.Events)
+        foreach (var e in Timeline())
         {
             if (Time(e) < start || Time(e) > end) continue;
             var kind = Field(e, "type")!;

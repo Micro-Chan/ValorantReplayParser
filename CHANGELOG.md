@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Show confirmed revivals in the 2D viewer, lesson clips and coach timelines. Retain the latest death after a player returns and correct overtime round boundaries.
+
 - Coaching clips retain geometry-clipped vision cones, show the live team count and support jumping to a cited moment.
 
 - The 2D viewer now handles repeated overtime buy timestamps and missing round-end events.
