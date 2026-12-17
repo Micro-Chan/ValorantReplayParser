@@ -133,6 +133,9 @@ internal sealed class CoachApi(CoachStore store, ValorantMapGeometryLibrary? map
         var end = q.To ?? round.Info.End;
         bool Inside(float time) => float.IsFinite(time) && time >= round.Info.Start && time <= round.Info.End;
         if (!Inside(start) || !Inside(end) || start > end) throw new ArgumentException("Window outside round or reversed.");
+        if (q.Method == "actions")
+            return Page(CoachActions.Read(round, index.Players, Player(focus))
+                .Where(e => e.T >= start && e.T <= end && (q.Types == null || q.Types.Contains(e.Type))), q);
         if (q.Method == "catalog") return round.Catalog();
         if (q.Method == "digest") return Page(CoachEvidence.Digest(round, start, end, focus, q.Types), q);
         if (q.Method == "events") return Page(round.Events(start, end, focus, q.Types), q);

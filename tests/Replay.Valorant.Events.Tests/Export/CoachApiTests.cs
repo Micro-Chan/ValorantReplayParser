@@ -23,6 +23,41 @@ public sealed class CoachApiTests
             new() { ["Astra A"] = [Pose(1), Pose(2), Pose(2.5f), Pose(3.1f)] });
 
     [Test]
+    public void ActionsSeparateRevivesTradesAndSharedDamage()
+    {
+        var round = Round(JsonSerializer.Deserialize<JsonElement[]>("""
+            [
+              {"type":"kill","t":1,"killer":"Sova B","victim":"Clove A"},
+              {"type":"revive","t":2,"player":"Clove A"},
+              {"type":"kill","t":3,"killer":"Astra A","victim":"Jett B"},
+              {"type":"shot","t":4,"player":"Sova B","hits":[
+                {"victim":"Astra A","is_player_character":true,"killed":false},
+                {"victim":"Clove A","is_player_character":true,"killed":false}]},
+              {"type":"kill","t":4.1,"killer":"Sova B","victim":"Astra A"},
+              {"type":"kill","t":4.2,"killer":"Sova B","victim":"Clove A"}
+            ]
+            """)!);
+        var rows = CoachActions.Read(round, ["Astra A", "Clove A", "Jett B", "Sova B"], "Astra A").ToArray();
+        Assert.That(rows.Select(x => x.After), Is.EqualTo(new[] { "1v2", "2v2", "2v1", "2v1", "1v1", "0v1" }));
+        Assert.That(rows[2].Trade, Is.Null);
+        Assert.That(rows[3].Type, Is.EqualTo("shared_hit"));
+        Assert.That(rows[3].Hits!.All(h => h.Killed == false), Is.True);
+    }
+
+    [TestCase(4, true)]
+    [TestCase(4.1f, false)]
+    public void ActionsKeepEarlierLossWhenSelectingLaterEvents(float time, bool traded)
+    {
+        var round = Round([
+            JsonSerializer.SerializeToElement(new { type = "kill", t = 1, killer = "Sova B", victim = "Clove A" }),
+            JsonSerializer.SerializeToElement(new { type = "kill", t = time, killer = "Astra A", victim = "Sova B" })
+        ]);
+        var row = CoachActions.Read(round, ["Astra A", "Clove A", "Sova B"], "Astra A").Last();
+        Assert.That(row.Before, Is.EqualTo("1v1"));
+        Assert.That(row.Trade?.LossId, Is.EqualTo(traded ? "R1E0" : null));
+    }
+
+    [Test]
     public void CacheReopensAndPagesNativeSamplesWithoutIdentityFields()
     {
         var path = TimelineJsonWriterTests.Fixture("viper_wall.vrf");

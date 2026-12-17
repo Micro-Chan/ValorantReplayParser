@@ -169,3 +169,11 @@ The next launch rebuilds a missing entry.
 ## Replay life tracking, 2026-12-17
 
 The events, catalog and digest queries expose revive records at the life transition time. A player-filtered digest retains all players’ revivals alongside all kills so consumers can track team counts. Rebuild older viewer JSON to populate the revives array.
+
+## All-player actions
+
+Send `{"method":"actions","round":7,"player":"Cypher A","limit":100}`. Player sets the perspective for living counts. All actors remain visible. Use absolute `from` and `to`, optional `types`, and follow `next` as `cursor` until null. The service computes state before applying filters. The IDs are local to the actions stream for that replay and parser version. Do not mix them with digest IDs.
+
+Each record includes a round, replay seconds, type, actor, target, detail, optional approximate place and before/after counts. Counts start from the roster and become unknown on ambiguous labels or inconsistent transitions. A shot and its kill can share a timestamp. Use the kill row for the count transition. A trade links the most recent teammate loss to the same enemy within three seconds. This measures timing only. A shared_hit means one shot record references multiple distinct player victims. Inspect individual killed flags. Multiple victims do not establish multiple deaths, exact bullet paths or player intent.
+
+Actions omits misses and most high-volume streams. Request events with explicit types for raw timeline rows, shots with a player and target, movement for native samples, scene for positions and visual for reconstructed views. Use inventory for charges. See tools/coach_clips/README.md for the local bridge.

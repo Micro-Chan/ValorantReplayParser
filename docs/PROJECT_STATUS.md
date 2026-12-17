@@ -1,8 +1,12 @@
 # Project status and handoff
 
-Last updated: 2026-12-16. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+Last updated: 2026-12-17. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
+
+## Action review (December 17)
+
+The coach API now derives life counts, direct trades and shared shot victims before filtering. See COACH_API.md and tools/coach_clips/review.py. Two long replay trials covered 52 rounds and 3,528 action records. Astra saw a compressed match scan and Opus saw selected rounds. Both queried detailed evidence. The structured card builder currently covers nonlethal two-teammate hits and direct trades. Advice still needs review, especially named cover and inferred alternatives.
 
 ## Goal
 

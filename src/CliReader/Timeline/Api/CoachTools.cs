@@ -12,6 +12,7 @@ internal static class CoachTools
     private const string Page = "cursor limit";
     private static readonly Tool[] Tools =
     [
+        new("actions", "All players, counts from focus side, trades within three seconds and individual damage events.", "round player", "from to types " + Page),
         new("digest", "Compact timeline. Retains team kills and objective context with player focus.", "round", "player from to types " + Page),
         new("inventory", "Opening balances, uses and first-death balances.", "player", "round ability " + Page),
         new("patterns", "Same account and agent across locally indexed matches, by round side.", "player", "ability " + Page),

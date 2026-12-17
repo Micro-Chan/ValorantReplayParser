@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Query an all-player action timeline with living counts, revivals, linked trades and shot-level damage. Prepare compact coach scans and query detailed evidence through a local stdio bridge.
+
 ### Fixed
 
 - Show confirmed revivals in the 2D viewer, lesson clips and coach timelines. Retain the latest death after a player returns and correct overtime round boundaries.
