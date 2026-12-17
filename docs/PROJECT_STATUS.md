@@ -1,8 +1,14 @@
 # Project status and handoff
 
-Last updated: 2026-12-17. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+Last updated: 2026-12-18. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
+
+## Selective coaching (December 18)
+
+Use tools/coach_clips/replay_bridge.py with --prepare and --packets. Send judge.txt to each reviewer, then run quality.py using both vote sets and the corresponding viewer export. The bridge still exposes native evidence on demand. A confirmed strength has no drill. Corrections need evidence of a specific deficiency. Unresolved cases stay out of the report. The earlier-angle comparison is a projection of a real route sample into a later scene, never proof of safety.
+
+The two benchmark matches yielded 16 selected windows across 52 rounds. In three input orders, two reviewers and local verification produced the same four main lessons and three optional highlights, plus one related clip. Average equivalent inference cost was around USD 0.125 per match at the trial rates. Results are in-sample. Test unseen games before claiming general accuracy. Unsupported skills and missing geometry limit coverage. See tools/coach_clips/README.md for publication and tests.
 
 ## Action review (December 17)
 

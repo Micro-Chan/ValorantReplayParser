@@ -4,6 +4,8 @@
 
 ### Added
 
+- Select replay coaching moments with two independent reviews and verified evidence. Separate strengths from corrections, expand comparison clips on demand and jump to a previously occupied angle for practice.
+
 - Query an all-player action timeline with living counts, revivals, linked trades and shot-level damage. Prepare compact coach scans and query detailed evidence through a local stdio bridge.
 
 ### Fixed

@@ -3,8 +3,11 @@
 *{box-sizing:border-box}body{margin:auto;background:#0c141c;color:#f2f5fa;font:17px/1.5 system-ui;max-width:850px;padding:24px 16px 70px}
 h1,h2,h3{line-height:1.16;margin:10px 0}h1{font-size:32px}h2{font-size:26px}h3{font-size:22px}p{margin:10px 0}small,.time{font-size:14px;color:#b7cbd6;font-variant-numeric:tabular-nums}b,nav a,.time{color:#7de5d1}nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}a,button,select{font:600 15px system-ui;border:1px solid #37525e;color:white;border-radius:10px;padding:10px 12px;background:#1a2c38;cursor:pointer;min-height:44px;text-decoration:none}
 section{margin-top:30px;padding-top:16px;border-top:1px solid #38515e}article{margin:16px 0 32px;background:#14232e;padding:clamp(14px,3vw,28px);border-radius:18px}canvas{background:#0a121a;display:block;width:100%;aspect-ratio:1.35;border-radius:12px}figure{margin:16px auto;max-width:560px}figcaption{font-size:15px;min-height:2em;padding-top:6px;text-align:center}input{width:100%;accent-color:#73e6ce;height:28px;margin:0;cursor:pointer}.row{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap}.play{background:#74e1ca;color:#0e1a21;min-width:76px}.drill{border-left:3px solid #71dbc5;padding:6px 12px;background:#192e39;margin:20px 0 2px}.legend{display:flex;justify-content:space-between;font-size:13px;color:#bfd3de;margin-bottom:6px}button,select{padding:8px;font-size:14px}section>a{display:inline-block}em{font-style:normal;color:#ff8993}article .time{display:block;margin:8px 0}button:focus-visible{outline:3px solid white}
+details{border-top:1px solid #37525e;padding-top:8px;margin-bottom:16px}summary{cursor:pointer;color:#7de5d1;padding:10px 0;font-weight:600}
+.compare{width:100%;border:1px solid #eac073;color:#ffe1a0;margin:8px 0;background:#2d2923}
+.compare[aria-pressed=true]{background:#ffe1a0;color:#151a21}
 </style>
-<header id="home"><small>VALORANT &nbsp; / &nbsp; CYPHER</small><h1>Watch it. Try it next game.</h1><p>Choose a match. Each clip starts a few seconds before the play. Watch once, then use half speed to spot the moment you could make a different choice.</p><nav></nav><small>These are 2D reconstructions. Both teams are shown. Cones estimate sight at eye level, not what you noticed. Times are measured from the start of the replay.</small></header><main></main>
+<header id="home"><small>VALORANT &nbsp; / &nbsp; CYPHER</small><h1>Cypher match review</h1><p>Choose a match. Each clip starts a few seconds before the play. Use half speed to see how the fight unfolded.</p><nav></nav><small>These are 2D reconstructions. Both teams are shown. Cones estimate sight at eye level, not what you noticed. Times are measured from the start of the replay.</small></header><main></main>
 <script>
 const games=/*GAMES*/;
 let stopActive=()=>{};
@@ -35,21 +38,79 @@ function player(g,c,el){
  const controls=make('div',fig,null,'row'),play=make('button',controls,'Play','play'),speed=make('select',controls),zoom=make('button',controls,'Full map'),clock=make('small',controls);
  speed.setAttribute('aria-label','Playback speed');
  for(const v of [1,.5,.25])speed.add(new Option(v+'×',v));
- const jumps=make('div',fig,null,'row');
+ let comparing=false,compareButton=null;
+ const comparison=c.comparison;
+ if(comparison){
+  compareButton=make('button',fig,'Compare positions at the shot','compare');
+  compareButton.setAttribute('aria-pressed','false');
+  compareButton.onclick=()=>{
+   stopActive();pause();comparing=!comparing;
+   if(comparing){T=comparison.shot;full=false;zoom.textContent='Full map'}
+   fit();
+  };
+ }
+ const shortcuts=make('div',fig,null,'row');
+ const list=c.marks.length>3?make('details',fig):null;
+ if(list)make('summary',list,'All replay events ('+c.marks.length+')');
+ const jumps=make('div',list||fig,null,'row');
  jumps.style.marginTop='8px';
  for(const [t,desc] of c.marks){
   const jump=make('button',jumps,fmt(t)+'.'+String(Math.floor(t*100)%100).padStart(2,'0')+' '+desc);
   jump.style.fontSize='12px';
-  jump.onclick=()=>{stopActive();T=Math.min(c.end,t+.006);pause();paint()};
+  jump.onclick=()=>{stopActive();comparing=false;T=Math.min(c.end,t+.006);pause();fit()};
+  if(list&&comparison&&t===comparison.prior){
+   const prior=make('button',shortcuts,fmt(t)+' · '+desc);
+   prior.onclick=jump.onclick;
+  }
  }
- const lock=pos(P[follow],c.key-.1)||pos(P[follow],T);
+ const points=[];
+ function addPoint(i,t){
+  if(!P[i])return;
+  const p=pos(P[i],t);
+  if(p)points.push(toU(p.x,p.y));
+ }
+ for(let t=c.start;t<c.end;t+=.5)if(!deadAt(follow,t,c.rounds[0]))addPoint(follow,t);
+ for(const [t,k,v] of c.kills){
+  if(t<c.start||t>c.end||(k!==follow&&v!==follow))continue;
+  addPoint(k,t-.04);addPoint(v,t-.04);
+ }
+ if(comparison){
+  addPoint(follow,comparison.prior);addPoint(comparison.opponent,comparison.shot);
+  addPoint(comparison.ally,comparison.shot);addPoint(follow,comparison.shot);
+ }
  function fit(){
    W=cv.clientWidth;H=cv.clientHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;
    view={z:1,x:0,y:0};
-   if(lock&&!full){
-    const [u,v]=toU(lock.x,lock.y);view.z=3.5;view.x=(.5-u)*H*view.z;view.y=(.5-v)*H*view.z;
+   if(points.length&&!full&&W>0&&H>0){
+    const frame=comparing?points.slice(-4):points;
+    const xs=frame.map(p=>p[0]),ys=frame.map(p=>p[1]);
+    const l=Math.min(...xs),r=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+    const base=Math.min(W,H),margin=32;
+    view.z=Math.min(comparing?11:6,(W-margin*2)/(base*Math.max(.001,r-l)),(H-margin*2)/(base*Math.max(.001,bottom-top)));
+    view.x=(.5-(l+r)/2)*base*view.z;
+    view.y=(.5-(top+bottom)/2)*base*view.z;
    }
    paint();
+ }
+ function showComparison(){
+  const then=pos(P[follow],comparison.prior),now=pos(P[follow],T);
+  const shooter=pos(P[comparison.opponent],T),mate=pos(P[comparison.ally],T);
+  if(!then||!now||!shooter||!mate)return;
+  const point=p=>toPx(p.x,p.y);
+  const [x,y]=point(then);
+  ctx.save();ctx.lineWidth=2.5;ctx.lineCap='round';
+  function ray(to,color,dashes){
+   ctx.strokeStyle=color;ctx.setLineDash(dashes);ctx.beginPath();
+   const [a,b]=point(shooter),[u,v]=point(to);
+   const d=Math.hypot(u-a,v-b);if(d<32)return;
+   ctx.moveTo(a+17*(u-a)/d,b+17*(v-b)/d);ctx.lineTo(u+12*(a-u)/d,v+12*(b-v)/d);ctx.stroke();
+  }
+  ray(now,'rgba(255,255,255,.85)',[]);
+  ray(then,'#ffdb82',[5,5]);
+  ctx.setLineDash([]);ctx.fillStyle='#0c141c';ctx.strokeStyle='#ffdb82';
+  ctx.beginPath();ctx.arc(x,y,10,0,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.restore();
+  label.textContent='Gold ring = your earlier spot. White line = your angle at the shot.';
  }
  function paint(){
   draw();slider.value=T;
@@ -58,6 +119,11 @@ function player(g,c,el){
   alive.textContent=ours+' vs '+(living.length-ours)+' alive';clock.textContent=fmt(T);
   const mark=c.marks.filter(([t])=>t<=T).at(-1);
   label.textContent=mark?mark[1]:'Watch Cypher in the white ring';
+  if(comparison){
+   compareButton.setAttribute('aria-pressed',String(comparing));
+   compareButton.textContent=comparing?'Hide comparison':'Compare positions at the shot';
+   if(comparing)showComparison();
+  }
   const me=pos(P[follow],T);
   if(me&&!deadAt(follow,T,c.rounds[0])){
    const [x,y]=toPx(me.x,me.y);ctx.beginPath();ctx.arc(x,y,20,0,7);ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
@@ -69,8 +135,8 @@ function player(g,c,el){
   T=Math.min(c.end,T+(now-last)*Number(speed.value)/1000);last=now;paint();
   if(T>=c.end)pause();else raf=requestAnimationFrame(step)
  }
- play.onclick=()=>{if(raf){pause();return}stopActive();stopActive=pause;if(T>=c.end){T=c.start;paint()}last=performance.now();play.textContent='Pause';raf=requestAnimationFrame(step)};
- slider.oninput=()=>{T=+slider.value;pause();paint()};
+ play.onclick=()=>{if(comparing){comparing=false;fit()}if(raf){pause();return}stopActive();stopActive=pause;if(T>=c.end){T=c.start;paint()}last=performance.now();play.textContent='Pause';raf=requestAnimationFrame(step)};
+ slider.oninput=()=>{comparing=false;T=+slider.value;pause();fit()};
  zoom.onclick=()=>{full=!full;zoom.textContent=full?'Zoom in':'Full map';fit()};
  img=new Image();img.onload=()=>{readFloor();paint()};img.src=D.map.image;
  new ResizeObserver(fit).observe(cv);fit();
@@ -80,13 +146,39 @@ for(const [i,g] of games.entries()){
  const s=make('section',document.querySelector('main'));s.id='game'+i;
  make('a',document.querySelector('nav'),g.name).href='#'+s.id;
  make('h2',s,g.name+'   '+g.score);
+ if(!g.lessons.length&&!g.highlights?.length)make('p',s,'No moments met the evidence threshold for this review.');
  for(const l of g.lessons){
   const a=make('article',s),c=l.clip;
+  if(!l.tip)make('b',a,'What worked');
   make('h3',a,l.title);make('p',a,l.story);
   make('span',a,'Round '+c.rounds[0].n+'   ·   '+time(c.start)+' – '+time(c.end)+'   ·   '+Math.ceil(c.end-c.start)+' sec','time');
   player(g,c,a);
+  if(l.related){
+   const related=make('details',a),extra=l.related.clip;
+   make('summary',related,'Compare round '+extra.rounds[0].n+' · '+time(extra.start)+' – '+time(extra.end));
+   make('p',related,l.related.story);
+   let loaded=false;
+   related.ontoggle=()=>{
+    if(related.open&&!loaded){player(g,extra,related);loaded=true}
+    if(!related.open)stopActive();
+   };
+  }
+  if(!l.tip)continue;
   make('b',a,'Next time');make('p',a,l.tip);
   const drill=make('div',a,null,'drill');make('b',drill,'How to practise');make('p',drill,l.practice);
+ }
+ if(g.highlights?.length){
+  make('h3',s,'More plays worth watching');
+  for(const h of g.highlights){
+   const fold=make('details',s),c=h.clip;
+   make('summary',fold,h.title+' · Round '+c.rounds[0].n+' · '+time(c.start)+' – '+time(c.end));
+   make('p',fold,h.story);
+   let loaded=false;
+   fold.ontoggle=()=>{
+    if(fold.open&&!loaded){player(g,c,fold);loaded=true}
+    if(!fold.open)stopActive();
+   };
+  }
  }
  make('a',s,'Back to matches').href='#home';
 }

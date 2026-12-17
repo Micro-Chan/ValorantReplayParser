@@ -30,4 +30,21 @@ Run `python tools/coach_clips/replay_bridge.py path/to/CliReader.dll match.vrf p
 
 For live follow-ups configure an MCP stdio server with the same Python command and first three path arguments, omitting --prepare and --player. Use absolute paths. The host pins the file. The bridge advertises the API schemas and returns PNG attachments as image content. Warm the cache before starting a client with short timeouts.
 
-Ask each reviewer to reconstruct the sequence, check living counts, compare acting with waiting, inspect detailed actions and positions and return action IDs. Compare the findings against the rulebook. Ask the writer for an anchor ID, title, tip and practice. Call review.lesson(actions, player, card) for each supported anchor. Merge its references and pass lessons to build.game with the matching viewer export, then build.publish. The factual story is generated locally. Review the suggested tactics and drills before publication. Never treat a failed query as evidence.
+Ask each reviewer to reconstruct the sequence, check living counts, compare acting with waiting, inspect detailed actions and positions and return action IDs. Compare the findings against the rulebook. Apply selection.txt before writing. Include the anchor ID, title and verdict. For excellent moments omit advice and practice. For decision or execution mistakes include the verified deficiency, tip and practice. Routine and uncertain moments should be dropped. A review may have zero cards. Call review.lesson(actions, player, card) for each supported anchor. Merge its references and pass lessons to build.game with the matching viewer export, then build.publish. The factual story is generated locally. Review the suggested tactics and drills before publication. Never treat a failed query as evidence.
+
+## Dual review and automatic clips
+
+After building the Release CLI, export a matching viewer JSON with geometry. For each replay run the following from the repository root.
+
+~~~sh
+python tools/coach_clips/replay_bridge.py path/to/CliReader.dll match.vrf private-cache --prepare prepared --player "Cypher A" --packets
+python tools/coach_clips/quality.py prepared match.json first.json second.json report
+~~~
+
+Between those commands give prepared/judge.txt independently to two reviewers. Store their four-string vote arrays in first.json and second.json. Supply only votes generated for this exact preparation. The scripts do not contact providers. Keep prepared files private. Use the same read-only bridge for follow-ups. The host can request more evidence for omitted anchors separately.
+
+The local scan considers deaths with a player advantage, deaths involving shared hits, trades within 1.2 seconds, kills within three seconds of a reveal on that enemy, and successive eliminations within one second. These are retrieval heuristics. The parser still exposes all other actions. Each clip needs two matching assessments of a supported skill and replay corroboration. Unknown anchors, duplicates or partial vote sets fail validation. Disagreement, weak evidence and unsupported skills stay out of the report. The command prints IDs held for further review. A match can yield no lessons.
+
+The publisher supports spacing when simultaneous exposure and shared damage are confirmed, post-plant Spycam exposure while ahead, quick trades, reveal follow-ups and rapid second kills. Comparable post-plant deaths can be opened within a lesson. Timing, count transitions and names come from the replay. The advice is selected from local templates. A suggested earlier angle uses actual prior eye samples projected into the later shot scene. It establishes neither that an earlier shot was possible at the time nor that the alternative was safe. The geometry remains approximate. Never treat a sight ray as proof of attention.
+
+Run the Python checks with `python -m unittest discover -s tools/coach_clips`.

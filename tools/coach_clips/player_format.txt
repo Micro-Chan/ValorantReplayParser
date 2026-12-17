@@ -1,3 +1,6 @@
-Return exactly two plain lines. Use this internal template per line:
+Return one line per selected moment. Return NONE if nothing qualifies.
+For exceptional execution use only two fields
+[verified event IDs] {RULE} Short title | What worked and why
+For a verified mistake use four fields
 [verified event IDs] {RULE} Short title | What happened and why it matters | What to try next time | How to practise and check progress
 Separate IDs with spaces. Only cite actual IDs from the same round, in time order. Never write numbers or timestamps outside brackets. The app adds replay times and clips. No other brackets or pipes. Under 220 words total.

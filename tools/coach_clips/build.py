@@ -135,8 +135,10 @@ def parse_cards(text):
         if not match:
             raise ValueError("Expected verified replay citations")
         fields = [x.strip() for x in match[2].split("|")]
-        if len(fields) != 4 or not all(fields):
-            raise ValueError("Expected title, example, advice and practice")
+        if len(fields) == 2 and all(fields):
+            fields.extend(["", ""])
+        elif len(fields) != 4 or not all(fields):
+            raise ValueError("Expected title and example, optionally followed by both advice and practice")
         yield [match[1], *fields]
 
 
@@ -157,6 +159,8 @@ def game(d, p, m, refs, lessons):
         lessons=[],
     )
     for ids, title, story, tip, practice in lessons:
+        if bool(tip.strip()) != bool(practice.strip()):
+            raise ValueError("A correction needs both advice and practice")
         c = clip(d, refs, ids, me)
         if not c["tracks"][me]:
             raise ValueError("No player track")
@@ -164,8 +168,6 @@ def game(d, p, m, refs, lessons):
             dict(title=title, story=story, tip=tip, practice=practice, clip=c)
         )
 
-    if not g["lessons"]:
-        raise ValueError("No verified lessons")
     return g
 
 
