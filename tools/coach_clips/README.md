@@ -43,8 +43,42 @@ python tools/coach_clips/quality.py prepared match.json first.json second.json r
 
 Between those commands give prepared/judge.txt independently to two reviewers. Store their four-string vote arrays in first.json and second.json. Supply only votes generated for this exact preparation. The scripts do not contact providers. Keep prepared files private. Use the same read-only bridge for follow-ups. The host can request more evidence for omitted anchors separately.
 
-The local scan considers deaths with a player advantage, deaths involving shared hits, trades within 1.2 seconds, kills within three seconds of a reveal on that enemy, and successive eliminations within one second. These are retrieval heuristics. The parser still exposes all other actions. Each clip needs two matching assessments of a supported skill and replay corroboration. Unknown anchors, duplicates or partial vote sets fail validation. Disagreement, weak evidence and unsupported skills stay out of the report. The command prints IDs held for further review. A match can yield no lessons.
+The local scan considers all enemy-caused deaths with known pre-fight counts, trades within 1.2 seconds, kills within three seconds of a reveal on that enemy, and successive eliminations within one second. These are retrieval heuristics. The parser still exposes all other actions. Each clip needs two matching assessments of a supported skill and replay corroboration. Unknown anchors, duplicates or partial vote sets fail validation. Disagreement, weak evidence and unsupported skills stay out of the report. The command prints IDs held for further review. A match can yield no lessons.
+
+For each candidate, the bridge samples up to 12 seconds at 4 Hz. The full team_view stays in windows.json. Reviewers see nearby players when everyone within 10 m of the focus faces within 35 degrees of each other over at least four consecutive samples. They also get any recorded smoke exits by the opponent and relevant plant and defuse intervals. An exit requires consecutive inside and outside eye samples against the same active volume. Position labels are approximate. The last two seconds include possible sight for any friendly player, even outside the group. Use the bridge for finer checks. Timestamps on attempt events may mark completion or cancellation. Use the interval start to assess what was already happening.
+
+Coverage takes precedence over a shared hit when the group leaves another direction unchecked. Automatic publication requires two coverage votes, a recent alignment, matching membership and geometry for the last four samples, offsets above 55 degrees for each member at those samples, and no sampled friendly contact in the final two seconds. Related objective attempts or revivals go to review. These thresholds filter candidates. They are not gameplay rules. Short gaps, missing poses, movement behind cover and the limits of sampled sight make it impossible to infer intent or guaranteed safety.
 
 The publisher supports spacing when simultaneous exposure and shared damage are confirmed, post-plant Spycam exposure while ahead, quick trades, reveal follow-ups and rapid second kills. Comparable post-plant deaths can be opened within a lesson. Timing, count transitions and names come from the replay. The advice is selected from local templates. A suggested earlier angle uses actual prior eye samples projected into the later shot scene. It establishes neither that an earlier shot was possible at the time nor that the alternative was safe. The geometry remains approximate. Never treat a sight ray as proof of attention.
 
 Run the Python checks with `python -m unittest discover -s tools/coach_clips`.
+
+## Automatic disagreement review
+
+Use resolution.automatic_review(query, prepared, viewer, reviewers) after preparing packets. The query is the same host-pinned coach API callback as packet(). Pass the prepared directory as a Path and the parsed viewer export. Each of two independent reviewer callbacks takes a stage and prompt and returns the decoded vote array. The caller supplies model transport. Keep original responses and token receipts private.
+
+    report, audit = automatic_review(query, prepared, viewer, [first, second])
+    publish([report], output)
+
+The initial stage uses judge.txt. The evidence stage revisits unresolved windows, including ask votes, using weapon transitions, active effects, competing player sight and bidirectional intervals. The tie stage inspects other opponents for substantive splits. Empty follow-ups cost no calls. The latest pair supersedes earlier votes. The publisher checks anchor sets and source fingerprints and generates supported cards locally. Agreement on an unsupported claim cannot publish a correction. A split about turning away during a fight may produce a neutral discussion when another threat is corroborated. It carries no drill. Other unresolved cases stay private. The returned audit contains all stages, including original model text. Store separately from the public report.
+
+Counts on the report describe candidates and investigations. They do not measure mistakes or model accuracy. Equipment observations are sampled at 5 Hz. Sight intervals are geometric estimates at 64 Hz. Neither establishes what someone knew. Tests include missing votes, disagreement, evidence checks and neutral discussions.
+
+### Single-coach suggestions
+
+The evidence and tie stages distinguish an explicit abstention (insufficient evidence to endorse, no concrete objection) from an objection (a competing explanation or contradiction). Legacy skip votes never count as an explicit abstention. The same reviewer must recommend the same skill before and after the competing-threat check. If the peer explicitly abstains in that check, the publisher can offer conditional practice for coverage, weapon readiness, crossing or disengaging. The player sees “Worth trying” and a separate suggestion count. These labels express reviewer agreement and evidence requirements, not calibrated probabilities.
+
+The publisher requires complete competing-opponent samples, no immediate competing sight, and skill-specific evidence. Active objective attempts, revivals and relevant impairments suppress suggestions. A verified correction takes priority over a suggestion for the same skill. A concrete objection can still yield a neutral discussion without advice. Never use withheld or objected votes to manufacture a correction.
+
+## Whole-round review
+
+Use round_review.automatic_round_review with the pinned coach API, prepared packet directory, matching viewer export, and two independent reviewer callbacks. Each callback accepts (stage, system_prompt, task) and returns decoded JSON. Run after automatic_review to include duel cards and respect earlier objections. Alternatively omit both optional arguments to inspect the round-only product.
+
+    from build import publish
+    from round_review import automatic_round_review
+    report, audit = automatic_round_review(query, prepared, viewer, reviewers, duel_report, duel_audit)
+    publish([report], output)
+
+The host pays for up to five calls per reviewer and match. Writer covers every round, audit checks the anonymous proposals, revise and recheck address split recommendations, and final checks the remaining cards with higher-frequency paths. Empty stages are skipped. The exploratory five-second and support scans are excluded from this sequence. Keep all audit payloads private. Provider calls are the host's responsibility.
+
+The local sampler follows the player every second while a fresh pose exists, retains pre-round setup and objective intervals, and checks support near eliminations independently of candidate selection. The model receives approximate route snapshots every four seconds and sampled geometric contacts. Neither lack of sight nor separation proves that support was impossible. Unopposed claims of intent are still hypotheses. Round facts, advice and practice text are model-authored and receive two votes plus final review. These checks cannot guarantee truth. All time markers come from replay actions or bounded window endpoints. Prior verified corrections take priority. At most one new card per round is selected, preferring corrections and then shorter wording. Optional examples are collapsed. The returned roundReview counts are separate from the prior duel review.

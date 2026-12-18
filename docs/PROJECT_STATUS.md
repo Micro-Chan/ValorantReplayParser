@@ -4,6 +4,22 @@ Last updated: 2026-12-18. Read this first in a new session, then [GAME_SEMANTICS
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
 
+## Whole-round analysis (December 18)
+
+See tools/coach_clips/round_review.py and the adjacent README. Two competitive losses covered all 35 rounds. The four-session writer and audit were followed by a bounded revision, recheck and final verification across both coaches. The prior automated duel artifacts were reused. Combined publication yielded six corrections and eleven optional examples. Duel-only publication previously had two corrections and one discussion. The new round stages cost an estimated USD 3.667 total, or USD 4.839 including the previous duel calls. Two exploratory trials brought the cost of new calls alone to USD 5.401. In-sample results on familiar matches do not establish general accuracy. The next efficiency question is how much overlapping context can be removed from the independent checks without weakening verification.
+
+## Confidence review (December 18)
+
+The new abstain and object verdicts permit conditional, replay-supported single-reviewer suggestions. In a fresh automated rerun of the same two losses, 22 of 31 windows needed review and five escalated. No suggestion qualified. With the same votes, disabling the new path produced identical reports. The two Corrode corrections were team coverage and late weapon draw. Abyss produced a discussion and zero corrections. The controlled suggestion test passed, but a positive case in a real unseen match remains unverified. The combined estimate was USD 1.172.
+
+## Disagreement review (December 18)
+
+The provider-neutral entry is resolution.automatic_review in tools/coach_clips. On the two competitive losses, the 31 candidates yielded 19 rechecks and three escalations. Automatic publication gave two corrections and one strength on Corrode and one unresolved discussion on Abyss. Equivalent inference cost was USD 1.178 total versus USD 0.461 for the earlier compact run including its retry. No human card edits. Two familiar matches are insufficient to establish general quality.
+
+## Team coverage review (December 18)
+
+The coaching bridge now includes sampled teammate headings, smoke exits and objective start and end times. The two-loss trial covered 30 deaths in 31 compact candidates. Both independent reviewers initially identified the overlooked side lane on Corrode. Automatic publication confirmed the coverage example and one trade on Corrode, with no automatic lessons on Abyss. The broader edited review required manual verification. This is a regression test on familiar matches. For retrieval limits and publication conditions see tools/coach_clips/README.md.
+
 ## Selective coaching (December 18)
 
 Use tools/coach_clips/replay_bridge.py with --prepare and --packets. Send judge.txt to each reviewer, then run quality.py using both vote sets and the corresponding viewer export. The bridge still exposes native evidence on demand. A confirmed strength has no drill. Corrections need evidence of a specific deficiency. Unresolved cases stay out of the report. The earlier-angle comparison is a projection of a real route sample into a later scene, never proof of safety.

@@ -95,6 +95,7 @@ def main():
         opts.prepare.mkdir(parents=True, exist_ok=False)
         data = {"match": info["match"], "player": opts.player, "actions": rows}
         (opts.prepare / "facts.json").write_text(json.dumps(data), encoding="utf8")
+        notes = {}
         if opts.packets:
             windows = [packet(rows, opts.player, e, query) for e in candidates(rows, opts.player)]
             payload = {"player": opts.player, "match": info["match"], "windows": windows}
@@ -102,17 +103,24 @@ def main():
             for item in compact:
                 # Keep hypothetical projections for the clip, outside the initial decision review.
                 item["evidence"].pop("earlier_eye_position_clear_at_shot", None)
+                item["evidence"].pop("sustained_gap", None)
                 item["events"] = [ev for ev in item["events"] if ev[0] <= item["time"] + 1.5]
+            notes = {item["anchor"]: {key: item[key] for key in ("team_view", "attempts") if key in item}
+                     for item in compact if "team_view" in item or "attempts" in item}
             base = Path(__file__).parent
             rules = [(base / f).read_text(encoding="utf8") for f in ("selection.txt", "evaluate.txt")]
             review = f"Coach {opts.player}.\n" + json.dumps(compact, separators=(",", ":"))
+            review += ("\nFor this audit, include every anchor exactly once, even routine or uncertain plays. "
+                       "Use skip or ask for these. Return " + str(len(compact)) + " rows in total.")
             (opts.prepare / "judge.txt").write_text("\n".join([*rules, review]), encoding="utf8")
             (opts.prepare / "windows.json").write_text(
                 json.dumps(payload, separators=(",", ":")), encoding="utf8"
             )
         for name, selective in (("all", False), ("selected", True)):
             (opts.prepare / (name + ".txt")).write_text(
-                context(rows, opts.player, selective), encoding="utf8"
+                context(rows, opts.player, selective)
+                + ("\n" + rules[0] + "\n" + json.dumps(notes, separators=(",", ":")) if notes else ""),
+                encoding="utf8",
             )
 
 

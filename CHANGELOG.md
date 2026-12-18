@@ -4,6 +4,14 @@
 
 ### Added
 
+- Review whole rounds including setup, quiet routes, team support, spike recovery and utility. Recheck disputed advice with finer route samples and publish reviewed decisions as playable clips.
+
+- Label conditional single-coach practice suggestions separately from corrections. Check competing threats and distinguish an objection from an abstention.
+
+- Recheck disputed coaching judgments against additional replay evidence, with a bounded second check for conflicting decisions. Separate unresolved discussion clips from verified corrections.
+
+- Coaching now reviews deaths at any player count, compares team facing with enemy approaches and smoke exits, and checks objective intervals before prioritising coverage or spacing.
+
 - Select replay coaching moments with two independent reviews and verified evidence. Separate strengths from corrections, expand comparison clips on demand and jump to a previously occupied angle for practice.
 
 - Query an all-player action timeline with living counts, revivals, linked trades and shot-level damage. Prepare compact coach scans and query detailed evidence through a local stdio bridge.

@@ -496,6 +496,10 @@ were the user running along with the blasts. Published (2026-12-04): 60 damage p
 max deploy distance 52.5 m and 9 ult points (VALORANT wiki). Replay agrees: in R14 1:39.6 (replay 19:34) the
 second point was 6.3 m away and blasts still ran past it.
 
+## Overlapping coverage
+
+Before correcting spacing after a shared hit, check who watched each live route. A smoke can hide a player who crossed earlier. Check the space on the near side before holding the edge. A teammate occupied by a fight, a defuse or a plant can change which angle needs help. Similar headings alone do not establish a mistake. Review what the player could have known at that moment.
+
 ## Coach evidence, 2026-12-16
 
 A retained charge observation requires a known positive opening balance, the same balance at first live death and no recorded cast between barrier drop and that death. Review placement and timing before drawing a coaching conclusion. Group by round side and opening quantity.

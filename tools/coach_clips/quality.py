@@ -19,7 +19,7 @@ def validate(votes, ids):
             raise ValueError("Unsupported verdict")
         if not skill and verdict == "skip":
             skill = "other"
-        if skill not in {"trade", "spacing", "exposure", "utility", "mechanics", "other"}:
+        if skill not in {"trade", "coverage", "spacing", "exposure", "utility", "mechanics", "other"}:
             raise ValueError("Unsupported skill")
         if verdict in ("plus", "fix") and not reason.strip():
             raise ValueError("Missing reason")
@@ -46,6 +46,26 @@ def verified_skill(item, player, left, right):
             return "followup"
     if verdict != "fix" or item["focus_action"] != "death":
         return None
+    team = item.get("team_view", {})
+    group = team.get("group", {})
+    if player in group and len(group) >= 2:
+        start, end = team["parallel"]
+        gap = (
+            0 < item["time"] - end <= 1.5
+            and end - start >= .75
+            and all(v[3] > 55 for v in group.values())
+            and not team["sampled_contact"]
+        )
+        if gap:
+            # Never let a later shared hit displace an unresolved coverage question.
+            if (
+                skills != {"coverage"}
+                or not evidence.get("sustained_gap")
+                or item.get("attempts")
+                or any(e[4] == "revive" for e in item["events"])
+            ):
+                return None
+            return "coverage"
     ally = item.get("ally")
     separation = [x for x in item.get("separation_deg", []) if x is not None]
     if (
@@ -101,7 +121,7 @@ def choose(windows, player, first, second):
     return {k: v[1] for k, v in selected.items()}, pending
 
 
-def render(viewer, name, facts, packets, first, second):
+def render(viewer, name, facts, packets, first, second, *, resolution=None):
     """Publish only independently supported, replay-verifiable examples."""
     from build import clip, game
 
@@ -115,6 +135,18 @@ def render(viewer, name, facts, packets, first, second):
     if len(set(labels)) != len(labels) or player not in labels:
         raise ValueError("Ambiguous player label")
     selected, pending = choose(windows, player, first, second)
+    outcomes = {}
+    if resolution is not None:
+        from resolution import reconcile, supported_card, qualified_card
+        outcomes = reconcile(packets, [first, second], *resolution)
+        for item in shortlist(windows, player):
+            key = item["anchor"]
+            outcome = outcomes.get(key)
+            if outcome and outcome["status"] == "agreement":
+                skill = verified_skill(item, player, *outcome["pair"])
+                if skill and skill not in selected:
+                    selected[skill] = item
+                    pending.remove(key)
     db = {e["id"]: e for e in facts["actions"]}
     indexed = {w["anchor"]: w for w in windows}
     if len(indexed) != len(windows) or len(db) != len(facts["actions"]):
@@ -189,7 +221,7 @@ def render(viewer, name, facts, packets, first, second):
             raise ValueError("Missing clip anchor")
         return " ".join(ids)
 
-    for skill in ("spacing", "trade", "camera"):
+    for skill in ("coverage", "spacing", "trade", "camera"):
         if skill not in selected:
             continue
         item = selected[skill]
@@ -253,6 +285,38 @@ def render(viewer, name, facts, packets, first, second):
             story += (
                 f"You got the enemy {opponent} "
                 f"{delay:.2f} seconds after your teammate fell. That left you in a {event['after']}."
+            )
+        elif skill == "coverage":
+            team = item["team_view"]
+            others = [who[:-2] for who in team["group"] if who != player]
+            if any(who not in labels or who[-1] != player[-1] for who in team["group"]):
+                raise ValueError("Unexpected player in coverage group")
+            names = ", ".join(["You", *others[:-1]]) + " and " + others[-1]
+            start, end = team["parallel"]
+            exits = [x for x in team.get("enemy_smoke_exit", []) if x[0] <= start]
+            title = "Who’s watching the smoke?" if exits else "Who’s watching the other way in?"
+            story = (
+                f"{names} were looking in nearly "
+                f"the same direction for {end - start:.1f} seconds. "
+                f"Your team was in a {event['before']} just before you died. "
+            )
+            if exits:
+                when, _, area = exits[-1]
+                where = f" near {area}" if area else ""
+                story += f"Enemy {opponent} had already come out of a smoke{where}. "
+                refs[anchor + "_exit"] = (event["round"], when, f"Enemy {opponent} leaves the smoke")
+                ids += " " + anchor + "_exit"
+            story += f"In the last second before you died, all of you were still facing away from enemy {opponent}."
+            refs[anchor + "_group"] = (event["round"], start, "Compare your team’s view cones")
+            ids += " " + anchor + "_group"
+            tip = (
+                "If your teammates have the fight covered, call which other entrance you’ll watch. "
+                + ("Check for anyone already through before holding the smoke’s edge." if exits else
+                   "Keep watching until everyone crosses or someone takes over.")
+            )
+            drill = (
+                "Pause when the view cones line up. Point to the other way in. On your next five "
+                "group pushes, count how often someone covers it until the last player crosses."
             )
         elif skill == "spacing":
             title = f"Give {opponent} two angles to worry about"
@@ -364,7 +428,56 @@ def render(viewer, name, facts, packets, first, second):
                 related[len(cards)] = (markers(key), line)
                 break
         cards.append([ids, title, story, tip, drill])
+    neutral, suggestions = [], []
+    # Prefer corroborated examples when several anchors support the same skill.
+    priority = {"agreement": 0, "qualified": 1, "unresolved": 2, "withheld": 3}
+    for key, outcome in sorted(outcomes.items(), key=lambda pair: priority[pair[1]["status"]]):
+        if key not in pending or outcome["status"] == "withheld":
+            continue
+        uncertain = outcome["status"] == "unresolved"
+        fixes = {skill for verdict, skill in outcome["pair"] if verdict == "fix"}
+        if len(fixes) != 1 or (uncertain and not any(v in {"skip", "object", "abstain"} for v, _ in outcome["pair"])):
+            continue
+        skill = next(iter(fixes))
+        if skill in selected:
+            continue
+        qualified = outcome["status"] == "qualified"
+        if qualified:
+            card = qualified_card(outcome["case"], player, skill)
+            if not card:
+                # A competing threat can still support a neutral discussion.
+                uncertain = True
+                card = supported_card(outcome["case"], player, skill, True)
+        else:
+            card = supported_card(outcome["case"], player, skill, uncertain)
+        if not card:
+            continue
+        points, *words = card
+        ids = markers(key)
+        for j, (t, text) in enumerate(points):
+            ref = f"{key}_check{j}"
+            if not db[key]["t"] - 4 <= t <= db[key]["t"] + .001:
+                raise ValueError("Out of range replay evidence")
+            refs[ref] = (db[key]["round"], t, text)
+            ids += " " + ref
+        if uncertain:
+            neutral.append(len(cards))
+        else:
+            pending.remove(key)
+            if qualified:
+                suggestions.append(len(cards))
+        selected[skill] = outcome["case"]["item"]
+        cards.append([ids, *words])
     result = game(viewer, player, name, refs, cards)
+    for index in suggestions:
+        result["lessons"][index]["qualified"] = True
+    for index in neutral:
+        result["lessons"][index]["discussion"] = True
+    if resolution is not None:
+        result["review"] = dict(candidates=len(windows), checked=len(outcomes),
+                                escalated=sum(x["escalated"] for x in outcomes.values()),
+                                suggestions=len(suggestions),
+                                corrections=sum(bool(c[3]) for c in cards) - len(suggestions))
     for i, comparison in comparisons.items():
         result["lessons"][i]["clip"]["comparison"] = comparison
     for i, (ids, story) in related.items():

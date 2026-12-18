@@ -2,6 +2,8 @@
 
 import math
 
+from team_view import summarize, sustained_gap, team_view
+
 
 def candidates(rows, player):
     for e in rows:
@@ -9,15 +11,8 @@ def candidates(rows, player):
             continue
         if not e["before"] or not e["actor"] or not e["target"] or e["actor"][-1] == e["target"][-1]:
             continue
-        before = [x for x in rows if x["round"] == e["round"] and 0 <= e["t"] - x["t"] <= 2]
-        a, b = map(int, e["before"].split("v"))
-        if e["target"] == player and (
-            a > b
-            or any(
-                x["type"] == "shared_hit" and any(h["victim"] == player for h in x["hits"])
-                for x in before
-            )
-        ):
+        if e["target"] == player:
+            # A missing responsibility can matter at any score.
             yield e
         elif e["actor"] == player:
             # Include prompt conversions of player utility and fast successive eliminations.
@@ -223,6 +218,12 @@ def packet(rows, player, e, query):
                 ]
             )
     return {
+        "team_view": team_view(query, n, t, player, target),
+        "attempts": [
+            [x["type"], x.get("player"), x.get("started_at"), x.get("ended_at"), x.get("outcome")]
+            for x in query("events", round=n, types=["plant_attempt", "defuse_attempt"], limit=100)["items"]
+            if (x.get("started_at") or x["t"]) <= t and x["t"] >= t - 12
+        ],
         "earlier_angle": earlier_angle(query, n, events, player, target, mate, t),
         "anchor": e["id"],
         "place": e["place"],
@@ -279,6 +280,12 @@ def brief(window, player):
         "events": actions,
         "enemy_contact": contact or None,
     }
+    if window.get("team_view"):
+        summary = summarize(window["team_view"])
+        if summary:
+            result["team_view"] = summary
+    if window.get("attempts"):
+        result["attempts"] = window["attempts"]
     if ours and window["trade_delay_s"] is not None:
         result["our_trade_s"] = window["trade_delay_s"]
     if window["ally"] and not frames:
@@ -311,6 +318,10 @@ def signals(window, player):
         return next((s for a, b, s in spans.get(who, []) if a <= t <= b), None)
 
     out = {}
+    if window.get("team_view"):
+        view = window["team_view"]
+        if sustained_gap(view, summarize(view), e[1]):
+            out["sustained_gap"] = True
     if window.get("earlier_angle"):
         out["earlier_eye_position_clear_at_shot"] = window["earlier_angle"]
     first_contact = next((a for a, b, s in spans.get(player, []) if s == "contact"), None)

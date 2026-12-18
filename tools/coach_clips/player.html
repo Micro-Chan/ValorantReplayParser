@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cypher · Replay practice</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>VALORANT · Replay practice</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#0c141c;color:#f2f5fa;font:17px/1.5 system-ui;max-width:850px;padding:24px 16px 70px}
 h1,h2,h3{line-height:1.16;margin:10px 0}h1{font-size:32px}h2{font-size:26px}h3{font-size:22px}p{margin:10px 0}small,.time{font-size:14px;color:#b7cbd6;font-variant-numeric:tabular-nums}b,nav a,.time{color:#7de5d1}nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}a,button,select{font:600 15px system-ui;border:1px solid #37525e;color:white;border-radius:10px;padding:10px 12px;background:#1a2c38;cursor:pointer;min-height:44px;text-decoration:none}
@@ -7,7 +7,7 @@ details{border-top:1px solid #37525e;padding-top:8px;margin-bottom:16px}summary{
 .compare{width:100%;border:1px solid #eac073;color:#ffe1a0;margin:8px 0;background:#2d2923}
 .compare[aria-pressed=true]{background:#ffe1a0;color:#151a21}
 </style>
-<header id="home"><small>VALORANT &nbsp; / &nbsp; CYPHER</small><h1>Cypher match review</h1><p>Choose a match. Each clip starts a few seconds before the play. Use half speed to see how the fight unfolded.</p><nav></nav><small>These are 2D reconstructions. Both teams are shown. Cones estimate sight at eye level, not what you noticed. Times are measured from the start of the replay.</small></header><main></main>
+<header id="home"><small>VALORANT &nbsp; / &nbsp; REPLAY</small><h1>Match review</h1><p>Choose a match. Each clip starts a few seconds before the play. Use half speed to see how the fight unfolded.</p><nav></nav><small>These are 2D reconstructions. Both teams are shown. Cones estimate sight at eye level, not what you noticed. Times are measured from the start of the replay.</small></header><main></main>
 <script>
 const games=/*GAMES*/;
 let stopActive=()=>{};
@@ -17,7 +17,7 @@ function make(tag,parent,text,cls){
 function player(g,c,el){
  const D={...g,...c},follow=g.me,team=g.players[follow].team;
  const TEAM={[team]:'#20cfaa',[team==='A'?'B':'A']:'#ff4655'};
- let P,T=c.start,W,H,dpr,img=null,cones=c.view?'wall':'short',view={z:1,x:0,y:0},full=false;
+ let P,T=c.start,W,H,dpr,img=null,cones=c.view?'wall':'short',view={z:1,x:0,y:0},full=!!c.wide;
  const fig=make('figure',el),legend=make('div',fig,null,'legend');
  make('span',legend,'◯ You');make('b',legend,'● Your team');make('em',legend,'● Opponents');
  const cv=make('canvas',fig),ctx=cv.getContext('2d');
@@ -28,14 +28,14 @@ function player(g,c,el){
  const info=make('div',fig,null,'row'),mode=make('select',info),alive=make('b',info);
  mode.setAttribute('aria-label','View cones');
  mode.add(new Option(c.view?'View cones':'Direction only',cones));
- mode.add(new Option('Cypher only','self'));
+ mode.add(new Option(g.players[g.me].agent+' only','self'));
  mode.add(new Option('Cones off','off'));
  mode.onchange=()=>{cones=mode.value==='off'?'off':c.view?'wall':'short';paint()};
  if(!c.view)make('small',fig,'Map geometry missing. Direction only.');
  D.deaths=D.kills.map(k=>({t:k[0],v:k[2]}));
  const label=make('figcaption',fig),slider=make('input',fig);
  slider.type='range';slider.min=c.start;slider.max=c.end;slider.step='any';slider.value=T;slider.setAttribute('aria-label','Seek replay');
- const controls=make('div',fig,null,'row'),play=make('button',controls,'Play','play'),speed=make('select',controls),zoom=make('button',controls,'Full map'),clock=make('small',controls);
+ const controls=make('div',fig,null,'row'),play=make('button',controls,'Play','play'),speed=make('select',controls),zoom=make('button',controls,full?'Zoom in':'Full map'),clock=make('small',controls);
  speed.setAttribute('aria-label','Playback speed');
  for(const v of [1,.5,.25])speed.add(new Option(v+'×',v));
  let comparing=false,compareButton=null;
@@ -118,7 +118,7 @@ function player(g,c,el){
   const ours=living.filter(p=>p.team===team).length;
   alive.textContent=ours+' vs '+(living.length-ours)+' alive';clock.textContent=fmt(T);
   const mark=c.marks.filter(([t])=>t<=T).at(-1);
-  label.textContent=mark?mark[1]:'Watch Cypher in the white ring';
+  label.textContent=mark?mark[1]:'Watch '+g.players[g.me].agent+' in the white ring';
   if(comparison){
    compareButton.setAttribute('aria-pressed',String(comparing));
    compareButton.textContent=comparing?'Hide comparison':'Compare positions at the shot';
@@ -146,10 +146,14 @@ for(const [i,g] of games.entries()){
  const s=make('section',document.querySelector('main'));s.id='game'+i;
  make('a',document.querySelector('nav'),g.name).href='#'+s.id;
  make('h2',s,g.name+'   '+g.score);
+ if(g.roundReview)make('p',s,g.players[g.me].agent+' · '+g.roundReview.rounds+' rounds reviewed · '+g.roundReview.corrections+(g.roundReview.corrections===1?' correction':' corrections')+' · '+g.roundReview.highlights+' highlights');
+ else if(g.review)make('p',s,g.players[g.me].agent+' · '+g.review.candidates+' plays reviewed · '+g.review.checked+' checked again · '+g.review.corrections+(g.review.corrections===1?' correction':' corrections')+(g.review.suggestions?' · '+g.review.suggestions+(g.review.suggestions===1?' suggestion':' suggestions'):''));
  if(!g.lessons.length&&!g.highlights?.length)make('p',s,'No moments met the evidence threshold for this review.');
  for(const l of g.lessons){
   const a=make('article',s),c=l.clip;
-  if(!l.tip)make('b',a,'What worked');
+  if(l.topic && l.tip)make('b',a,'Round decision · '+l.topic);
+  if(l.qualified)make('b',a,'Worth trying · One coach suggested this');
+  if(!l.tip)make('b',a,l.discussion?'Decision to review':'What worked');
   make('h3',a,l.title);make('p',a,l.story);
   make('span',a,'Round '+c.rounds[0].n+'   ·   '+time(c.start)+' – '+time(c.end)+'   ·   '+Math.ceil(c.end-c.start)+' sec','time');
   player(g,c,a);
@@ -164,7 +168,7 @@ for(const [i,g] of games.entries()){
    };
   }
   if(!l.tip)continue;
-  make('b',a,'Next time');make('p',a,l.tip);
+  make('b',a,l.qualified?'When to try it':'Next time');make('p',a,l.tip);
   const drill=make('div',a,null,'drill');make('b',drill,'How to practise');make('p',drill,l.practice);
  }
  if(g.highlights?.length){

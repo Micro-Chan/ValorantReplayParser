@@ -48,6 +48,8 @@ A player in smoke gets a credible cue that one opponent is briefly occupied. Acc
 
 Waiting while backup crosses the connector has a concrete benefit and an end condition. Waiting after backup arrives while opponents recover and take the connector may surrender the same benefit. Point to the moment the balance changed.
 
+- COVERAGE | Before blaming spacing or aim, reconstruct how teammates divided the work. When several players watch one direction, check other live routes, recent smoke crossings, earlier clearance and who could cover or take over. Test whether doubling up was necessary to trade, fight an immediate threat or play the objective. Prefer the earliest actionable error. A shared hit is a consequence and parallel aim alone proves no mistake. Never tell a player to track a hidden enemy based on hindsight.
+
 ## Sources and editing
 
 The anchor and initiative priorities come from the player's coaching brief. These conditional heuristics draw on [zeek on rotations and retake planning](https://www.redbull.com/eu-en/valorant-map-strategies-red-bull-campus-clutch) and [Dignitas on map control and defaults](https://dignitas.gg/articles/learn-to-take-control-of-your-valorant-games-a-breakdown-of-map-control).

@@ -30,7 +30,8 @@ def context(rows, player, selective=False):
     for number, group in groupby(rows, key=lambda e: e["round"]):
         events = list(group)
         if selective and not any(
-            (e["type"] == "shared_hit" and any(h["victim"] == player for h in e["hits"]))
+            (e["type"] == "kill" and e["target"] == player)
+            or (e["type"] == "shared_hit" and any(h["victim"] == player for h in e["hits"]))
             or (e["actor"] == player and e["trade"] and e["trade"]["delay"] <= 1)
             or (e["type"] == "revive" and e["actor"] and e["actor"][-1] == player[-1])
             for e in events
