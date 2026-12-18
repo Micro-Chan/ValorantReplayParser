@@ -287,3 +287,7 @@ The JSON `export` writes none of this fork's events (kills, damage, effects, uti
 ## Replay life tracking, 2026-12-17
 
 The viewer and coach query paths now handle repeated deaths with a confirmed revival. Validated seven revivals on Sunset and ten on Abyss, including backward scrubbing.
+
+## December 19 update
+
+Merged upstream China 13.11 replay support on feat/coach-evidence. The full Release suite passed 3,717 with 9 skipped, and 17 local demos parsed without diagnostics. Highlight selection now runs before final verification. Replaying the stored approvals retained three Abyss highlights and two Corrode highlights with all six corrections unchanged. The two final verification prompts together shrank from 79,647 to 47,370 characters per reviewer. No new inference was billed for that comparison.

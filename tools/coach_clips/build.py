@@ -172,6 +172,8 @@ def game(d, p, m, refs, lessons):
 
 
 def publish(games, F):
+    from highlight_selection import select
+    games = [select(g) for g in games]
     F.mkdir(parents=True, exist_ok=True)
     data = json.dumps(games, ensure_ascii=False, separators=(",", ":")).replace(
         "<", r"\u003c"

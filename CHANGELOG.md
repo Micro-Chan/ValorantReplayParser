@@ -4,6 +4,8 @@
 
 ### Added
 
+- Keep up to three distinct, evidence-backed highlights per match. Rank them before the final coaching review and keep corrections separate.
+
 - Payload transform for `++Ares-Core+release-china-13.11`, recovered from a China 13.11 replay by known plaintext.
 
 - Review whole rounds including setup, quiet routes, team support, spike recovery and utility. Recheck disputed advice with finer route samples and publish reviewed decisions as playable clips.

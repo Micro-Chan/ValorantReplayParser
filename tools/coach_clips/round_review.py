@@ -269,6 +269,7 @@ def publish_rounds(viewer, player, packets, passes, base_report=None, duel_audit
     """Merge accepted round cards without replacing existing verified fight corrections."""
     from build import game
     from copy import deepcopy
+    from highlight_selection import score, select
 
     rounds = {p["round"]: p for p in packets}
     if set(rounds) != {r["n"] for r in viewer["rounds"]}:
@@ -281,14 +282,16 @@ def publish_rounds(viewer, player, packets, passes, base_report=None, duel_audit
         report = deepcopy(base_report)
     prior = {c["clip"]["rounds"][0]["n"] for c in report["lessons"] if c["tip"]}
     blocked = objections(duel_audit)
-    choices = {}
+    choices, nominations = {}, {}
     for proposals, votes in passes:
-        for (_, card), pair in zip(proposals, grades(proposals, votes), strict=True):
+        for (author, card), pair in zip(proposals, grades(proposals, votes), strict=True):
             n, verdict, skill, start, end, title, story, change, drill = card
             if pair != ("keep", "keep") or n in prior:
                 continue
             if any(start-.5 <= t <= end+.5 and skill == category for t, category in blocked):
                 continue
+            if verdict == "plus":
+                nominations.setdefault((n, skill), set()).add(author)
             # Prefer a correction, then the more concise card. Never combine incompatible proposals.
             rank = (verdict != "fix", len(story)+len(change)+len(drill), title)
             if n not in choices or rank < choices[n][0]:
@@ -315,6 +318,10 @@ def publish_rounds(viewer, player, packets, passes, base_report=None, duel_audit
         if entry["tip"]:
             report["lessons"].append(entry)
         else:
+            n = entry["clip"]["rounds"][0]["n"]
+            _, row = choices[n]
+            entry["strengthScore"] = score(rounds[n], player, row[3], row[4],
+                                           len(nominations[n, skill]) > 1)
             report["highlights"].append(entry)
     report["lessons"].sort(key=lambda x: (not x["tip"], x.get("qualified", False)))
     report["roundReview"] = dict(rounds=len(rounds), added=len(fresh),
@@ -322,7 +329,7 @@ def publish_rounds(viewer, player, packets, passes, base_report=None, duel_audit
                                                   for x in report["lessons"]),
                                   highlights=len(report["highlights"]) +
                                   sum(not x["tip"] and not x.get("discussion") for x in report["lessons"]))
-    return report
+    return select(report)
 
 
 def final_task(player, map_name, packets, report, records):
