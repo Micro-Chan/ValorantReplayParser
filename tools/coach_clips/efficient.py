@@ -157,7 +157,10 @@ def render(viewer, player, packets, items, selected):
         for t, cue in item["cues"]:
             if not start <= t <= end:
                 raise ValueError("Marker outside decision")
-            points[t] = cue
+            if points.get(t) in (None, "Watch your team’s positions", "Check the map again"):
+                points[t] = cue
+            else:
+                points[t] += " · " + cue
         keys = []
         for j, (ts, text) in enumerate(sorted(points.items())):
             ref = f"R{n}P{j}"
@@ -176,8 +179,7 @@ def render(viewer, player, packets, items, selected):
     return select(report)
 
 
-def automatic_review(query, prepared, viewer, primary, reviewer, history=()):
-    """Call each provider at most once. Return the player report and separate private evidence."""
+def prepare_review(query, prepared, viewer):
     facts = json.loads((prepared / "facts.json").read_text(encoding="utf8"))
     windows = json.loads((prepared / "windows.json").read_text(encoding="utf8"))
     info = query("overview")
@@ -190,7 +192,13 @@ def automatic_review(query, prepared, viewer, primary, reviewer, history=()):
     packets = [round_packet(query, player, actions, rec) for rec in records]
     verify_events(viewer, packets)
     enrich(query, player, actions, records, packets, windows["windows"])
-    items = catalog(player, packets, records, windows["windows"])
+    return player, name, packets, records, windows["windows"]
+
+
+def automatic_review(query, prepared, viewer, primary, reviewer, history=()):
+    """Call each provider at most once. Return the player report and separate private evidence."""
+    player, name, packets, records, windows = prepare_review(query, prepared, viewer)
+    items = catalog(player, packets, records, windows)
     task = request(player, name, packets, items, history=history)
     drafts = validate_drafts(primary(system("primary"), task), items) if items else {}
     disputed = escalation(items, drafts)

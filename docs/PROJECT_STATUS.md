@@ -4,6 +4,10 @@ Last updated: 2026-12-19. Read this first in a new session, then [GAME_SEMANTICS
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
 
+## Hybrid review (December 19)
+
+Use hybrid.automatic_review for the optional discovery mode. The most recent two losses produced eight lessons with ten correction clips and four highlights. All six previous correction rounds remain represented. The extra search added a supported Cypher anchor exposure in the sparse loss. Estimates with observed caching were $0.430 and $0.292. The compact option is still cheaper. A last-event label such as reload_completed may be several seconds old. Do not present it as a current transition. Two repeatedly reviewed games do not measure accuracy on unseen matches. See tools/coach_clips/README.md for the callback contract.
+
 ## Compact coaching (December 19)
 
 The optional efficient.automatic_review pipeline uses one primary call per match with candidates and at most one focused review. The original independent review and parser APIs remain available. Confirmed on two losses over 35 rounds with fresh provider responses and exact payload checks against regenerated evidence. The final run used 45,343 input and 4,273 output tokens across both games, estimated $0.305 vs $4.839 for the prior full pipeline. Five of six correction rounds overlapped. Corrode gained a second spike recovery case. Abyss lost the numbers advantage card because the proposed alternative assumed a route was open. Only one correction survived on Abyss. Investigate coverage on sparse games before replacing the full review. Preserve smoke exits and shared facing intervals in review prompts.

@@ -157,10 +157,11 @@ for(const [i,g] of games.entries()){
   make('h3',a,l.title);make('p',a,l.story);
   make('span',a,'Round '+c.rounds[0].n+'   ·   '+time(c.start)+' – '+time(c.end)+'   ·   '+Math.ceil(c.end-c.start)+' sec','time');
   player(g,c,a);
-  if(l.related){
-   const related=make('details',a),extra=l.related.clip;
+  for(const example of l.examples || (l.related?[l.related]:[])){
+   const related=make('details',a),extra=example.clip;
    make('summary',related,'Compare round '+extra.rounds[0].n+' · '+time(extra.start)+' – '+time(extra.end));
-   make('p',related,l.related.story);
+   make('p',related,example.story);
+   if(example.tip)make('p',related,example.tip);
    let loaded=false;
    related.ontoggle=()=>{
     if(related.open&&!loaded){player(g,extra,related);loaded=true}

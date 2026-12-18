@@ -64,6 +64,14 @@ def analyze(player, packet, record, windows):
                   "Look for another angle on the same opponent when a teammate takes a fight.", plus=True)
         if target != player or actor[-1] == side:
             continue
+        if gun == "Melee" and action == "equipping" and player[:-2] in allies:
+            effects = [e for e in events if e[3] == "utility_effect" and e[4] == player
+                       and e[6] and 0 < t-e[0] <= 4]
+            context = f"{effects[-1][6]} you. " if effects else ""
+            offer("disengage", t-5, t, "When is it safe to switch to your knife?",
+                  f"{context}You were drawing your knife near {location} just before {actor[:-2]} killed you. "
+                  "The map shows a possible shot at that moment.",
+                  cues=[(t-.15, "Drawing knife")])
         if gun and gun != "Melee" and action == "equipping":
             earlier = [s for s in samples if 0 < t-s[0] < 2 and s[2] == "Melee"]
             if earlier:

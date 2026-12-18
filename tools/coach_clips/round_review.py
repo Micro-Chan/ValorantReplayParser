@@ -238,6 +238,10 @@ def objections(duel_audit):
 
 def markers(packet, player, start, end):
     marks = {}
+
+    def add(t, text):
+        marks[t] = f"{marks[t]} · {text}" if t in marks else text
+
     def name(who):
         if who == player:
             return "You"
@@ -246,17 +250,21 @@ def markers(packet, player, start, end):
     for t, _, actor, kind, target, _, detail in packet["events"]:
         if kind == "kill" and actor and target:
             victim = "you" if target == player else name(target)
-            marks[t] = f"{name(actor)} eliminated {victim}"
+            add(t, f"{name(actor)} eliminated {victim}")
         elif actor == player and kind == "use":
-            marks[t] = "You used " + (detail or "utility").split(" (")[0]
+            add(t, "You used " + (detail or "utility").split(" (")[0])
         elif actor == player and target and kind in {"reveal", "utility_effect"}:
-            marks[t] = ("Revealed " if kind == "reveal" else (detail or "Effect") + " · ") + name(target)
+            add(t, ("Revealed " if kind == "reveal" else (detail or "Effect") + " · ") + name(target))
+        elif target == player and actor and kind == "utility_destroyed":
+            add(t, f"{name(actor)} destroyed your utility")
+        elif target == player and kind == "utility_effect" and detail:
+            add(t, f"{detail} you")
     for t, who, kind, place in packet["spike"]:
         if who:
-            marks[t] = name(who) + (" dropped" if kind == "spike_drop" else " picked up") + " the spike"
+            add(t, name(who) + (" dropped" if kind == "spike_drop" else " picked up") + " the spike")
     for a, b, actor, outcome, _ in packet["objectives"]:
         if actor:
-            marks[b] = name(actor) + " · " + outcome
+            add(b, name(actor) + " · " + outcome)
     points = [(t, text) for t, text in sorted(marks.items()) if start <= t <= end]
     if not points or points[0][0]-start > .1:
         points.insert(0, (start, "Watch your team’s positions"))

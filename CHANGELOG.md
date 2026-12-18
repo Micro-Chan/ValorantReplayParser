@@ -4,6 +4,8 @@
 
 ### Added
 
+- Add independent coaching discovery, deeper searches for sparse losses, and grouped replay examples. Preserve simultaneous spike drops and kills in clip captions.
+
 - Add compact whole-match coaching with replay-derived decisions, local evidence checks and targeted second opinions.
 
 - Keep up to three distinct, evidence-backed highlights per match. Rank them before the final coaching review and keep corrections separate.

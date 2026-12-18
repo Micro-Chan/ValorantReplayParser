@@ -102,3 +102,15 @@ publish([report], output_directory)
 Both provider callbacks take (system_text, request_json) and return a parsed JSON list. Supply optional history as previously confirmed topic strings for this player. No history is inferred from other players. Keep audit private. It contains complete packets, the local candidate catalog, drafts, veto reasons and accepted references. Use the existing coach API for deeper queries by round and time. No provider credentials or raw replays are embedded in the report.
 
 The local analyzer uses sampled gear, angles and smoke exits, support at fights, movement with a lead, objective attempts, recovery, utility and rotation timing. It proposes moments for review. Repeated observations count once per round per skill. The primary sees route changes and elimination timelines, selects references and writes changes and drills. Local code owns the factual text, clips and markers. Only selected ambiguous corrections go to the reviewer with expanded context. Clear weapon draw events and highlights bypass that call. Malformed or incomplete votes fail closed and a veto removes the recommendation. Local checks verify event identity, timing, source consistency and selection format. They cannot prove tactical alternatives or catch every inaccurate sentence. A missed local candidate cannot appear in this mode.
+
+### Hybrid review
+
+Call hybrid.automatic_review with the compact inputs. Provider callbacks now take (stage, system_text, request_json) and return parsed JSON. Start an independent conversation per call. Use the same build.publish for the resulting reports. Keep the audit separate.
+
+- The primary provider searches every round without the parser shortlist in find. A separate primary call covers only rounds with local candidates. Time anchors must match a replay event, knife switch or objective end. Unmatched references are recorded privately and skipped.
+- The reviewer checks new proposals and ambiguous local advice together in review. Its input includes teammates, pressure, gear and actual sight samples. The compact direct weapon-draw case still takes precedence. Conflicting accepted corrections for one round fail validation.
+- With a loss margin of at least five rounds and fewer than three distinct correction topics in lost rounds, deep scans the remaining losses once. It includes the last ten seconds of movement and available shot evidence near death. A separate reviewdeep checks any new proposals. These thresholds bound cost and do not impose a quota.
+- One lesson can contain several examples with separate timestamps and playable clips. The player sees one practice drill and can expand each comparison. A correction displaces a highlight in the same round. Raw packet data and all coach API queries remain available.
+- Last weapon events are not transition timestamps. Suppress persistent completion and ammo labels in hybrid prompts. A one-second sample cannot establish continuous visibility or player intent.
+
+Run python -m unittest discover -s tools/coach_clips from the repository root.
