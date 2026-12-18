@@ -4,6 +4,8 @@
 
 ### Added
 
+- Payload transform for `++Ares-Core+release-china-13.11`, recovered from a China 13.11 replay by known plaintext.
+
 - Review whole rounds including setup, quiet routes, team support, spike recovery and utility. Recheck disputed advice with finer route samples and publish reviewed decisions as playable clips.
 
 - Label conditional single-coach practice suggestions separately from corrections. Check competing threats and distinguish an objection from an abstention.
