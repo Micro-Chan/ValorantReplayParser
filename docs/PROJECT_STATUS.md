@@ -1,8 +1,12 @@
 # Project status and handoff
 
-Last updated: 2026-12-18. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
+Last updated: 2026-12-19. Read this first in a new session, then [GAME_SEMANTICS.md](GAME_SEMANTICS.md),
 [REVERSE_ENGINEERING_NOTES.md](REVERSE_ENGINEERING_NOTES.md) and [WORKING_WITH_THE_USER.md](WORKING_WITH_THE_USER.md).
 Update this file whenever work lands or a question is settled.
+
+## Compact coaching (December 19)
+
+The optional efficient.automatic_review pipeline uses one primary call per match with candidates and at most one focused review. The original independent review and parser APIs remain available. Confirmed on two losses over 35 rounds with fresh provider responses and exact payload checks against regenerated evidence. The final run used 45,343 input and 4,273 output tokens across both games, estimated $0.305 vs $4.839 for the prior full pipeline. Five of six correction rounds overlapped. Corrode gained a second spike recovery case. Abyss lost the numbers advantage card because the proposed alternative assumed a route was open. Only one correction survived on Abyss. Investigate coverage on sparse games before replacing the full review. Preserve smoke exits and shared facing intervals in review prompts.
 
 ## Whole-round analysis (December 18)
 

@@ -86,3 +86,19 @@ The local sampler follows the player every second while a fresh pose exists, ret
 ### Highlight selection
 
 Each writer nominates at most three positives. The local selector ranks accepted examples before the final review. It gives three points for both coaches independently nominating the same skill in a round, two for shared sight at a fight, one per distinct opponent affected by utility (up to two), and one for overlap with spike activity. Show at most one per skill and round. A third example needs at least three points. These are display heuristics, not confidence estimates. Corrections and discussions take priority. Fewer examples can survive verification.
+
+### Compact whole-match review
+
+Use the same prepared facts, windows, geometry viewer and query callback as automatic_round_review. From this directory call
+
+~~~python
+from efficient import automatic_review
+from build import publish
+
+report, audit = automatic_review(query, prepared, viewer, primary, reviewer)
+publish([report], output_directory)
+~~~
+
+Both provider callbacks take (system_text, request_json) and return a parsed JSON list. Supply optional history as previously confirmed topic strings for this player. No history is inferred from other players. Keep audit private. It contains complete packets, the local candidate catalog, drafts, veto reasons and accepted references. Use the existing coach API for deeper queries by round and time. No provider credentials or raw replays are embedded in the report.
+
+The local analyzer uses sampled gear, angles and smoke exits, support at fights, movement with a lead, objective attempts, recovery, utility and rotation timing. It proposes moments for review. Repeated observations count once per round per skill. The primary sees route changes and elimination timelines, selects references and writes changes and drills. Local code owns the factual text, clips and markers. Only selected ambiguous corrections go to the reviewer with expanded context. Clear weapon draw events and highlights bypass that call. Malformed or incomplete votes fail closed and a veto removes the recommendation. Local checks verify event identity, timing, source consistency and selection format. They cannot prove tactical alternatives or catch every inaccurate sentence. A missed local candidate cannot appear in this mode.

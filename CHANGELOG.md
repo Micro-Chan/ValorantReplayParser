@@ -4,6 +4,8 @@
 
 ### Added
 
+- Add compact whole-match coaching with replay-derived decisions, local evidence checks and targeted second opinions.
+
 - Keep up to three distinct, evidence-backed highlights per match. Rank them before the final coaching review and keep corrections separate.
 
 - Payload transform for `++Ares-Core+release-china-13.11`, recovered from a China 13.11 replay by known plaintext.
