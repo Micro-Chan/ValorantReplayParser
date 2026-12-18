@@ -281,8 +281,11 @@ def brief(window, player):
     }
     if ours and window["trade_delay_s"] is not None:
         result["our_trade_s"] = window["trade_delay_s"]
+    if window["ally"] and not frames:
+        # The loss record identifies the teammate even if no pose survived.
+        result["ally"] = window["ally"]
     if frames:
-        result["near"] = list(window["nearest"].values())[-1]
+        result["near"] = list(window["nearest"].values())[-1] if window["nearest"] else {}
         result["aim_error_deg"] = [v[1] for _, v in frames]
         if window["ally"]:
             result["ally"] = window["ally"]
@@ -330,9 +333,12 @@ def signals(window, player):
         ]
     if us and window["trade_delay_s"] is not None:
         out["trade_seconds"] = window["trade_delay_s"]
-        samples = [v for v in window["frames"].values() if v]
-        if samples:
-            out["last_horizontal_offset_before_loss"] = samples[-1][1]
+        loss_at = e[1] - window["trade_delay_s"]
+        recent = [
+            (float(t), v) for t, v in window["frames"].items() if v and 0 < loss_at - float(t) <= 0.1
+        ]
+        if recent:
+            out["last_horizontal_offset_before_loss"] = max(recent, key=lambda x: x[0])[1][1]
     if us:
         reveals = [
             r

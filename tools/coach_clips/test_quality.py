@@ -1,6 +1,6 @@
 import unittest
 
-from packets import signals
+from packets import brief, signals
 from quality import choose, validate, verified_skill
 
 
@@ -57,6 +57,32 @@ class Verification(unittest.TestCase):
         for clear, visible in [(False, True), (True, False), (True, True)]:
             opt = earlier_angle(query, 1, [hit], "Cypher A", "Sova B", "Jett A", 5.1)
             self.assertEqual(opt is not None, clear and visible)
+
+    def test_missing_pose_does_not_erase_the_traded_teammate(self):
+        window = {
+            "anchor": "R1E1",
+            "opponent": "Jett B",
+            "place": None,
+            "events": [
+                ["R1E0", 1, "2v1", "Jett B", "kill", "Clove A", "Vandal"],
+                ["R1E1", 1.32, "1v1", "Cypher A", "kill", "Jett B", "Vandal"],
+            ],
+            "frames": {},
+            "visibility": [],
+            "shots": [],
+            "ally": "Clove A",
+            "trade_delay_s": 0.32,
+            "planted_by": None,
+        }
+        info = brief(window, "Cypher A")
+        self.assertEqual(info["ally"], "Clove A")
+        self.assertNotIn("aim_error_deg", info)
+        self.assertNotIn("separation_deg", info)
+        for t, eligible in [(0.5, False), (0.95, True), (1.0, False), (1.2, False)]:
+            window["frames"] = {t: [4, 0.3, 10, "Left", False]}
+            self.assertEqual(
+                "last_horizontal_offset_before_loss" in signals(window, "Cypher A"), eligible
+            )
 
     def test_empty_match(self):
         self.assertEqual(choose([], "Cypher A", [], []), ({}, []))
